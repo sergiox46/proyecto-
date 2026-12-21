@@ -1,6 +1,7 @@
 import { useApp } from '../context/AppContext.jsx';
 import { navigate } from '../lib/router.js';
 import { nextSameWeekday, receiptText } from '../utils/booking.js';
+import { bookingStatusInfo } from '../utils/payments.js';
 import { formatHourRange, formatShortDate, fromISODate } from '../utils/date.js';
 import { formatMoney, mapsLinks, whatsappLink } from '../utils/format.js';
 import CourtImage from './CourtImage.jsx';
@@ -11,7 +12,8 @@ export default function BookingItem({ booking, past = false, onCancel }) {
   const { courts } = useApp();
   const court = courts.find((c) => c.id === booking.courtId);
   if (!court) return null;
-  const cancelled = booking.status === 'cancelled';
+  const cancelled = booking.status === 'cancelled' || booking.status === 'rejected';
+  const info = bookingStatusInfo(booking);
   const d = fromISODate(booking.date);
 
   const repeat = () =>
@@ -27,10 +29,15 @@ export default function BookingItem({ booking, past = false, onCancel }) {
         <div className="grow">
           <div className="booking-item-top">
             <strong>{court.name}</strong>
-            {cancelled ? <span className="badge badge-busy">Cancelada</span> : past ? <span className="badge badge-muted">Jugado</span> : <span className="badge badge-free">Confirmada</span>}
+            {past && !cancelled ? <span className="badge badge-muted">Jugado</span> : <span className={`badge badge-${info.tone}`}>{info.label}</span>}
           </div>
           <p className="muted small">{formatShortDate(booking.date)} · {formatHourRange(booking.hours)}</p>
           <p className="small"><span className="muted">{court.type} · </span>{formatMoney(booking.total)} <span className="muted">· {booking.code}</span></p>
+          {booking.payment?.deposit > 0 && !cancelled && (
+            <p className="small muted">
+              Anticipo {formatMoney(booking.payment.deposit)} {booking.payment.status === 'approved' ? '✓' : '(por validar)'} · saldo {formatMoney(booking.payment.balance)}
+            </p>
+          )}
         </div>
         <div className="booking-thumb"><CourtImage court={court} /></div>
       </div>

@@ -2,13 +2,15 @@ import { addDays, formatHourRange, formatLongDate, fromISODate, toISODate } from
 import { formatMoney, mapsLinks } from './format.js';
 
 export function receiptText(booking, court) {
+  const title = booking.status === 'pending' ? '⏳ *Reserva apartada (validando pago) · CanchaYa*' : '⚽ *Reserva confirmada · CanchaYa*';
   return [
-    '⚽ *Reserva confirmada · CanchaYa*',
+    title,
     '',
     `🏟️ ${court.name} (${court.type})`,
     `📅 ${formatLongDate(booking.date)}`,
     `⏰ ${formatHourRange(booking.hours)}`,
     `💵 Total: ${formatMoney(booking.total)}`,
+    ...paymentLines(booking),
     `🔖 Código: *${booking.code}*`,
     '',
     `📍 ${court.address}`,
@@ -24,4 +26,20 @@ export function nextSameWeekday(iso) {
     if (d.getDay() === target) return toISODate(d);
   }
   return toISODate(addDays(new Date(), 7));
+}
+
+function paymentLines(b) {
+  const p = b.payment;
+  if (!p || p.method === 'none') return ['💰 Pago completo en la cancha'];
+  const paid = p.status === 'approved';
+  return [
+    `✅ Anticipo ${paid ? 'pagado' : 'por validar'}: ${formatMoney(p.deposit)} (${p.method === 'card' ? 'tarjeta' : 'transferencia'})`,
+    `💰 Saldo en cancha: ${formatMoney(p.balance)}`,
+  ];
+}
+
+export function paymentMethodLabel(p) {
+  if (!p || p.method === 'none') return 'Sin anticipo';
+  if (p.method === 'card') return `Tarjeta${p.brand ? ` ${p.brand}` : ''}${p.last4 ? ` •••• ${p.last4}` : ''}`;
+  return `Transferencia${p.reference ? ` · Ref. ${p.reference}` : ''}`;
 }

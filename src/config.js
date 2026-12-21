@@ -13,6 +13,32 @@ export const SUPABASE = {
 
 export const isSupabaseEnabled = Boolean(SUPABASE.url && SUPABASE.anonKey);
 
+const env = import.meta.env || {};
+
+/**
+ * Panel de administración.
+ * El PIN se lee de VITE_ADMIN_PIN (ver .env.example). Si no está definido, el panel queda deshabilitado.
+ * Con Supabase el PIN NO se usa en el navegador: se valida en el servidor con la función verify_admin_pin.
+ */
+export const ADMIN = {
+  pin: String(env.VITE_ADMIN_PIN || ''),
+  maxAttempts: 5,
+  lockSeconds: 60,
+  sessionMinutes: 30,
+};
+
+/**
+ * Pasarela de pago con tarjeta.
+ * - 'mock'   → pasarela simulada para pruebas (tarjetas de prueba en el README).
+ * - 'stripe' → Stripe Elements + un endpoint propio que crea el PaymentIntent.
+ */
+export const PAYMENTS = {
+  provider: env.VITE_PAYMENT_PROVIDER || 'mock',
+  stripePublishableKey: env.VITE_STRIPE_PUBLISHABLE_KEY || '',
+  apiUrl: env.VITE_PAYMENTS_API_URL || '',
+  holdMinutes: 15, // tiempo que se aparta el horario mientras se paga con tarjeta
+};
+
 export const COUNTRY_CODES = [
   { code: '+57', flag: '🇨🇴', name: 'Colombia' },
   { code: '+52', flag: '🇲🇽', name: 'México' },

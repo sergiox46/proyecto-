@@ -15,12 +15,11 @@ import { formatHour, todayISO, upcomingDays } from '../utils/date.js';
 import { formatMoney } from '../utils/format.js';
 
 export default function CourtDetailScreen({ id, params }) {
-  const { courts, api, requireAuth, refreshBookings, toast } = useApp();
+  const { courts, api, requireAuth, toast } = useApp();
   const court = courts.find((c) => c.id === id);
   const validDays = upcomingDays().map((d) => d.iso);
   const [date, setDate] = useState(validDays.includes(params.fecha) ? params.fecha : todayISO());
   const [selected, setSelected] = useState(() => (params.horas ? params.horas.split(',').map(Number) : []));
-  const [saving, setSaving] = useState(false);
   const { slots, loading } = useAvailability(court, date);
   const courtList = useMemo(() => (court ? [court] : []), [court]);
   const status = useTodayStatus(courtList)[id];
@@ -51,20 +50,12 @@ export default function CourtDetailScreen({ id, params }) {
 
   const toggle = (h) => setSelected((s) => (s.includes(h) ? s.filter((x) => x !== h) : [...s, h].sort((a, b) => a - b)));
 
+  // Confirmar lleva al paso de anticipo; la reserva no se crea hasta pagar o enviar el comprobante.
   const confirm = () =>
-    requireAuth(async (user) => {
-      setSaving(true);
-      try {
-        const booking = await api.bookings.create({ user, court, date, hours: selected });
-        await refreshBookings();
-        setSelected([]);
-        navigate(`/reserva/${booking.id}`, { nueva: '1' });
-      } catch (err) {
-        toast(err.message, 'error');
-      } finally {
-        setSaving(false);
-      }
-    }, 'Crea tu cuenta o inicia sesión para confirmar la reserva. ¡Toma menos de un minuto!');
+    requireAuth(
+      () => navigate('/pago', { cancha: court.id, fecha: date, horas: selected.join(',') }),
+      'Crea tu cuenta o inicia sesión para confirmar la reserva. ¡Toma menos de un minuto!'
+    );
 
   const free = slots.filter((s) => s.status === 'free').length;
   const [open, close] = api.courts.openingHours(court, date);
@@ -118,7 +109,7 @@ export default function CourtDetailScreen({ id, params }) {
         </section>
       </div>
 
-      <BookingBar court={court} date={date} hours={selected} onConfirm={confirm} onClear={() => setSelected([])} loading={saving} />
+      <BookingBar court={court} date={date} hours={selected} onConfirm={confirm} onClear={() => setSelected([])} />
     </div>
   );
 }

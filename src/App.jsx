@@ -5,6 +5,8 @@ import { useApp } from './context/AppContext.jsx';
 import { match, useRoute } from './lib/router.js';
 import { isDemoMode } from './services/api.js';
 import AuthScreen from './screens/AuthScreen.jsx';
+import CheckoutScreen from './screens/CheckoutScreen.jsx';
+import AdminScreen from './screens/admin/AdminScreen.jsx';
 import BookingSuccessScreen from './screens/BookingSuccessScreen.jsx';
 import CalendarScreen from './screens/CalendarScreen.jsx';
 import CourtDetailScreen from './screens/CourtDetailScreen.jsx';
@@ -17,6 +19,8 @@ function Screen({ path, params }) {
   let m;
   if ((m = match('/cancha/:id', path))) return <CourtDetailScreen key={m.id} id={m.id} params={params} />;
   if ((m = match('/reserva/:id', path))) return <BookingSuccessScreen id={m.id} params={params} />;
+  if (path === '/pago') return <CheckoutScreen params={params} />;
+  if (path === '/admin') return <AdminScreen params={params} />;
   if (path === '/calendario') return <CalendarScreen />;
   if (path === '/reservas') return <ReservationsScreen />;
   if (path === '/perfil') return <ProfileScreen />;
@@ -25,7 +29,7 @@ function Screen({ path, params }) {
 }
 
 export default function App() {
-  const { ready, user, guest, authSheet, setAuthSheet } = useApp();
+  const { ready, user, guest, authSheet, setAuthSheet, adminUnlocked, isAdmin } = useApp();
   const { path, params } = useRoute();
 
   if (!ready) {
@@ -46,7 +50,8 @@ export default function App() {
     );
   }
 
-  const hideNav = path.startsWith('/reserva/') || path === '/publicar';
+  const pinGate = path === '/admin' && isAdmin && !adminUnlocked;
+  const hideNav = path.startsWith('/reserva/') || path === '/publicar' || path === '/pago' || pinGate;
 
   return (
     <div className={`app ${hideNav ? '' : 'with-nav'}`}>

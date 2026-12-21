@@ -155,6 +155,17 @@ export function demoBookings(userId) {
       hours,
       total: court.pricePerHour * hours.length,
       status: 'confirmed',
+      payment: {
+        method: 'card',
+        deposit: Math.round((court.pricePerHour * hours.length * 0.3) / 100) * 100,
+        balance: court.pricePerHour * hours.length - Math.round((court.pricePerHour * hours.length * 0.3) / 100) * 100,
+        rule: 'porcentaje:30',
+        status: 'approved',
+        brand: 'Visa',
+        last4: '4242',
+        providerId: `mock_pi_${id}`,
+        paidAt: fromISODate(date).toISOString(),
+      },
       createdAt: fromISODate(date).toISOString(),
     };
   };

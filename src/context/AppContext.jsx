@@ -1,6 +1,18 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { getApi } from '../services/api.js';
+import { ADMIN } from '../config.js';
 import { storage } from '../services/storage.js';
+import { normalizeSettings } from '../utils/payments.js';
+
+const ADMIN_KEY = 'canchaya:adminSession';
+const readAdminSession = () => {
+  try {
+    const s = JSON.parse(sessionStorage.getItem(ADMIN_KEY));
+    return s && s.until > Date.now() ? s : null;
+  } catch {
+    return null;
+  }
+};
 
 const AppContext = createContext(null);
 
@@ -13,6 +25,8 @@ export function AppProvider({ children }) {
   const [bookings, setBookings] = useState([]);
   const [toastMsg, setToastMsg] = useState(null);
   const [authSheet, setAuthSheet] = useState(null); // { reason, onSuccess }
+  const [settings, setSettings] = useState(normalizeSettings());
+  const [adminSession, setAdminSession] = useState(readAdminSession);
   const toastTimer = useRef();
   // Referencias al valor más reciente: las acciones diferidas (p. ej. tras iniciar sesión
   // desde la hoja de acceso) no deben usar un usuario "viejo" capturado en un cierre.
@@ -25,9 +39,10 @@ export function AppProvider({ children }) {
     (async () => {
       const a = await getApi();
       setApi(a);
-      const [session, list] = await Promise.all([a.auth.getSession(), a.courts.list()]);
+      const [session, list, cfg] = await Promise.all([a.auth.getSession(), a.courts.list(), a.settings.get()]);
       setUser(session);
       setCourts(list);
+      setSettings(cfg);
       setReady(true);
     })();
   }, []);
@@ -47,6 +62,31 @@ export function AppProvider({ children }) {
   const refreshCourts = useCallback(async () => {
     if (api) setCourts(await api.courts.list());
   }, [api]);
+
+  /** Ajustes de anticipo: se vuelven a leer al abrir el checkout para usar siempre los vigentes. */
+  const refreshSettings = useCallback(async () => {
+    if (!apiRef.current) return null;
+    const cfg = await apiRef.current.settings.get();
+    setSettings(cfg);
+    return cfg;
+  }, []);
+
+  const updateSettings = useCallback(async (patch) => {
+    const cfg = await apiRef.current.settings.update(userRef.current, patch);
+    setSettings(cfg);
+    return cfg;
+  }, []);
+
+  const unlockAdmin = useCallback((userId) => {
+    const s = { userId, until: Date.now() + ADMIN.sessionMinutes * 60000 };
+    sessionStorage.setItem(ADMIN_KEY, JSON.stringify(s));
+    setAdminSession(s);
+  }, []);
+
+  const lockAdmin = useCallback(() => {
+    sessionStorage.removeItem(ADMIN_KEY);
+    setAdminSession(null);
+  }, []);
 
   const toast = useCallback((message, type = 'ok') => {
     clearTimeout(toastTimer.current);
@@ -71,6 +111,8 @@ export function AppProvider({ children }) {
     userRef.current = null;
     setUser(null);
     setBookings([]);
+    sessionStorage.removeItem(ADMIN_KEY);
+    setAdminSession(null);
     storage.set('guest', false);
     setGuest(false);
   }, [api]);
@@ -84,12 +126,16 @@ export function AppProvider({ children }) {
     [user]
   );
 
+  const isAdmin = user?.role === 'admin';
+  const adminUnlocked = Boolean(isAdmin && adminSession && adminSession.userId === user.id && adminSession.until > Date.now());
+
   const value = useMemo(
     () => ({
-      api, ready, user, guest, courts, bookings, toastMsg, authSheet,
+      api, ready, user, guest, courts, bookings, toastMsg, authSheet, settings, isAdmin, adminUnlocked,
       setUser, refreshBookings, refreshCourts, toast, enterAsGuest, signedIn, signOut, requireAuth, setAuthSheet,
+      refreshSettings, updateSettings, unlockAdmin, lockAdmin,
     }),
-    [api, ready, user, guest, courts, bookings, toastMsg, authSheet, refreshBookings, refreshCourts, toast, enterAsGuest, signedIn, signOut, requireAuth]
+    [api, ready, user, guest, courts, bookings, toastMsg, authSheet, settings, isAdmin, adminUnlocked, refreshBookings, refreshCourts, toast, enterAsGuest, signedIn, signOut, requireAuth, refreshSettings, updateSettings, unlockAdmin, lockAdmin]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

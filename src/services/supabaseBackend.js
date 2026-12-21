@@ -6,6 +6,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE } from '../config.js';
 import { openingHours } from '../data/seed.js';
+import { normalizeSettings } from '../utils/payments.js';
 
 const sb = createClient(SUPABASE.url, SUPABASE.anonKey, {
   auth: { persistSession: true, autoRefreshToken: true },
@@ -40,11 +41,27 @@ const toBooking = (r) => ({
   id: r.id,
   code: r.code,
   userId: r.user_id,
+  userName: r.user_name,
+  userContact: r.user_contact,
   courtId: r.court_id,
   date: r.date,
   hours: r.hours,
   total: r.total,
   status: r.status,
+  payment: {
+    method: r.payment_method,
+    deposit: r.deposit,
+    balance: r.balance,
+    rule: r.deposit_rule,
+    status: r.payment_status,
+    reference: r.payment_reference,
+    proof: r.payment_proof_url,
+    providerId: r.provider_payment_id,
+    brand: r.card_brand,
+    last4: r.card_last4,
+    paidAt: r.paid_at,
+    note: r.review_note,
+  },
   createdAt: r.created_at,
 });
 
@@ -57,6 +74,7 @@ async function profileFor(authUser) {
     email: authUser.email || '',
     phone: data?.phone || authUser.phone || '',
     avatar: data?.avatar_url || null,
+    role: data?.role || 'player',
     createdAt: authUser.created_at,
   };
 }
@@ -96,6 +114,11 @@ export const auth = {
 
   async signInDemo() {
     throw new Error('La cuenta demo solo está disponible en modo local.');
+  },
+
+  async getAccessToken() {
+    const { data } = await sb.auth.getSession();
+    return data.session?.access_token || null;
   },
 
   async signOut() {
@@ -189,16 +212,103 @@ export const bookings = {
     return data.map(toBooking);
   },
 
-  /** La función SQL create_booking valida choques de horario de forma atómica. */
-  async create({ court, date, hours }) {
-    const { data, error } = await sb.rpc('create_booking', { p_court_id: court.id, p_date: date, p_hours: hours });
+  /**
+   * La función SQL create_booking calcula el anticipo con los ajustes vigentes del servidor
+   * y valida choques de horario de forma atómica.
+   */
+  async create({ court, date, hours, method = 'none', transfer = null }) {
+    let proofPath = null;
+    if (transfer?.proof?.startsWith('data:')) {
+      const { data: auth } = await sb.auth.getUser();
+      const blob = await (await fetch(transfer.proof)).blob();
+      proofPath = `${auth.user.id}/${Date.now()}.jpg`;
+      const { error } = await sb.storage.from('payment-proofs').upload(proofPath, blob, { contentType: blob.type });
+      fail(error, 'No se pudo subir el comprobante.');
+    }
+    const { data, error } = await sb.rpc('create_booking', {
+      p_court_id: court.id,
+      p_date: date,
+      p_hours: hours,
+      p_method: method,
+      p_reference: transfer?.reference || null,
+      p_proof_path: proofPath,
+    });
     fail(error, 'Alguien acaba de reservar uno de esos horarios. Elige otro.');
     return toBooking(data);
+  },
+
+  /**
+   * Con Stripe, quien confirma es el webhook (supabase/functions/stripe-webhook).
+   * Aquí solo esperamos a que el servidor registre el pago.
+   */
+  async confirmCardPayment(bookingId) {
+    for (let i = 0; i < 10; i++) {
+      const { data } = await sb.from('bookings').select('*').eq('id', bookingId).single();
+      if (data?.status === 'confirmed') return toBooking(data);
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    const { data } = await sb.from('bookings').select('*').eq('id', bookingId).single();
+    return toBooking(data);
+  },
+
+  async failCardPayment(bookingId, message) {
+    await sb.rpc('release_hold', { p_booking_id: bookingId, p_message: message || null });
   },
 
   async cancel(bookingId) {
     const { data, error } = await sb.rpc('cancel_booking', { p_booking_id: bookingId });
     fail(error, 'No se pudo cancelar la reserva.');
+    return toBooking(data);
+  },
+};
+
+/* ------------------------------- Ajustes de pago ------------------------------ */
+export const settings = {
+  async get() {
+    const { data } = await sb.from('app_settings').select('value').eq('id', 1).maybeSingle();
+    return normalizeSettings(data?.value || {});
+  },
+
+  async update(_user, patch) {
+    const next = normalizeSettings({ ...(await settings.get()), ...patch, updatedAt: new Date().toISOString() });
+    const { error } = await sb.from('app_settings').update({ value: next }).eq('id', 1);
+    fail(error, 'No se pudieron guardar los ajustes (¿tienes rol de administrador?).');
+    return next;
+  },
+};
+
+/* ------------------------------------ Admin ----------------------------------- */
+export const admin = {
+  /** El PIN se valida en el servidor (hash bcrypt + límite de intentos). */
+  async verifyPin(_user, pin) {
+    const { data, error } = await sb.rpc('verify_admin_pin', { p_pin: pin });
+    fail(error, 'Acceso denegado.');
+    return { ok: data.ok, remaining: data.remaining, lockedUntil: data.locked_until ? new Date(data.locked_until).getTime() : null };
+  },
+
+  async lockStatus() {
+    return null;
+  },
+
+  async listBookings() {
+    const { data, error } = await sb.rpc('admin_list_bookings');
+    fail(error, 'No se pudieron cargar las reservas.');
+    const rows = data.map(toBooking);
+    // Las fotos de comprobantes viven en un bucket privado: se firman al vuelo.
+    await Promise.all(
+      rows
+        .filter((b) => b.payment.proof && b.status === 'pending')
+        .map(async (b) => {
+          const { data: signed } = await sb.storage.from('payment-proofs').createSignedUrl(b.payment.proof, 600);
+          b.payment.proof = signed?.signedUrl || null;
+        })
+    );
+    return rows;
+  },
+
+  async reviewTransfer(_user, bookingId, approve, note = '') {
+    const { data, error } = await sb.rpc('admin_review_transfer', { p_booking_id: bookingId, p_approve: approve, p_note: note });
+    fail(error, 'No se pudo revisar la transferencia.');
     return toBooking(data);
   },
 };

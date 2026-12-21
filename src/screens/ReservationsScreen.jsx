@@ -11,10 +11,10 @@ import { bookingStart, formatHourRange, formatLongDate, isPastBooking } from '..
 export function useSplitBookings() {
   const { bookings } = useApp();
   const upcoming = bookings
-    .filter((b) => b.status === 'confirmed' && !isPastBooking(b))
+    .filter((b) => (b.status === 'confirmed' || b.status === 'pending') && !isPastBooking(b))
     .sort((a, b) => bookingStart(a) - bookingStart(b));
   const history = bookings
-    .filter((b) => b.status === 'cancelled' || isPastBooking(b))
+    .filter((b) => b.status === 'cancelled' || b.status === 'rejected' || isPastBooking(b))
     .sort((a, b) => bookingStart(b) - bookingStart(a));
   return { upcoming, history };
 }

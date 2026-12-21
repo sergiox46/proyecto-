@@ -12,7 +12,7 @@ import { formatMoney } from '../utils/format.js';
 import { CancelSheet, useSplitBookings } from './ReservationsScreen.jsx';
 
 export default function ProfileScreen() {
-  const { user, bookings, courts, api, setUser, signOut, toast } = useApp();
+  const { user, bookings, courts, api, setUser, signOut, toast, isAdmin } = useApp();
   const [tab, setTab] = useState('upcoming');
   const [editing, setEditing] = useState(false);
   const [toCancel, setToCancel] = useState(null);
@@ -137,6 +137,14 @@ export default function ProfileScreen() {
           <p className="muted small">¿Eres dueño de una cancha? Publícala y empieza a recibir reservas.</p>
         )}
       </section>
+
+      {isAdmin && (
+        <button className="card admin-entry" onClick={() => navigate('/admin')}>
+          <Icon name="shield" size={20} />
+          <span className="grow"><strong>Panel de administración</strong><small className="muted">Reservas, pagos y ajustes de anticipo</small></span>
+          <Icon name="lock" size={16} />
+        </button>
+      )}
 
       <button className="btn btn-outline btn-block logout" onClick={signOut}><Icon name="logout" size={18} /> Cerrar sesión</button>
 
