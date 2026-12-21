@@ -11,9 +11,17 @@ export const storage = {
     }
   },
   set(key, value) {
-    localStorage.setItem(NS + key, JSON.stringify(value));
+    try {
+      localStorage.setItem(NS + key, JSON.stringify(value));
+    } catch {
+      /* almacenamiento lleno o bloqueado: la app sigue funcionando en memoria */
+    }
   },
   remove(key) {
-    localStorage.removeItem(NS + key);
+    try {
+      localStorage.removeItem(NS + key);
+    } catch {
+      /* ignorar */
+    }
   },
 };

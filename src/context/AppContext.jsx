@@ -79,12 +79,12 @@ export function AppProvider({ children }) {
 
   const unlockAdmin = useCallback((userId) => {
     const s = { userId, until: Date.now() + ADMIN.sessionMinutes * 60000 };
-    sessionStorage.setItem(ADMIN_KEY, JSON.stringify(s));
+    try { sessionStorage.setItem(ADMIN_KEY, JSON.stringify(s)); } catch { /* sin almacenamiento */ }
     setAdminSession(s);
   }, []);
 
   const lockAdmin = useCallback(() => {
-    sessionStorage.removeItem(ADMIN_KEY);
+    try { sessionStorage.removeItem(ADMIN_KEY); } catch { /* sin almacenamiento */ }
     setAdminSession(null);
   }, []);
 
@@ -111,7 +111,7 @@ export function AppProvider({ children }) {
     userRef.current = null;
     setUser(null);
     setBookings([]);
-    sessionStorage.removeItem(ADMIN_KEY);
+    try { sessionStorage.removeItem(ADMIN_KEY); } catch { /* sin almacenamiento */ }
     setAdminSession(null);
     storage.set('guest', false);
     setGuest(false);

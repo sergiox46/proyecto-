@@ -35,7 +35,7 @@ export default function App() {
   if (!ready) {
     return (
       <div className="splash">
-        <img src="/icons/icon.svg" alt="" width="72" height="72" />
+        <img src={`${import.meta.env.BASE_URL}icons/icon.svg`} alt="" width="72" height="72" />
         <p className="muted">Cargando canchas…</p>
       </div>
     );

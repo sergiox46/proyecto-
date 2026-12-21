@@ -26,7 +26,7 @@ export default function AuthScreen({ embedded = false, onDone, reason }) {
       {!embedded && (
         <div className="auth-hero">
           <div className="auth-logo">
-            <img src="/icons/icon.svg" alt="" width="56" height="56" />
+            <img src={`${import.meta.env.BASE_URL}icons/icon.svg`} alt="" width="56" height="56" />
           </div>
           <h1>Tu cancha, <span className="accent">en segundos</span></h1>
           <p className="muted">Encuentra canchas sintéticas cerca, mira horarios libres y reserva sin llamar.</p>
