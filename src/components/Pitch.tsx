@@ -19,7 +19,7 @@ export function PitchLines({ className = '' }: { className?: string }) {
         cx="296"
         cy="150"
         r="9"
-        fill="var(--color-bib)"
+        fill="var(--color-go)"
         initial={{ scale: 0 }}
         animate={{ scale: 1 }}
         transition={{ type: 'spring', delay: 1.1, stiffness: 300, damping: 14 }}
@@ -58,7 +58,7 @@ export function VerificationPitch({ email, phone }: { email: boolean; phone: boo
           <path d="M160 0V128" />
           <circle cx="160" cy="64" r="30" />
         </g>
-        <circle cx="160" cy="64" r="5" fill="var(--color-bib)" />
+        <circle cx="160" cy="64" r="5" fill="var(--color-go)" />
       </svg>
     </ul>
   )

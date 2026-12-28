@@ -1,7 +1,9 @@
-import { Heart, MapPin, Star } from 'lucide-react'
+import { motion } from 'framer-motion'
+import { Heart, Star } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { km, label, LINKS, linksOf, money, photosOf, SPORTS } from '../lib/domain'
+import { label, LINKS, linksOf, money, photosOf, SPORTS } from '../lib/domain'
 import type { Fn } from '../lib/supabase'
+import { spring } from './ui'
 
 export type Discovered = Fn<'discover_fields'>[number]
 
@@ -20,7 +22,7 @@ export function SocialLinks({ links }: { links: Discovered['social_links_json'] 
     <ul className="flex flex-wrap gap-x-4">
       {items.map(([kind, url]) => (
         <li key={kind}>
-          <a href={url} target="_blank" rel="noopener noreferrer nofollow" className="inline-block py-2 text-sm font-semibold underline decoration-bib decoration-2 underline-offset-4">
+          <a href={url} target="_blank" rel="noopener noreferrer nofollow" className="inline-block py-2 text-sm font-semibold underline decoration-go decoration-2 underline-offset-4">
             {LINKS[kind]}
           </a>
         </li>
@@ -30,24 +32,30 @@ export function SocialLinks({ links }: { links: Discovered['social_links_json'] 
 }
 
 export function FieldCard({ field, showSocial, onFavorite }: { field: Discovered; showSocial: boolean; onFavorite: () => void }) {
+  const [distance, unit] = field.distance_km == null ? [] : field.distance_km < 1 ? [Math.max(50, Math.round(field.distance_km * 20) * 50), 'm'] : [field.distance_km.toFixed(field.distance_km < 10 ? 1 : 0), 'km']
   return (
-    <article className="relative overflow-hidden rounded-2xl border border-line bg-surface">
+    <motion.article whileTap={{ scale: 0.985 }} transition={spring} className="relative overflow-hidden rounded-2xl border border-line bg-surface">
       <Link to={`/cancha/${field.id}`} className="block">
-        <FieldPhoto url={photosOf(field.photos_json)[0]} className="h-40 w-full" />
-        <div className="space-y-1.5 p-4">
+        <FieldPhoto url={photosOf(field.photos_json)[0]} className="h-36 w-full" />
+        <div className="p-4">
           {field.featured && (
-            <p className="flex items-center gap-1.5 text-sm font-semibold text-ok">
+            <p className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-amber-ink">
               <Star aria-hidden className="size-4 fill-current" /> Destacada
             </p>
           )}
           <h3 className="text-2xl leading-none">{field.name}</h3>
-          <p className="flex items-center gap-1.5 text-sm text-muted">
-            <MapPin aria-hidden className="size-4 shrink-0" />
-            {field.distance_km != null ? km(field.distance_km) : `${field.location}, ${field.city}`}
-          </p>
-          <p className="flex justify-between gap-3">
-            <span className="text-muted">{label(SPORTS, field.sport)}</span>
-            <strong className="tabular-nums">{money(field.price_per_hour)} por hora</strong>
+          <p className="mt-1.5 text-sm text-muted">{label(SPORTS, field.sport)}, {field.location}, {field.city}</p>
+          <p className="mt-4 flex items-end justify-between gap-3">
+            <span>
+              <strong className="score text-4xl">{money(field.price_per_hour)}</strong> <span className="text-sm text-muted">por hora</span>
+            </span>
+            {distance !== undefined && (
+              <span>
+                <span className="sr-only">A </span>
+                <strong className="score text-4xl">{distance}</strong> <span className="text-sm text-muted">{unit}</span>
+                <span className="sr-only"> de ti</span>
+              </span>
+            )}
           </p>
         </div>
       </Link>
@@ -61,10 +69,12 @@ export function FieldCard({ field, showSocial, onFavorite }: { field: Discovered
         aria-label={field.is_favorite ? `Quitar ${field.name} de favoritos` : `Guardar ${field.name} en favoritos`}
         aria-pressed={field.is_favorite}
         onClick={onFavorite}
-        className="absolute top-3 right-3 grid size-11 place-items-center rounded-full bg-surface"
+        className="absolute top-3 right-3 grid size-11 place-items-center rounded-full bg-surface/85 backdrop-blur"
       >
-        <Heart aria-hidden className={`size-5 ${field.is_favorite ? 'fill-bib text-bib' : ''}`} />
+        <motion.span key={String(field.is_favorite)} initial={{ scale: 0.6 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 14 }}>
+          <Heart aria-hidden className={`size-5 ${field.is_favorite ? 'fill-go text-go' : ''}`} />
+        </motion.span>
       </button>
-    </article>
+    </motion.article>
   )
 }

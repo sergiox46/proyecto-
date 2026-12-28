@@ -45,8 +45,8 @@ function Demo() {
   const person = PEOPLE.find((item) => item.id === who)
   return (
     <>
-      <div className="sticky top-0 z-30 bg-ink text-bg">
-        <div className="mx-auto flex max-w-md items-center justify-between gap-3 px-4">
+      <div className="sticky top-0 z-30 border-b border-line bg-raised">
+        <div className="mx-auto flex h-11 max-w-md items-center justify-between gap-3 px-4 lg:max-w-4xl">
           <p className="py-2 text-sm">
             <strong>Demo.</strong> {person ? `Eres ${person.name}, ${person.role.toLowerCase()}` : who ? 'Tu cuenta de prueba' : 'Sin sesión'}
           </p>
@@ -55,7 +55,7 @@ function Demo() {
           </button>
         </div>
         {mail && (
-          <p role="status" className="mx-auto max-w-md border-t border-bg/20 px-4 py-2 text-sm">
+          <p role="status" className="mx-auto max-w-md border-t border-line px-4 py-2 text-sm">
             {mail.channel === 'email' ? 'Correo' : 'SMS'} simulado para {formatContact(mail.channel, mail.value)}:{' '}
             <strong data-testid="demo-code" className="font-display text-2xl tracking-widest select-all">{mail.code}</strong>
           </p>
@@ -68,7 +68,7 @@ function Demo() {
             <ul className="space-y-2">
               {PEOPLE.map((item) => (
                 <li key={item.id}>
-                  <button type="button" onClick={() => void go(item.id)} aria-current={item.id === who} className="w-full rounded-xl border border-line p-3 text-left aria-[current=true]:border-bib">
+                  <button type="button" onClick={() => void go(item.id)} aria-current={item.id === who} className="w-full rounded-xl border border-line p-3 text-left aria-[current=true]:border-go">
                     <strong>{item.name}</strong> · {item.role}
                     <span className="block text-sm text-muted">{item.hint}</span>
                   </button>

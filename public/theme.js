@@ -4,6 +4,7 @@
   try {
     saved = localStorage.getItem('canchaya:theme')
   } catch (e) {}
-  var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+  // CanchaYa es nocturna; el tema claro solo aparece si la persona lo elige.
+  var dark = saved !== 'light'
   document.documentElement.classList.toggle('dark', dark)
 })()

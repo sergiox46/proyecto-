@@ -1,4 +1,5 @@
 import { AnimatePresence } from 'framer-motion'
+import { Sparkles } from 'lucide-react'
 import { useCallback, useDeferredValue, useEffect, useState } from 'react'
 import { useAuth } from '../../auth/AuthProvider'
 import { AuthFailure } from '../../auth/errors'
@@ -7,6 +8,8 @@ import { Badge, Card, Chips, Empty, Load, Page, Section, Select, Stat, TextArea,
 import { FieldPhoto } from '../../components/FieldCard'
 import { Sheet } from '../../components/Sheet'
 import { Button, FailureNotice, Field } from '../../components/ui'
+import { emptyChat, type Chat } from '../../flash/chat'
+import { FlashSheet } from '../../flash/FlashSheet'
 import { formatContact } from '../../lib/contact'
 import { must, useAction, useData } from '../../lib/data'
 import type { Json } from '../../lib/database.types'
@@ -23,27 +26,71 @@ interface Change {
   title: string
   target?: string
   payload?: Record<string, unknown>
+  /** Texto inicial del motivo: lo propone Flash y se puede editar. */
+  reason?: string
 }
 const ACTIONS: Record<Action, string> = { UPDATE_SETTINGS: 'Cambiar ajustes de la plataforma', GRANT_ADMIN: 'Nombrar administrador', REMOVE_ADMIN: 'Quitar permisos de administrador', DELETE_USER: 'Eliminar un usuario' }
+
+/** Tiempo para elegir una foto o un documento: en el celular, el selector también oculta la app. */
+const FILE_PICK_MS = 120_000
+/**
+ * Cierra el panel al minimizar, cambiar de pestaña o salir de /admin. admin_lock() lo cierra en el servidor:
+ * ocultar la pantalla no bastaría, porque el desbloqueo de 30 minutos vive en la base de datos.
+ */
+function useAutoLock(unlocked: boolean, onLock: () => void) {
+  useEffect(() => {
+    if (!unlocked) return
+    let picking = false
+    let hiddenAt = 0
+    const onClick = (event: MouseEvent) => { picking = event.target instanceof HTMLInputElement && event.target.type === 'file' }
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (picking) hiddenAt = Date.now()
+        else onLock()
+      } else {
+        if (hiddenAt && Date.now() - hiddenAt > FILE_PICK_MS) onLock()
+        picking = false
+        hiddenAt = 0
+      }
+    }
+    document.addEventListener('click', onClick, true)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      document.removeEventListener('click', onClick, true)
+      document.removeEventListener('visibilitychange', onVisibility)
+      void db.rpc('admin_lock').then(() => {})
+    }
+  }, [unlocked, onLock])
+}
 
 export function Admin() {
   const { profile } = useAuth()
   const [isAdminUnlocked, setIsAdminUnlocked] = useState(false)
   const [view, setView] = useState<keyof typeof VIEWS>('summary')
   const [change, setChange] = useState<Change | null>(null)
+  const [flash, setFlash] = useState(false)
+  const [chat, setChat] = useState<Chat>(emptyChat)
   const unlock = useCallback(() => setIsAdminUnlocked(true), [])
+  const lock = useCallback(() => {
+    setIsAdminUnlocked(false)
+    setFlash(false)
+    setChange(null)
+    setChat(emptyChat)
+  }, [])
+  useAutoLock(isAdminUnlocked, lock)
 
   // El desbloqueo caduca en el servidor a los 30 minutos: la pantalla lo acompaña.
   useEffect(() => {
     if (!isAdminUnlocked) return
-    const timer = setInterval(() => void adminStatus().then((status) => !status?.unlocked && setIsAdminUnlocked(false)).catch(() => {}), 30_000)
+    const timer = setInterval(() => void adminStatus().then((status) => !status?.unlocked && lock()).catch(() => {}), 30_000)
     return () => clearInterval(timer)
-  }, [isAdminUnlocked])
+  }, [isAdminUnlocked, lock])
 
   if (profile?.role !== 'admin') return <Page title="Administración" back><Empty>Tu cuenta no tiene acceso a esta sección.</Empty></Page>
   if (!isAdminUnlocked) return <AdminSecurityGate isDevMode={import.meta.env.DEV} onVerified={unlock} />
   return (
-    <Page title="Administración" back action={<Button variant="secondary" onClick={() => void db.rpc('admin_lock').then(() => setIsAdminUnlocked(false))}>Bloquear</Button>}>
+    <Page title="Administración" back action={<Button variant="secondary" onClick={lock}>Bloquear</Button>}>
+      <Button variant="amber" className="w-full" onClick={() => setFlash(true)}><Sparkles aria-hidden className="size-5" /> Flash: resúmenes y revisiones</Button>
       <Chips label="Sección" value={view} onChange={setView} items={VIEWS} />
       {view === 'summary' && <Summary />}
       {view === 'fields' && <Fields />}
@@ -53,6 +100,10 @@ export function Admin() {
       {view === 'consensus' && <Consensus />}
       {view === 'banners' && <><GlobalBanners /><BannerManager admin /></>}
       {view === 'audit' && <Audit />}
+      <AnimatePresence>
+        {flash && <FlashSheet mode="admin" chat={chat} setChat={setChat} onClose={() => setFlash(false)} onVotes={() => { setFlash(false); setView('consensus') }}
+          onDraft={({ action, target, target_name, payload, reason }) => { setFlash(false); setChange({ action, target, payload, reason, title: target_name ? `${ACTIONS[action]}: ${target_name}` : ACTIONS[action] }) }} />}
+      </AnimatePresence>
       <AnimatePresence>{change && <ChangeSheet change={change} onClose={(done) => { setChange(null); if (done) setView('consensus') }} />}</AnimatePresence>
     </Page>
   )
@@ -224,7 +275,8 @@ function ChangeSheet({ change, onClose }: { change: Change; onClose: (done: bool
           onClose(true)
         })
       }}>
-        <TextArea label="Motivo" name="reason" required minLength={5} maxLength={500} />
+        {change.action === 'UPDATE_SETTINGS' && <dl className="rounded-xl bg-raised p-3 text-sm">{Object.entries(change.payload ?? {}).map(([key, value]) => <div key={key} className="flex justify-between gap-3"><dt className="text-muted">{label(SETTING_LABELS, key)}</dt><dd className="max-w-[60%] text-right font-medium break-words">{typeof value === 'boolean' ? (value ? 'Sí' : 'No') : String(value)}</dd></div>)}</dl>}
+        <TextArea label="Motivo" name="reason" required minLength={5} maxLength={500} defaultValue={change.reason} />
         <Field label="Tu PIN" name="pin" {...pinInput} />
         <FailureNotice failure={failure} />
         <Button type="submit" className="w-full" busy={busy === 'send'}>Enviar a votación</Button>

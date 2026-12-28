@@ -44,7 +44,7 @@ export function TournamentPage() {
           <Page title={t.name} back>
             {t.champion_team_id && (
               <div className="turf-stripes flex items-center gap-4 rounded-2xl p-5 text-chalk">
-                <Trophy aria-hidden className="size-10 text-bib" />
+                <Trophy aria-hidden className="size-10 text-amber" />
                 <p>Campeón<strong className="block font-display text-3xl leading-none">{names.get(t.champion_team_id)}</strong></p>
               </div>
             )}

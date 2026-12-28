@@ -3,6 +3,7 @@ import { CircleAlert, LoaderCircle, Wrench } from 'lucide-react'
 import { useId, type InputHTMLAttributes, type ReactNode } from 'react'
 import type { AuthFailure } from '../auth/errors'
 import { canSwitchToDemo, isDemo, setDemo, SHOW_DIAGNOSTICS } from '../config'
+import { SportButton } from './SportMotion'
 
 export const spring = { type: 'spring', stiffness: 420, damping: 36 } as const
 
@@ -13,24 +14,24 @@ export function Button({
   className = '',
   disabled,
   ...props
-}: HTMLMotionProps<'button'> & { variant?: 'primary' | 'secondary' | 'quiet'; busy?: boolean; children: ReactNode }) {
-  const look = {
-    primary: 'bg-bib text-on-bib',
-    secondary: 'border border-line bg-surface text-ink',
-    quiet: 'text-ink underline decoration-bib decoration-2 underline-offset-4',
-  }[variant]
+}: HTMLMotionProps<'button'> & { variant?: 'primary' | 'amber' | 'secondary' | 'quiet'; busy?: boolean; children: ReactNode }) {
+  const shared = { ...props, disabled: disabled || busy, 'aria-busy': busy || undefined }
+  const content = (
+    <>
+      {busy && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
+      {children}
+    </>
+  )
+  if (variant === 'primary' || variant === 'amber') return <SportButton variant={variant} className={className} {...shared}>{content}</SportButton>
   return (
     <motion.button
       type="button"
-      whileTap={{ scale: 0.97 }}
+      whileTap={{ scale: 0.96 }}
       transition={spring}
-      disabled={disabled || busy}
-      aria-busy={busy || undefined}
-      className={`flex min-h-12 items-center justify-center gap-2.5 rounded-xl px-4 font-semibold disabled:opacity-55 ${look} ${className}`}
-      {...props}
+      className={`flex min-h-12 items-center justify-center gap-2.5 rounded-xl px-4 font-semibold disabled:opacity-55 ${variant === 'secondary' ? 'border border-line bg-raised text-ink' : 'text-ink underline decoration-go decoration-2 underline-offset-4'} ${className}`}
+      {...shared}
     >
-      {busy && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
-      {children}
+      {content}
     </motion.button>
   )
 }

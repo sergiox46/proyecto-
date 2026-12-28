@@ -15,11 +15,5 @@ for (const name of ['localStorage', 'sessionStorage'] as const) {
     })
   }
 }
-// Mismo tema que el visor, salvo que la persona haya elegido otro.
-const paint = () => {
-  const saved = localStorage.getItem('canchaya:theme')
-  const wanted = saved ?? document.documentElement.dataset.theme
-  document.documentElement.classList.toggle('dark', wanted ? wanted === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches)
-}
-paint()
-new MutationObserver(paint).observe(document.documentElement, { attributeFilter: ['data-theme'] })
+// CanchaYa es nocturna; el tema claro solo aparece si la persona lo elige.
+document.documentElement.classList.toggle('dark', localStorage.getItem('canchaya:theme') !== 'light')

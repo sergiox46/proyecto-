@@ -36,7 +36,7 @@ export default function FieldMap({ points = [], me, onSelect, pick, onPick, clas
     instance.on('click', (event) => callbacks.current.onPick?.({ lat: event.latlng.lat, lng: event.latlng.lng }))
     layer.current = L.layerGroup().addTo(instance)
     map.current = instance
-    return () => void instance.remove()
+    return () => void instance.stop().remove()
   }, [])
 
   const key = JSON.stringify([points.map((point) => point.id), me, pick])
@@ -44,24 +44,24 @@ export default function FieldMap({ points = [], me, onSelect, pick, onPick, clas
     const group = layer.current!.clearLayers()
     const spots: L.LatLngExpression[] = []
     if (me) {
-      L.circleMarker(me, { radius: 8, color: '#fff', weight: 3, fillColor: '#2f8fd8', fillOpacity: 1 }).bindTooltip('Tú').addTo(group)
+      L.circleMarker(me, { radius: 8, color: '#fff', weight: 3, fillColor: '#22d3ee', fillOpacity: 1 }).bindTooltip('Tú').addTo(group)
       spots.push(me)
     }
     for (const point of points) {
       const tag = document.createElement('span')
       tag.textContent = point.name // textContent: el nombre lo escribe un usuario
-      L.circleMarker(point, { radius: 11, color: '#fff', weight: 3, fillColor: '#ff6b2c', fillOpacity: 1 })
+      L.circleMarker(point, { radius: 11, color: '#fff', weight: 3, fillColor: '#10b981', fillOpacity: 1 })
         .bindTooltip(tag)
         .on('click', () => callbacks.current.onSelect?.(point.id))
         .addTo(group)
       spots.push(point)
     }
     if (pick) {
-      L.circleMarker(pick, { radius: 12, color: '#fff', weight: 3, fillColor: '#ff6b2c', fillOpacity: 1 }).addTo(group)
+      L.circleMarker(pick, { radius: 12, color: '#fff', weight: 3, fillColor: '#10b981', fillOpacity: 1 }).addTo(group)
       spots.push(pick)
     }
-    if (spots.length === 1) map.current!.setView(spots[0], Math.max(15, map.current!.getZoom()))
-    else if (spots.length) map.current!.fitBounds(L.latLngBounds(spots), { padding: [36, 36], maxZoom: 15 })
+    if (spots.length === 1) map.current!.setView(spots[0], Math.max(15, map.current!.getZoom()), { animate: false })
+    else if (spots.length) map.current!.fitBounds(L.latLngBounds(spots), { padding: [36, 36], maxZoom: 15, animate: false })
   }, [key])
 
   return <div ref={box} role="application" aria-label="Mapa" className={`w-full overflow-hidden rounded-2xl border border-line ${className}`} />

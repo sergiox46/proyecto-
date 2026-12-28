@@ -12,7 +12,7 @@ export function Page({ title, back, action, children }: { title: string; back?: 
     <main className="safe-top mx-auto w-full max-w-md space-y-6 px-5 pb-28 lg:max-w-3xl">
       <header className="flex min-h-11 items-center gap-2">
         {back && (
-          <button type="button" aria-label="Volver" onClick={() => (history.length > 1 ? navigate(-1) : navigate('/'))} className="-ml-2 grid size-11 shrink-0 place-items-center">
+          <button type="button" aria-label="Volver" onClick={() => (history.length > 1 ? navigate(-1) : navigate('/'))} className="-ml-2 grid size-11 shrink-0 place-items-center rounded-full">
             <ArrowLeft aria-hidden className="size-6" />
           </button>
         )}
@@ -106,7 +106,7 @@ export function Toggle({ label, hint, checked, disabled, onChange }: { label: st
         {hint && <span className="block text-sm text-muted">{hint}</span>}
       </span>
       <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} className="peer sr-only" />
-      <span aria-hidden className="flex h-7 w-12 shrink-0 rounded-full border border-line bg-raised p-0.5 transition-colors peer-checked:justify-end peer-checked:border-ok peer-checked:bg-ok peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bib">
+      <span aria-hidden className="flex h-7 w-12 shrink-0 rounded-full border border-line bg-raised p-0.5 transition-colors peer-checked:justify-end peer-checked:border-ok peer-checked:bg-ok peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-go">
         <motion.span layout transition={{ duration: 0.15 }} className="aspect-square h-full rounded-full bg-surface shadow ring-1 ring-line" />
       </span>
     </label>
@@ -114,7 +114,7 @@ export function Toggle({ label, hint, checked, disabled, onChange }: { label: st
 }
 export function FilePick({ label, busy, accept = 'image/jpeg,image/png,image/webp', multiple, onFiles }: { label: string; busy?: boolean; accept?: string; multiple?: boolean; onFiles: (files: File[]) => void }) {
   return (
-    <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-dashed border-muted px-4 font-semibold has-focus-visible:outline-3 has-focus-visible:outline-bib">
+    <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-dashed border-muted px-4 font-semibold has-focus-visible:outline-3 has-focus-visible:outline-go">
       {busy ? <LoaderCircle aria-hidden className="size-5 animate-spin" /> : <ImagePlus aria-hidden className="size-5" />}
       {label}
       <input
@@ -134,7 +134,7 @@ export function FilePick({ label, busy, accept = 'image/jpeg,image/png,image/web
 }
 export const Badge = ({ tone = 'muted', children }: { tone?: 'ok' | 'warn' | 'danger' | 'muted'; children: ReactNode }) => (
   <span
-    className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-sm font-medium ${{ ok: 'bg-ok/15 text-ok', warn: 'bg-bib/20 text-ink', danger: 'bg-danger/15 text-danger', muted: 'bg-raised text-muted' }[tone]}`}
+    className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-sm font-medium ${{ ok: 'bg-ok/15 text-ok', warn: 'bg-amber/15 text-amber-ink', danger: 'bg-danger/15 text-danger', muted: 'bg-raised text-muted' }[tone]}`}
   >
     {children}
   </span>
@@ -144,7 +144,7 @@ export function Chips<T extends string>({ label, value, onChange, items }: { lab
   return (
     <div role="group" aria-label={label} className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
       {(Object.entries(items) as [T, string][]).map(([key, text]) => (
-        <button key={key} type="button" aria-pressed={value === key} onClick={() => onChange(key)} className={`min-h-11 shrink-0 rounded-xl border px-4 font-medium ${value === key ? 'border-ink bg-ink text-bg' : 'border-line bg-surface'}`}>
+        <button key={key} type="button" aria-pressed={value === key} onClick={() => onChange(key)} className={`min-h-11 shrink-0 rounded-xl border px-4 font-medium ${value === key ? 'border-go bg-go/15 text-ok' : 'border-line bg-surface'}`}>
           {text}
         </button>
       ))}
@@ -154,6 +154,6 @@ export function Chips<T extends string>({ label, value, onChange, items }: { lab
 export const Stat = ({ label, value }: { label: string; value: ReactNode }) => (
   <div className="flex flex-col-reverse justify-end rounded-2xl border border-line bg-surface p-4">
     <dt className="text-sm text-muted">{label}</dt>
-    <dd className="font-display text-4xl leading-none font-semibold tabular-nums">{value}</dd>
+    <dd className="score text-5xl">{value}</dd>
   </div>
 )

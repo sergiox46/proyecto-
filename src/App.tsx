@@ -1,13 +1,15 @@
-import { motion, MotionConfig } from 'framer-motion'
-import { CalendarDays, Compass, MessageCircle, UserRound, Users } from 'lucide-react'
-import { lazy, Suspense, useEffect } from 'react'
-import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
+import { Bell, CalendarCheck, House, MessageCircle, Sparkles, UserRound, Users } from 'lucide-react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation, useOutlet, Link } from 'react-router-dom'
 import { AuthProvider, isFullyVerified, useAuth } from './auth/AuthProvider'
 import type { AuthBackend } from './auth/types'
 import { Button, FailureNotice, FullScreenSpinner, spring } from './components/ui'
 import { Card, Page } from './components/blocks'
+import { SportTabTransition } from './components/SportMotion'
 import { VerifiedGate } from './components/VerifiedGate'
-import { isDemo } from './config'
+import { APP_NAME, isDemo } from './config'
+import { emptyChat, type Chat } from './flash/chat'
 import { AuthCallback } from './pages/AuthCallback'
 import { hasDatabase } from './lib/supabase'
 import { pendingInvite, rememberInvite } from './lib/invite'
@@ -19,7 +21,7 @@ import { Verify } from './pages/Verify'
 const Home = lazy(() => import('./pages/Home').then((m) => ({ default: m.Home })))
 const FieldPage = lazy(() => import('./pages/FieldPage').then((m) => ({ default: m.FieldPage })))
 const Bookings = lazy(() => import('./pages/Bookings').then((m) => ({ default: m.Bookings })))
-const Notices = lazy(() => import('./pages/Notices').then((m) => ({ default: m.Notices })))
+const NoticesPage = lazy(() => import('./pages/Notices').then((m) => ({ default: m.Notices })))
 const Community = lazy(() => import('./pages/Community').then((m) => ({ default: m.Community })))
 const TeamPage = lazy(() => import('./pages/TeamPage').then((m) => ({ default: m.TeamPage })))
 const JoinTeam = lazy(() => import('./pages/TeamPage').then((m) => ({ default: m.JoinTeam })))
@@ -29,6 +31,7 @@ const ChatRoom = lazy(() => import('./pages/Chats').then((m) => ({ default: m.Ch
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })))
 const Host = lazy(() => import('./pages/host/Host').then((m) => ({ default: m.Host })))
 const Admin = lazy(() => import('./pages/admin/Admin').then((m) => ({ default: m.Admin })))
+const FlashSheet = lazy(() => import('./flash/FlashSheet').then((m) => ({ default: m.FlashSheet })))
 const TestMode = lazy(() => import('./components/TestMode'))
 
 export function App({ backend }: { backend: AuthBackend }) {
@@ -39,7 +42,7 @@ export function App({ backend }: { backend: AuthBackend }) {
           {isDemo && (
             <Suspense>
               <TestMode />
-              <div className="h-14" />
+              <div data-topbar className="h-14" />
             </Suspense>
           )}
           <Routes>
@@ -56,7 +59,7 @@ export function App({ backend }: { backend: AuthBackend }) {
                   <Route path="/" element={<Home />} />
                   <Route path="/cancha/:id" element={<FieldPage />} />
                   <Route path="/reservas" element={<Bookings />} />
-                  <Route path="/avisos" element={<Notices />} />
+                  <Route path="/avisos" element={<NoticesPage />} />
                   <Route path="/comunidad" element={<Community />} />
                   <Route path="/equipo/:id" element={<TeamPage />} />
                   <Route path="/unirse/:code" element={<JoinTeam />} />
@@ -129,40 +132,80 @@ function SignedIn() {
 }
 
 const TABS = [
-  { to: '/', label: 'Inicio', Icon: Compass },
-  { to: '/reservas', label: 'Reservas', Icon: CalendarDays },
-  { to: '/comunidad', label: 'Comunidad', Icon: Users },
-  { to: '/chats', label: 'Chats', Icon: MessageCircle },
+  { to: '/', label: 'Inicio', Icon: House },
+  { to: '/reservas', label: 'Reservas', Icon: CalendarCheck },
+  { to: '/comunidad', label: 'Equipos', Icon: Users },
+  { to: '/chats', label: 'Chat', Icon: MessageCircle },
   { to: '/perfil', label: 'Perfil', Icon: UserRound },
 ]
-function ChatCount() {
-  const { unreadChats } = useLive()
-  if (!unreadChats) return null
-  return (
-    <span className="absolute -top-1.5 left-3.5 grid h-5 min-w-5 place-items-center rounded-full bg-bib px-1 text-xs font-bold text-on-bib">
-      {Math.min(unreadChats, 99)}
-      <span className="sr-only"> mensajes sin leer</span>
+const Count = ({ value, name, className }: { value: number; name: string; className: string }) =>
+  value > 0 && (
+    <span className={`absolute grid h-5 min-w-5 place-items-center rounded-full bg-amber px-1 text-xs font-bold text-on-amber ${className}`}>
+      {value > 99 ? '99+' : value}
+      <span className="sr-only"> {name}</span>
     </span>
   )
+const ChatCount = () => <Count value={useLive().unreadChats} name="mensajes sin leer" className="-top-1.5 left-3.5" />
+function Notices() {
+  const unread = useLive().notifications.filter((item) => !item.read_at).length
+  return (
+    <Link to="/avisos" aria-label={unread ? `Avisos, ${unread} sin leer` : 'Avisos'} className="relative grid size-11 place-items-center rounded-full">
+      <Bell aria-hidden className="size-5" />
+      <Count value={unread} name="avisos" className="top-0 right-0" />
+    </Link>
+  )
 }
+const Logo = () => (
+  <svg aria-hidden viewBox="0 0 40 40" className="size-9 shrink-0">
+    <rect width="40" height="40" rx="11" fill="#10b981" />
+    <path d="M0 20h40" stroke="#03130d" strokeWidth="2" opacity=".55" />
+    <circle cx="20" cy="20" r="10" fill="none" stroke="#03130d" strokeWidth="2" opacity=".55" />
+    <circle cx="20" cy="20" r="5" fill="#fff" />
+  </svg>
+)
 
+/** Marco de la app: cabecera compacta, contenido con transición y pestañas. */
 function Tabs() {
   const { pathname } = useLocation()
+  const outlet = useOutlet()
+  const [flash, setFlash] = useState(false)
+  const [chat, setChat] = useState<Chat>(emptyChat)
   useEffect(() => void window.scrollTo(0, 0), [pathname])
+  const tab = TABS.find((item) => item.to === pathname)
+  // En los paneles de gestión no estorba: el de administración tiene su propio Flash, tras la doble verificación.
+  const withFlash = hasDatabase && pathname !== '/admin' && pathname !== '/anfitrion'
   return (
     <>
-      <motion.div key={pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}>
-        <Suspense fallback={<FullScreenSpinner />}>
-          <Outlet />
-        </Suspense>
-      </motion.div>
-      <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
+      {tab && (
+        <header className="safe-top sticky top-[var(--top,0px)] z-20 border-b border-line bg-bg/90 pt-[env(safe-area-inset-top)]! backdrop-blur-md">
+          <div className="mx-auto flex h-14 max-w-md items-center gap-2.5 px-5 lg:max-w-4xl">
+            <Logo />
+            <p className="min-w-0 flex-1 leading-none">
+              <span className="block font-display text-2xl leading-none font-bold">{APP_NAME}</span>
+              <span aria-hidden className="text-xs font-semibold text-ok">{tab.label}</span>
+            </p>
+            {hasDatabase && <Notices />}
+            {withFlash && <Button variant="amber" onClick={() => setFlash(true)} className="min-h-10! px-3.5! text-sm"><Sparkles aria-hidden className="size-4" /> Flash</Button>}
+          </div>
+        </header>
+      )}
+      <div className={tab ? '[--inset-top:0px]' : ''}>
+        <SportTabTransition tabKey={pathname} ball={!!tab}>
+          <Suspense fallback={<FullScreenSpinner />}>{outlet}</Suspense>
+        </SportTabTransition>
+      </div>
+      {!tab && withFlash && (
+        <Button variant="amber" aria-label="Flash, tu asistente" onClick={() => setFlash(true)} className="fixed! right-4 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-10 size-12 rounded-full! px-0!">
+          <Sparkles aria-hidden className="size-5" />
+        </Button>
+      )}
+      <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
         <ul className="mx-auto flex max-w-md">
           {TABS.map(({ to, label, Icon }) => (
             <li key={to} className="relative flex-1">
-              {pathname === to && <motion.span layoutId="tab" transition={spring} className="absolute inset-x-5 top-0 h-1 rounded-b-full bg-bib" />}
-              <NavLink to={to} end className="flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-muted aria-[current=page]:text-ink">
-                <span className="relative">
+              {pathname === to && <motion.span layoutId="tab" transition={spring} className="absolute inset-x-0 top-0 mx-auto h-1 w-8 rounded-full bg-gradient-to-r from-emerald-400 via-lime-300 to-cyan-300 shadow-[0_0_12px] shadow-emerald-400/60" />}
+              <NavLink to={to} end className="group flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-muted aria-[current=page]:text-ink">
+                <span className="relative transition-transform group-aria-[current=page]:scale-110 group-aria-[current=page]:text-ok motion-reduce:transition-none">
                   <Icon aria-hidden className="size-6" />
                   {to === '/chats' && hasDatabase && <ChatCount />}
                 </span>
@@ -172,6 +215,9 @@ function Tabs() {
           ))}
         </ul>
       </nav>
+      <Suspense>
+        <AnimatePresence>{flash && withFlash && <FlashSheet key="flash" mode="player" chat={chat} setChat={setChat} onClose={() => setFlash(false)} />}</AnimatePresence>
+      </Suspense>
     </>
   )
 }

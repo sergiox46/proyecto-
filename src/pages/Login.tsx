@@ -169,7 +169,7 @@ export function Login() {
 
       <p className="text-center text-muted">
         ¿Primera vez?{' '}
-        <Link to="/registro" className="inline-block py-2 font-semibold text-ink underline decoration-bib decoration-2 underline-offset-4">
+        <Link to="/registro" className="inline-block py-2 font-semibold text-ink underline decoration-go decoration-2 underline-offset-4">
           Crear cuenta
         </Link>
       </p>

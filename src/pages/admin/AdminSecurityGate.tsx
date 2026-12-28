@@ -33,7 +33,15 @@ export function AdminSecurityGate({ onVerified, isDevMode = false, title = 'Acce
   subtitle?: string
 }) {
   const { user } = useAuth()
-  const gate = useData('admin-gate', async () => ({ status: await adminStatus(), enrolled: await hasPasskey().catch(() => false) }))
+  const gate = useData('admin-gate', async () => {
+    let status = await adminStatus()
+    // Entrar siempre pide la doble verificación, aunque la app se cerrara sin alcanzar a bloquear.
+    if (status?.unlocked) {
+      await must(db.rpc('admin_lock'))
+      status = await adminStatus()
+    }
+    return { status, enrolled: await hasPasskey().catch(() => false) }
+  })
   const [simulated, setSimulated] = useState(false)
   const [pin, setPin] = useState('')
   const [repeat, setRepeat] = useState('')
@@ -47,9 +55,6 @@ export function AdminSecurityGate({ onVerified, isDevMode = false, title = 'Acce
     const timer = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(timer)
   }, [status?.locked_until])
-  useEffect(() => {
-    if (status?.unlocked) onVerified()
-  }, [status?.unlocked, onVerified])
 
   const biometrics = (enroll: boolean) =>
     run('passkey', async () => {

@@ -80,7 +80,7 @@ export function Register() {
       </form>
       <p className="text-center text-muted">
         ¿Ya tienes cuenta?{' '}
-        <Link to="/login" className="inline-block py-2 font-semibold text-ink underline decoration-bib decoration-2 underline-offset-4">
+        <Link to="/login" className="inline-block py-2 font-semibold text-ink underline decoration-go decoration-2 underline-offset-4">
           Entrar
         </Link>
       </p>

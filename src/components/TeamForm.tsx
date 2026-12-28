@@ -48,7 +48,7 @@ export function TeamForm({ onClose, preselected = [] }: { onClose: () => void; p
               <label key={friend.id} className="flex min-h-12 items-center gap-3">
                 <input
                   type="checkbox"
-                  className="size-5 accent-bib"
+                  className="size-5 accent-go"
                   checked={members.includes(friend.id)}
                   onChange={(event) => setMembers(event.target.checked ? [...members, friend.id] : members.filter((id) => id !== friend.id))}
                 />

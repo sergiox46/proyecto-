@@ -1,7 +1,7 @@
 import { AnimatePresence } from 'framer-motion'
 import { BadgeCheck, MessageCircle } from 'lucide-react'
-import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Banners } from '../components/Banners'
 import { Card, Load, Page, Section, Select } from '../components/blocks'
 import { FieldPhoto, SocialLinks } from '../components/FieldCard'
@@ -15,6 +15,7 @@ import { useLive } from '../live/LiveProvider'
 
 export function FieldPage() {
   const { id = '' } = useParams()
+  const { search } = useLocation()
   const navigate = useNavigate()
   const guard = useGuard()
   const { features } = useLive()
@@ -55,7 +56,8 @@ export function FieldPage() {
             {field.description && <p>{field.description}</p>}
           </div>
           <SocialLinks links={field.social_links_json} />
-          <Booker field={field} hours={hours} />
+          <p><strong className="score text-6xl">{money(field.price_per_hour)}</strong> <span className="text-muted">por hora</span></p>
+          <Booker key={search} field={field} hours={hours} />
           <Button
             variant="secondary"
             className="w-full"
@@ -133,8 +135,15 @@ function Booker({ field, hours }: { field: Row<'fields'>; hours: Row<'field_hour
   const guard = useGuard()
   const navigate = useNavigate()
   const now = platformNow(settings?.timezone ?? 'America/Guayaquil')
-  const [day, setDay] = useState(now.day)
-  const [duration, setDuration] = useState(60)
+  // Flash enlaza con el día, la duración y la hora ya elegidos.
+  const [params] = useSearchParams()
+  const [wanted, setWanted] = useState(params.get('hora'))
+  const [taken, setTaken] = useState(false)
+  const [day, setDay] = useState(() => {
+    const asked = params.get('dia') ?? ''
+    return asked >= now.day && asked <= addDays(now.day, 20) ? asked : now.day
+  })
+  const [duration, setDuration] = useState(() => DURATIONS.find((value) => value === Number(params.get('min'))) ?? 60)
   const [start, setStart] = useState<number | null>(null)
   const [team, setTeam] = useState('')
   const [coupon, setCoupon] = useState('')
@@ -156,6 +165,13 @@ function Booker({ field, hours }: { field: Row<'fields'>; hours: Row<'field_hour
     duration,
     day === now.day ? now.minute : 0,
   )
+  useEffect(() => {
+    if (!wanted || !slots.data) return
+    setWanted(null)
+    const slot = free.find((item) => item.free && fromMinutes(item.minute) === wanted)
+    if (slot) guard('reservar una cancha', () => setStart(slot.minute))
+    else setTaken(true)
+  }, [wanted, slots.data])
   const total = (field.price_per_hour * duration) / 60
   const chosen = extras.data?.coupons.find((row) => row.code === coupon)
   const discount = chosen ? (field.price_per_hour * Math.min(duration / 60, chosen.max_hours) * chosen.discount_percent) / 100 : 0
@@ -175,7 +191,7 @@ function Booker({ field, hours }: { field: Row<'fields'>; hours: Row<'field_hour
               setDay(option)
               setStart(null)
             }}
-            className={`min-h-14 w-20 shrink-0 rounded-xl border text-sm font-medium ${day === option ? 'border-ink bg-ink text-bg' : 'border-line bg-surface'}`}
+            className={`min-h-14 w-20 shrink-0 rounded-xl border text-sm font-semibold ${day === option ? 'border-go bg-go/15 text-ok' : 'border-line bg-surface'}`}
           >
             {option === now.day ? 'Hoy' : formatDay(option)}
           </button>
@@ -190,6 +206,7 @@ function Booker({ field, hours }: { field: Row<'fields'>; hours: Row<'field_hour
         }}
         options={DURATIONS.map((value) => ({ value: String(value), label: value === 60 ? '1 hora' : `${value / 60} horas`.replace('.', ',') }))}
       />
+      {taken && <p role="status" className="font-medium text-amber-ink">Esa hora ya no está libre. Elige otra.</p>}
       <Load from={slots}>
         {() =>
           free.some((slot) => slot.free) ? (
@@ -201,7 +218,7 @@ function Booker({ field, hours }: { field: Row<'fields'>; hours: Row<'field_hour
                   disabled={!open}
                   aria-label={open ? fromMinutes(minute) : `${fromMinutes(minute)}, ocupado`}
                   onClick={() => guard('reservar una cancha', () => setStart(minute))}
-                  className="min-h-11 rounded-xl border border-line bg-surface font-medium tabular-nums disabled:bg-raised disabled:text-muted disabled:line-through"
+                  className="min-h-11 rounded-xl border border-line bg-surface font-semibold tabular-nums active:border-go active:text-ok disabled:bg-raised disabled:text-muted disabled:line-through"
                 >
                   {fromMinutes(minute)}
                 </button>
@@ -233,10 +250,10 @@ function Booker({ field, hours }: { field: Row<'fields'>; hours: Row<'field_hour
               ) : (
                 <Field label="Código de cupón (opcional)" value={coupon} onChange={(event) => setCoupon(event.target.value)} />
               ))}
-            <dl className="space-y-1 rounded-2xl bg-raised p-4 tabular-nums">
+            <dl className="space-y-1.5 rounded-2xl bg-raised p-4 tabular-nums">
               <div className="flex justify-between"><dt>Total</dt><dd>{money(total)}</dd></div>
               {discount > 0 && <div className="flex justify-between text-ok"><dt>Cupón</dt><dd>-{money(discount)}</dd></div>}
-              <div className="flex justify-between text-lg font-semibold"><dt>Anticipo ({percent}%)</dt><dd>{money(advance)}</dd></div>
+              <div className="flex items-end justify-between font-semibold"><dt>Anticipo ({percent}%)</dt><dd className="score text-4xl">{money(advance)}</dd></div>
               <div className="flex justify-between text-muted"><dt>Pagas en la cancha</dt><dd>{money(total - discount - advance)}</dd></div>
             </dl>
             <details className="rounded-2xl border border-line p-4 text-sm" open>
@@ -244,7 +261,7 @@ function Booker({ field, hours }: { field: Row<'fields'>; hours: Row<'field_hour
               <p className="mt-2 text-muted">{settings?.safety_policy}</p>
             </details>
             <label className="flex min-h-11 items-center gap-3">
-              <input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} className="size-5 accent-bib" />
+              <input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} className="size-5 accent-go" />
               Leí y acepto estas condiciones
             </label>
             <FailureNotice failure={failure} />

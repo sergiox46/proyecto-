@@ -18,7 +18,7 @@ export function Community() {
   const [params, setParams] = useSearchParams()
   const tab = (params.get('ver') as Tab) ?? 'amigos'
   return (
-    <Page title="Comunidad">
+    <Page title="Equipos">
       <Segmented label="Sección" value={tab} onChange={(next) => setParams({ ver: next }, { replace: true })} options={[{ value: 'amigos', label: 'Amigos' }, { value: 'equipos', label: 'Equipos' }, { value: 'torneos', label: 'Torneos' }]} />
       {tab === 'amigos' ? <Friends /> : tab === 'equipos' ? <Teams /> : <Tournaments />}
     </Page>

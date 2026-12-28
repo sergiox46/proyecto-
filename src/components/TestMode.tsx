@@ -11,7 +11,7 @@ export default function TestMode() {
   useEffect(() => onDemoMessage(setMessage), [])
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-50 mx-auto max-w-md p-3 pt-[max(0.5rem,env(safe-area-inset-top))]">
-      <div className="pointer-events-auto rounded-xl bg-ink text-bg shadow-lg">
+      <div className="pointer-events-auto rounded-xl border border-line bg-raised shadow-lg">
         <p className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
           <span>
             <strong>Modo de prueba.</strong> No se envía ni se guarda nada real.
@@ -32,7 +32,7 @@ export default function TestMode() {
               transition={spring}
               className="overflow-hidden"
             >
-              <p className="border-t border-bg/20 px-4 py-2.5 text-sm">
+              <p className="border-t border-line px-4 py-2.5 text-sm">
                 {message.channel === 'email' ? 'Correo' : 'SMS'} para {formatContact(message.channel, message.value)}:{' '}
                 <strong data-testid="demo-code" className="font-display text-2xl tracking-widest select-all">
                   {message.code}

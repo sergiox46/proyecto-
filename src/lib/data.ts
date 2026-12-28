@@ -11,7 +11,7 @@ export function toFailure(error: unknown): AuthFailure {
   if (error instanceof AuthFailure) return error
   const { code = '', message = '' } = (error ?? {}) as DbError
   const raw = `${code} · ${message}`
-  if (['22023', 'P0002', 'CY001', 'CY002'].includes(code)) return new AuthFailure(message, code)
+  if (['22023', 'P0002', 'CY001', 'CY002', 'CY003'].includes(code)) return new AuthFailure(message, code)
   if (code === '42501') {
     const internal = /permission denied|row-level security/i.test(message)
     return new AuthFailure(internal ? 'No tienes permiso para hacer esto.' : message, code, { raw })

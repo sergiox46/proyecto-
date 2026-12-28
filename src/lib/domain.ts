@@ -13,7 +13,7 @@ export const BOOKING_STATUS = {
   pending_advance: 'Falta el anticipo', confirmed: 'Confirmada', completed: 'Jugada', cancelled: 'Cancelada',
 } as const
 export const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
-export const ACCENTS = { bib: 'Naranja', sky: 'Celeste', violet: 'Violeta', rose: 'Rosa', gold: 'Dorado', turf: 'Verde' } as const
+export const ACCENTS = { bib: 'Ámbar', sky: 'Celeste', violet: 'Violeta', rose: 'Rosa', gold: 'Dorado', turf: 'Verde' } as const
 
 export const label = (map: Record<string, string>, key: string) => map[key] ?? key
 export const options = (map: Record<string, string>) => Object.entries(map).map(([value, text]) => ({ value, label: text }))
@@ -24,7 +24,7 @@ export function linksOf(json: Json): [keyof typeof LINKS, string][] {
   return Object.entries(json).filter(([key, url]) => key in LINKS && typeof url === 'string' && url.startsWith('https://')) as [keyof typeof LINKS, string][]
 }
 
-const usd = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2 })
+const usd = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, trailingZeroDisplay: 'stripIfInteger' })
 export const money = (value: number) => usd.format(value)
 export const km = (value: number) => (value < 1 ? `A ${Math.max(50, Math.round(value * 20) * 50)} m de ti` : `A ${value.toFixed(value < 10 ? 1 : 0)} km de ti`)
 

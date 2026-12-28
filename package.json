@@ -30,6 +30,7 @@
     "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@electric-sql/pglite": "^0.6.4",
     "@tailwindcss/vite": "^4.3.5",
     "@types/leaflet": "^1.9.23",

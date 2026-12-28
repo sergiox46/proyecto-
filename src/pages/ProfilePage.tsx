@@ -63,7 +63,7 @@ function Progress() {
         </div>
         <p className="text-muted">{p!.matches_played} partidos, {p!.streak_count} {p!.streak_count === 1 ? 'semana' : 'semanas'} de racha</p>
       </section>
-      <Section title={`Llevas ${played}/${goal} partidos para tu cancha gratis`}>
+      <Section title="Partidos para tu cancha gratis" action={<span className="score text-5xl text-amber-ink"><span className="sr-only">Llevas </span>{played}<span className="text-2xl text-muted">/{goal}</span></span>}>
         <div aria-hidden className="flex gap-1.5">
           {Array.from({ length: goal }, (_, index) => (
             <motion.span key={index} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: index * 0.03 }} className={`aspect-square min-w-0 flex-1 rounded-full border-2 ${index < played ? 'border-accent bg-accent' : 'border-line'}`} />
@@ -75,7 +75,7 @@ function Progress() {
           <>
             {coupons.map((coupon) => (
               <div key={coupon.id} className="turf-stripes flex items-center gap-4 rounded-2xl p-4 text-chalk">
-                <Ticket aria-hidden className="size-9 shrink-0 text-bib" />
+                <Ticket aria-hidden className="size-9 shrink-0 text-amber" />
                 <p className="min-w-0">
                   <strong className="block">{coupon.discount_percent === 100 ? 'Cancha gratis' : `${coupon.discount_percent}% de descuento`}, {coupon.max_hours} h</strong>
                   <span className="font-display text-2xl tracking-wide break-all select-all">{coupon.code}</span>
@@ -90,7 +90,7 @@ function Progress() {
                   {balances.map((row) => (
                     <li key={row.field_id ?? 'all'} className="flex min-h-11 items-center justify-between gap-3">
                       {row.field_id ? <Link to={`/cancha/${row.field_id}`} className="underline underline-offset-4">{row.field_name}</Link> : 'En cualquier cancha'}
-                      <strong className="tabular-nums">{row.balance}</strong>
+                      <strong className="score text-3xl text-amber-ink">{row.balance}</strong>
                     </li>
                   ))}
                   {redemptions.map((row) => <li key={row.id} className="flex min-h-11 items-center justify-between gap-3"><span>Por retirar: {row.reward_name}</span><strong className="tracking-widest">{row.code}</strong></li>)}
@@ -159,7 +159,7 @@ function Contacts() {
         {contacts.map(({ channel, label, value, verified }) => (
           <li key={channel} className="flex min-h-16 items-center gap-3 py-2">
             <span className="min-w-0 flex-1"><span className="block text-sm text-muted">{label}</span><span className="block break-words">{value ? formatContact(channel, value) : 'Sin agregar'}</span></span>
-            {verified ? <Badge tone="ok"><BadgeCheck aria-hidden className="size-4" /> Verificado</Badge> : <Link to="/verificar" className="py-3 font-semibold underline decoration-bib decoration-2 underline-offset-4">Verificar</Link>}
+            {verified ? <Badge tone="ok"><BadgeCheck aria-hidden className="size-4" /> Verificado</Badge> : <Link to="/verificar" className="py-3 font-semibold underline decoration-go decoration-2 underline-offset-4">Verificar</Link>}
           </li>
         ))}
       </ul>

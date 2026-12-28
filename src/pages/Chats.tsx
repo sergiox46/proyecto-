@@ -22,7 +22,7 @@ export function Chats() {
   const { reload } = chats
   useEffect(() => void reload(), [chatVersion, reload])
   return (
-    <Page title="Chats" action={<Button variant="secondary" onClick={() => guard('crear un equipo', () => setCreating(true))}><Users aria-hidden className="size-5" /> Crear equipo</Button>}>
+    <Page title="Chat" action={<Button variant="secondary" onClick={() => guard('crear un equipo', () => setCreating(true))}><Users aria-hidden className="size-5" /> Crear equipo</Button>}>
       <Load from={chats}>
         {(list) =>
           list.length ? (
@@ -37,7 +37,7 @@ export function Chats() {
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1 text-sm text-muted">
                       {timeAgo(chat.last_message_at)}
-                      {chat.unread > 0 && <span className="grid h-6 min-w-6 place-items-center rounded-full bg-bib px-1.5 text-xs font-bold text-on-bib">{chat.unread}<span className="sr-only"> sin leer</span></span>}
+                      {chat.unread > 0 && <span className="grid h-6 min-w-6 place-items-center rounded-full bg-amber px-1.5 text-xs font-bold text-on-amber">{chat.unread}<span className="sr-only"> sin leer</span></span>}
                     </span>
                   </Link>
                 </li>
@@ -140,7 +140,7 @@ export function ChatRoom() {
       <div className="safe-bottom space-y-2 border-t border-line bg-surface px-3 pt-3">
         <FailureNotice failure={failure} />
         <form className="flex items-end gap-2" onSubmit={(event) => { event.preventDefault(); if (text.trim()) void send(text) }}>
-          <label className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-xl bg-raised has-focus-visible:outline-3 has-focus-visible:outline-bib">
+          <label className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-xl bg-raised has-focus-visible:outline-3 has-focus-visible:outline-go">
             {busy === 'image' ? <LoaderCircle aria-hidden className="size-5 animate-spin" /> : <ImagePlus aria-hidden className="size-5" />}
             <span className="sr-only">Enviar una foto</span>
             <input type="file" accept="image/jpeg,image/png,image/webp" disabled={!!busy} className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void send('', file) }} />

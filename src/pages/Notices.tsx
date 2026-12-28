@@ -15,7 +15,7 @@ export function Notices() {
         {notifications.map((item) => {
           const content = (
             <span className="flex gap-3 py-3">
-              <span aria-hidden className={`mt-2 size-2.5 shrink-0 rounded-full ${item.read_at ? 'bg-line' : 'bg-bib'}`} />
+              <span aria-hidden className={`mt-2 size-2.5 shrink-0 rounded-full ${item.read_at ? 'bg-line' : 'bg-cyan'}`} />
               <span className="min-w-0 flex-1">
                 <strong className="block font-semibold">{item.title}</strong>
                 {item.body && <span className="block break-words text-muted">{item.body}</span>}

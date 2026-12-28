@@ -75,7 +75,7 @@ function StatusNotice({ field, owner, reload }: { field: HostField; owner: boole
   const [path, setPath] = useState<string | null>(null)
   if (field.status === 'active') return null
   return (
-    <Card className="space-y-3 border-2 border-bib">
+    <Card className="space-y-3 border-2 border-amber">
       <strong className="block text-lg">{{ pending_verification: 'Estamos verificando tu cancha', rejected: 'Tu cancha necesita correcciones', suspended: 'Tu cancha está suspendida' }[field.status]}</strong>
       <p>{field.status === 'pending_verification' ? 'Un administrador revisará las fotos, la ubicación y el documento. Hasta entonces no aparece en la app ni puede recibir pagos.' : field.field_verifications?.rejection_reason}</p>
       {field.status === 'rejected' && owner && (
@@ -136,9 +136,9 @@ function Agenda({ field }: { field: HostField }) {
                     const count = bookings.filter((row) => row.booking_date === option).length
                     return (
                       <button key={option} type="button" aria-pressed={option === day} aria-label={`${formatDay(option, { weekday: 'long', day: 'numeric', month: 'long' })}, ${count} reservas`} onClick={() => setDay(option)}
-                        className={`flex min-h-16 flex-col items-center justify-center rounded-xl border text-sm ${option === day ? 'border-ink bg-ink text-bg' : option === today ? 'border-bib bg-surface' : 'border-line bg-surface'}`}>
+                        className={`flex min-h-16 flex-col items-center justify-center rounded-xl border text-sm ${option === day ? 'border-go bg-go/15 text-ok' : option === today ? 'border-go bg-surface' : 'border-line bg-surface'}`}>
                         {formatDay(option, { weekday: 'narrow' })}<strong className="text-lg leading-tight tabular-nums">{Number(option.slice(8))}</strong>
-                        <span className={`size-1.5 rounded-full ${count ? 'bg-bib' : ''}`} />
+                        <span className={`size-1.5 rounded-full ${count ? 'bg-amber' : ''}`} />
                       </button>
                     )
                   })}
@@ -148,7 +148,7 @@ function Agenda({ field }: { field: HostField }) {
                   {Array.from({ length: to - from + 1 }, (_, index) => <div key={index} aria-hidden className="absolute inset-x-0 border-t border-line first:border-0" style={{ top: index * HOUR + 8 }}><span className="absolute -top-2.5 left-2 bg-surface pr-1 text-xs text-muted tabular-nums">{String(from + index).padStart(2, '0')}:00</span></div>)}
                   {list.map((row) => (
                     <button key={row.id} type="button" onClick={() => setOpen(row.id)} style={{ top: ((minutes(row.start_time) - from * 60) / 60) * HOUR + 9, height: ((minutes(row.end_time) - minutes(row.start_time)) / 60) * HOUR - 2 }}
-                      className={`absolute right-2 left-16 overflow-hidden rounded-lg px-3 py-1 text-left text-sm leading-tight ${row.status === 'pending_advance' ? 'border-2 border-dashed border-bib bg-bg' : 'bg-turf text-chalk'}`}>
+                      className={`absolute right-2 left-16 overflow-hidden rounded-lg px-3 py-1 text-left text-sm leading-tight ${row.status === 'pending_advance' ? 'border-2 border-dashed border-amber bg-bg' : 'bg-turf text-chalk'}`}>
                       <strong className="block truncate">{nameOf(row.player_id)}</strong>{hhmm(row.start_time)} a {hhmm(row.end_time)}, {label(BOOKING_STATUS, row.status).toLowerCase()}
                     </button>
                   ))}

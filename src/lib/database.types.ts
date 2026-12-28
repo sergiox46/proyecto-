@@ -869,6 +869,14 @@ isOneToOne: false
 "add_team_member":
 { Args: { "p_team": string,"p_user": string }; Returns: undefined
                            },
+"admin_anomalies":
+{ Args: { "p_days"?: number }; Returns: {
+              "detail": string,"events": number,"kind": string,"last_at": string,"severity": string,"title": string
+            }[]
+                           },
+"admin_booking_report":
+{ Args: { "p_from"?: string,"p_to"?: string }; Returns: Json
+                           },
 "admin_cancel_request":
 { Args: { "p_request": string }; Returns: undefined
                            },
@@ -877,6 +885,11 @@ isOneToOne: false
                            },
 "admin_metrics":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_pending_changes":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "action_type": string,"approvals": number,"expires_at": string,"i_voted": boolean,"id": string,"payload": Json,"reason": string,"requested_by_name": string,"required": number,"target_name": string
+            }[]
                            },
 "admin_request_change":
 { Args: { "p_action": string,"p_payload": Json,"p_pin": string,"p_reason": string,"p_target": string }; Returns: string
@@ -946,6 +959,14 @@ isOneToOne: false
                            },
 "field_metrics":
 { Args: { "p_field": string }; Returns: Json
+                           },
+"flash_begin":
+{ Args: { "p_mode": string }; Returns: Json
+                           },
+"flash_search":
+{ Args: { "p_amenities"?: (string)[],"p_cheapest"?: boolean,"p_date"?: string,"p_lat"?: number,"p_lng"?: number,"p_max_price"?: number,"p_minutes"?: number,"p_sport"?: string,"p_text"?: string,"p_time"?: string }; Returns: {
+              "city": string,"day": string,"distance_km": number,"free_at_time": boolean,"free_times": (string)[],"id": string,"location": string,"minutes": number,"name": string,"photo": string,"price_per_hour": number,"sport": string,"surface_type": string
+            }[]
                            },
 "heartbeat":
 { Args: Record<PropertyKey, never>; Returns: undefined

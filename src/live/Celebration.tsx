@@ -7,7 +7,7 @@ import { playCelebration } from '../lib/sound'
 import type { Row } from '../lib/supabase'
 
 const ICONS: Record<string, typeof Star> = { level_up: Star, streak: Flame, achievement: Award, coupon: Ticket, tournament: Trophy, booking: CalendarCheck }
-const COLORS = ['#ff6b2c', '#5ad197', '#ffd25e', '#f2f5f3', '#2f8fd8']
+const COLORS = ['#34d399', '#f59e0b', '#22d3ee', '#a3e635', '#ffffff']
 // Lo más importante manda en el titular aunque llegue junto con otros avisos.
 const PRIORITY = ['coupon', 'tournament', 'level_up', 'achievement', 'streak', 'booking', 'match']
 
@@ -72,7 +72,7 @@ export function Celebration({ items, onDone }: { items: Row<'notifications'>[]; 
             initial={{ rotate: -25, scale: 0 }}
             animate={{ rotate: 0, scale: 1 }}
             transition={{ type: 'spring', delay: 0.15, stiffness: 260, damping: 12 }}
-            className="mx-auto grid size-24 place-items-center rounded-full bg-bib text-on-bib"
+            className="mx-auto grid size-24 place-items-center rounded-full bg-amber text-on-amber"
           >
             <Icon aria-hidden className="size-12" />
           </motion.span>

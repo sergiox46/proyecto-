@@ -14,6 +14,7 @@
   "edge_runtime": { "enabled": false },
   "functions": {
     "card-checkout": { "verify_jwt": true },
+    "flash": { "verify_jwt": true },
     // Stripe no envía un JWT de Supabase: la función valida la firma del webhook.
     "card-webhook": { "verify_jwt": false }
   },

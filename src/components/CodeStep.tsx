@@ -121,7 +121,7 @@ export function CodeStep({
             return (
               <span
                 key={index}
-                className={`grid h-16 place-items-center rounded-xl border-2 bg-raised font-display text-3xl font-semibold tabular-nums transition-colors group-data-invalid:border-danger ${active ? 'border-bib' : 'border-line'}`}
+                className={`grid h-16 place-items-center rounded-xl border-2 bg-raised font-display text-3xl font-semibold tabular-nums transition-colors group-data-invalid:border-danger ${active ? 'border-go' : 'border-line'}`}
               >
                 {code[index] && (
                   <motion.span initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
