@@ -15,7 +15,16 @@ La app ya implementa todo el flujo, pero los códigos solo llegan si el proyecto
 ## 1. Proyecto y base de datos
 
 1. Crea el proyecto y copia URL y clave **pública** a `.env.local` (ver `.env.example`).
-2. Aplica la migración: `npx supabase link` y `npx supabase db push`.
+2. Aplica las migraciones a un proyecto **nuevo o vacío**. `TU-REF` es la parte de la URL antes de `.supabase.co`:
+
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref TU-REF
+   npx supabase db push --dry-run   # debe listar 6 migraciones
+   npx supabase db push
+   ```
+
+   No añadas `--include-seed`: crearía un admin con PIN conocido.
 3. En **Authentication > Sign In / Providers**, deja encendidos **Confirm email** y **Confirm phone**. Si están apagados, cualquiera figura como verificado.
 4. En Email y Phone: longitud del código **6**, caducidad **600 s**. Contraseña mínima de 8, con letras y números.
 5. En **URL Configuration**: *Site URL* con tu dominio, y en *Redirect URLs* `https://TU-DOMINIO/auth/callback` y `http://localhost:5173/auth/callback`.
