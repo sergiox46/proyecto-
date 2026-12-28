@@ -5,7 +5,7 @@ import { RESEND_SECONDS } from '../config'
  * La pausa entre envíos se guarda como hora de fin, por contacto. Así el contador sigue
  * siendo correcto si el usuario recarga, cambia de pantalla o deja la app en segundo plano.
  */
-const keyFor = (contact: string) => `canchero:resend:${contact}`
+const keyFor = (contact: string) => `canchaya:resend:${contact}`
 
 export function startCooldown(contact: string, seconds = RESEND_SECONDS) {
   sessionStorage.setItem(keyFor(contact), String(Date.now() + seconds * 1000))

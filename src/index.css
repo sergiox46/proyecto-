@@ -31,7 +31,16 @@
   --c-turf-2: #0d3c2a;
 }
 
+/* Acento personal del perfil. Solo tiñe detalles, nunca texto pequeño. */
+[data-accent='sky'] { --accent: #2f8fd8; }
+[data-accent='violet'] { --accent: #8a63d2; }
+[data-accent='rose'] { --accent: #dd4f7c; }
+[data-accent='gold'] { --accent: #d99a1c; }
+[data-accent='turf'] { --accent: #2c9a62; }
+[data-accent='bib'] { --accent: #ff6b2c; }
+
 @theme inline {
+  --color-accent: var(--accent, var(--c-bib));
   --font-sans: 'Barlow', system-ui, sans-serif;
   --font-display: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
   --color-bg: var(--c-bg);
@@ -88,3 +97,7 @@
 @utility safe-bottom {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
+
+/* Leaflet: controles con el estilo de la app */
+.leaflet-container { font-family: inherit !important; background: var(--c-raised) !important; isolation: isolate; }
+.dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9); }

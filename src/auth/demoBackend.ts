@@ -7,7 +7,7 @@ import type { AuthBackend, Contact, Profile, SessionUser } from './types'
  * caducidad, un solo uso, límite de intentos) y muestra los códigos en pantalla.
  * No emite sesiones de Supabase, así que no da acceso a ningún dato real.
  */
-const STORE_KEY = 'canchero:demo-store'
+const STORE_KEY = 'canchaya:demo-store'
 const CODE_TTL = 10 * 60_000
 const MAX_ATTEMPTS = 5
 
@@ -63,6 +63,8 @@ export function createDemoBackend(): AuthBackend {
         id, full_name: fullName, avatar_url: null, role: 'player', phone: null,
         phone_verified: false, email_verified: false, level: 1, xp_points: 0,
         matches_played: 0, streak_count: 0, membership_active: false, membership_expires_at: null,
+        username: null, accent_color: 'bib', glory_title: null, manually_verified: false,
+        hide_external_banners: false, chatbot_addon_active: false, max_fields: 1, share_activity: true, allow_reminders: true,
       },
     }
     store.users.push(created)

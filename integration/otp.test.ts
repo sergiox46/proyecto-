@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process'
 import { createClient } from '@supabase/supabase-js'
 import { afterEach, beforeAll, expect, it } from 'vitest'
 import { createSupabaseBackend } from '../src/auth/supabaseBackend'
+import { newClient } from '../src/lib/supabase'
 import type { AuthBackend, SessionUser } from '../src/auth/types'
 
 const TEST_PHONE = '+593990000002' // auth.sms.test_otp en supabase/config.jsonc
@@ -17,7 +18,7 @@ const url = read('API_URL')
 if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(url)) throw new Error('Esta prueba solo se ejecuta contra Supabase local')
 
 const admin = createClient(url, read('SECRET_KEY'), { auth: { persistSession: false } })
-const newBackend = () => createSupabaseBackend(url, read('PUBLISHABLE_KEY'))
+const newBackend = () => createSupabaseBackend(newClient(url, read('PUBLISHABLE_KEY')), url, read('PUBLISHABLE_KEY'))
 const newEmail = () => `otp-${crypto.randomUUID()}@test.dev`
 
 async function removeTestUsers() {

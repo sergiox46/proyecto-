@@ -11,7 +11,8 @@ function contentSecurityPolicy(supabaseUrl: string): Plugin {
     "default-src 'self'",
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: https:",
+    // El Supabase local sirve las imágenes por http.
+    `img-src 'self' data: blob: https:${api?.protocol === 'http:' ? ` ${api.origin}` : ''}`,
     `connect-src ${connect.filter(Boolean).join(' ')}`,
     "object-src 'none'",
     "base-uri 'self'",
@@ -37,8 +38,8 @@ export default defineConfig(({ mode }) => {
         registerType: 'autoUpdate',
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'theme.js'],
         manifest: {
-          name: 'Canchero',
-          short_name: 'Canchero',
+          name: 'CanchaYa',
+          short_name: 'CanchaYa',
           description: 'Reserva canchas, arma tu equipo y juega.',
           lang: 'es',
           start_url: '/',

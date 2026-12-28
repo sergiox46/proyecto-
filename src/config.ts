@@ -1,4 +1,4 @@
-export const APP_NAME = 'Canchero'
+export const APP_NAME = 'CanchaYa'
 
 const env = import.meta.env
 const url = env.VITE_SUPABASE_URL?.trim() ?? ''
@@ -28,7 +28,7 @@ export const RESEND_SECONDS = 60
 /** Muestra detalles técnicos de Auth a quien use la app. Nunca por defecto en producción. */
 export const SHOW_DIAGNOSTICS = env.DEV || env.VITE_AUTH_DIAGNOSTICS === 'true'
 
-const DEMO_KEY = 'canchero:demo'
+const DEMO_KEY = 'canchaya:demo'
 export const canSwitchToDemo = env.DEV && !!supabaseConfig
 
 /**

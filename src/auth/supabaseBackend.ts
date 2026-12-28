@@ -1,9 +1,10 @@
-import { createClient, type User } from '@supabase/supabase-js'
+import type { User } from '@supabase/supabase-js'
+import type { Db } from '../lib/supabase'
 import { AuthFailure, toAuthFailure } from './errors'
-import type { AuthBackend, Channel, Contact, SessionUser } from './types'
+import type { AuthBackend, Channel, Contact, Profile, SessionUser } from './types'
 
 const PROFILE_COLUMNS =
-  'id, full_name, avatar_url, role, phone, phone_verified, email_verified, level, xp_points, matches_played, streak_count, membership_active, membership_expires_at'
+  'id, full_name, username, avatar_url, accent_color, glory_title, role, phone, phone_verified, email_verified, manually_verified, level, xp_points, matches_played, streak_count, membership_active, membership_expires_at, hide_external_banners, chatbot_addon_active, max_fields, share_activity, allow_reminders'
 
 /** Supabase guarda el teléfono sin "+" y usa "" cuando falta un contacto. */
 const phoneFrom = (raw?: string | null) => (raw ? `+${raw.replace(/^\+/, '')}` : null)
@@ -17,10 +18,7 @@ const ownsContact = (user: User, { channel, value }: Contact) =>
 const isConfirmed = (user: User, channel: Channel) =>
   !!(channel === 'email' ? user.email_confirmed_at : user.phone_confirmed_at)
 
-export function createSupabaseBackend(url: string, key: string): AuthBackend {
-  const client = createClient(url, key, {
-    auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
-  })
+export function createSupabaseBackend(client: Db, url: string, key: string): AuthBackend {
   const { auth } = client
 
   function check<T extends { error: unknown }>(result: T, channel?: Channel): T {
@@ -131,7 +129,7 @@ export function createSupabaseBackend(url: string, key: string): AuthBackend {
 
     async fetchProfile(userId) {
       const { data } = check(await client.from('profiles').select(PROFILE_COLUMNS).eq('id', userId).single())
-      return data as never
+      return data as Profile
     },
 
     async updateName(userId, fullName) {

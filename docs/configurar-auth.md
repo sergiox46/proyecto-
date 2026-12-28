@@ -73,7 +73,7 @@ update public.profiles set role = 'admin'
 where id = (select id from auth.users where email = 'tu@correo.com');
 ```
 
-Desde ahí, un admin puede llamar a `admin_set_role(usuario, 'owner')` y `admin_set_membership(usuario, true)`.
+Los demás roles y membresías se gestionan en el panel `/admin`. Entra enseguida: la primera vez registras tu passkey y creas tu PIN (ver [operar-canchaya.md](operar-canchaya.md)).
 
 ## Antes de abrir al público
 

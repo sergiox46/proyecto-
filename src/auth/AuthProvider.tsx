@@ -1,5 +1,6 @@
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { isDemo, supabaseConfig } from '../config'
+import { db } from '../lib/supabase'
 import { toAuthFailure, type AuthFailure } from './errors'
 import type { AuthBackend, AuthSettings, Profile, SessionUser } from './types'
 
@@ -25,7 +26,7 @@ export function useAuth(): AuthState {
 export async function loadBackend(): Promise<AuthBackend | null> {
   if (isDemo) return (await import('./demoBackend')).createDemoBackend()
   if (!supabaseConfig) return null
-  return (await import('./supabaseBackend')).createSupabaseBackend(supabaseConfig.url, supabaseConfig.key)
+  return (await import('./supabaseBackend')).createSupabaseBackend(db, supabaseConfig.url, supabaseConfig.key)
 }
 
 export function AuthProvider({ backend, children }: { backend: AuthBackend; children: ReactNode }) {
@@ -73,4 +74,4 @@ export function AuthProvider({ backend, children }: { backend: AuthBackend; chil
   return <AuthContext value={value}>{children}</AuthContext>
 }
 
-export const isFullyVerified = (profile: Profile | null) => !!profile?.email_verified && !!profile.phone_verified
+export const isFullyVerified = (profile: Profile | null) => !!profile && ((profile.email_verified && profile.phone_verified) || profile.manually_verified)

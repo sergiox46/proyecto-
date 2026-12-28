@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(32);
+select plan(29);
 
 -- A y B: jugadores sin verificar. C: admin.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -48,10 +48,9 @@ select throws_ok($$select admin_set_role('00000000-0000-0000-0000-00000000000b',
 select throws_ok($$select admin_set_membership('00000000-0000-0000-0000-00000000000a', true)$$, '42501', null, 'no puede dar membresías');
 select throws_ok($$insert into critical_probe values (auth.uid())$$, '42501', null, 'sin verificar: acción crítica bloqueada');
 update profiles set full_name = 'hack' where id = '00000000-0000-0000-0000-00000000000b';
-update platform_settings set membership_price_usd = 0;
+select throws_ok('update platform_settings set membership_price_usd = 0', '42501', null, 'no puede tocar el precio');
 reset role;
 select isnt(full_name, 'hack', 'no edita perfiles ajenos') from profiles where id = '00000000-0000-0000-0000-00000000000b';
-select is(membership_price_usd, 20::numeric(10,2), 'no cambia el precio') from platform_settings;
 
 -- Verificar solo un canal no basta
 update auth.users set email_confirmed_at = now() where id = '00000000-0000-0000-0000-00000000000a';
@@ -71,17 +70,12 @@ select throws_ok('select * from profiles', '42501', null, 'anon no lee perfiles'
 select is((select count(*)::int from platform_settings), 1, 'anon lee la configuración pública');
 select throws_ok($$select admin_set_role('00000000-0000-0000-0000-00000000000a', 'admin')$$, '42501', null, 'anon no ejecuta RPC de admin');
 
--- Admin
+-- Admin con el panel bloqueado: su rol por sí solo no abre nada
 reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}';
-select is((select count(*)::int from profiles where id::text like '00000000-0000-0000-0000-00000000000%'), 3, 'admin ve todos');
-select lives_ok($$select admin_set_role('00000000-0000-0000-0000-00000000000b', 'owner')$$, 'admin nombra dueños');
-select throws_ok($$select admin_set_role(auth.uid(), 'player')$$, '42501', null, 'admin no se degrada a sí mismo');
-select admin_set_membership('00000000-0000-0000-0000-00000000000b', true);
-select ok(membership_active and membership_expires_at = now() + interval '30 days', 'la membresía dura lo configurado')
-  from profiles where id = '00000000-0000-0000-0000-00000000000b';
-select lives_ok('update platform_settings set membership_price_usd = 25', 'admin edita la configuración');
+select is((select count(*)::int from profiles), 1, 'admin bloqueado solo ve su perfil');
+select throws_ok($$select admin_set_role('00000000-0000-0000-0000-00000000000b', 'owner')$$, '42501', null, 'admin bloqueado no cambia roles');
 
 select * from finish();
 rollback;

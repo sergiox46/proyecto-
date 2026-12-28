@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { pendingInvite } from '../lib/invite'
 import { useAuth } from '../auth/AuthProvider'
 import { toAuthFailure, type AuthFailure } from '../auth/errors'
 import type { Channel, Contact } from '../auth/types'
@@ -30,7 +31,7 @@ export function Verify() {
       {!profile.email_verified && <ContactCard key="email" channel="email" initial={user.email} />}
       {!profile.phone_verified && <ContactCard key="phone" channel="phone" initial={user.phone} />}
       {!done && <SettingsWarnings />}
-      <Button variant={done ? 'primary' : 'quiet'} className="w-full" onClick={() => navigate('/')}>
+      <Button variant={done ? 'primary' : 'quiet'} className="w-full" onClick={() => navigate(done && pendingInvite() ? `/unirse/${pendingInvite()}` : '/')}>
         {done ? 'Ir al inicio' : 'Lo hago más tarde'}
       </Button>
     </main>

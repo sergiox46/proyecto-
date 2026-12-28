@@ -5,7 +5,7 @@ const isDark = () => document.documentElement.classList.contains('dark')
 
 export function setTheme(dark: boolean) {
   document.documentElement.classList.toggle('dark', dark)
-  localStorage.setItem('canchero:theme', dark ? 'dark' : 'light')
+  localStorage.setItem('canchaya:theme', dark ? 'dark' : 'light')
   listeners.forEach((listener) => listener())
 }
 

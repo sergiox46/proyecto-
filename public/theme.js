@@ -2,7 +2,7 @@
 ;(function () {
   var saved = null
   try {
-    saved = localStorage.getItem('canchero:theme')
+    saved = localStorage.getItem('canchaya:theme')
   } catch (e) {}
   var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
   document.documentElement.classList.toggle('dark', dark)

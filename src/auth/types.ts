@@ -28,6 +28,15 @@ export interface Profile {
   streak_count: number
   membership_active: boolean
   membership_expires_at: string | null
+  username: string | null
+  accent_color: string
+  glory_title: string | null
+  manually_verified: boolean
+  hide_external_banners: boolean
+  chatbot_addon_active: boolean
+  max_fields: number
+  share_activity: boolean
+  allow_reminders: boolean
 }
 
 export interface AuthSettings {
