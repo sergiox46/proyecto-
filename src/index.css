@@ -1,0 +1,90 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --c-bg: #eef2ef;
+  --c-surface: #ffffff;
+  --c-raised: #f3f6f4;
+  --c-ink: #10231c;
+  --c-muted: #52665d;
+  --c-line: #d0dbd5;
+  --c-bib: #ff6b2c;
+  --c-ok: #0f7343;
+  --c-danger: #b3261e;
+  --c-turf: #0f5c3c;
+  --c-turf-2: #0d5236;
+}
+.dark {
+  color-scheme: dark;
+  --c-bg: #0b1b16;
+  --c-surface: #12261f;
+  --c-raised: #193229;
+  --c-ink: #ecf4ef;
+  --c-muted: #9fb5aa;
+  --c-line: #2a463a;
+  --c-bib: #ff7a3d;
+  --c-ok: #5ad197;
+  --c-danger: #ffa198;
+  --c-turf: #0f4530;
+  --c-turf-2: #0d3c2a;
+}
+
+@theme inline {
+  --font-sans: 'Barlow', system-ui, sans-serif;
+  --font-display: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
+  --color-bg: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-raised: var(--c-raised);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-line: var(--c-line);
+  --color-bib: var(--c-bib);
+  --color-on-bib: #1f0c02;
+  --color-ok: var(--c-ok);
+  --color-danger: var(--c-danger);
+  --color-turf: var(--c-turf);
+  --color-turf-2: var(--c-turf-2);
+  --color-chalk: #f2f5f3;
+}
+
+@layer base {
+  html {
+    background: var(--c-bg);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-bg font-sans text-ink antialiased;
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+  }
+  button,
+  select {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-semibold;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--c-bib);
+    outline-offset: 2px;
+  }
+}
+
+@utility turf-stripes {
+  background-image: repeating-linear-gradient(90deg, var(--c-turf) 0 56px, var(--c-turf-2) 56px 112px);
+}
+@utility safe-top {
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+@utility safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
