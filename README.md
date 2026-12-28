@@ -52,3 +52,7 @@ npm run dev
 - Lo que solo puede ver un admin exige `private.admin_unlocked()`: rol + passkey + PIN en esa sesión, durante 30 minutos.
 - Nunca se guardan números de tarjeta. El pago ocurre en la página de Stripe.
 - Al cambiar el esquema, regenera los tipos: `npx supabase gen types > src/lib/database.types.ts`.
+
+## Demo sin servidor
+
+`npm run build:demo` crea `dist-demo/`: la misma app con un Postgres completo dentro del navegador (PGlite) que ejecuta las migraciones de `supabase/migrations` y los datos de `supabase/seed.sql`. Sirve para enseñar la app sin cuentas ni proyecto de Supabase. Los datos se borran al recargar. No funcionan ahí: huella real, Google/Facebook, pago con tarjeta, ubicación ni el mapa de calles. El código está en `demo/` y no entra en la compilación normal.
