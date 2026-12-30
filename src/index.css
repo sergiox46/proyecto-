@@ -1,0 +1,131 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --c-bg: #edf3f1;
+  --c-surface: #ffffff;
+  --c-raised: #f1f6f4;
+  --c-ink: #0b1a18;
+  --c-muted: #4b615c;
+  --c-line: rgb(7 11 16 / 0.13);
+  --c-go: #10b981;
+  --c-ok: #047857;
+  --c-amber: #f59e0b;
+  --c-amber-ink: #92500a;
+  --c-cyan: #0e7490;
+  --c-danger: #b3261e;
+  --c-turf: #0b5a44;
+  --c-turf-2: #094e3b;
+  --c-flood: rgb(163 230 53 / 0.2);
+}
+/* Noche de partido: la cara principal de la app. */
+.dark {
+  color-scheme: dark;
+  --c-bg: #070b10;
+  --c-surface: #0f1722;
+  --c-raised: #162232;
+  --c-ink: #eef5f7;
+  --c-muted: #9db0c0;
+  --c-line: rgb(255 255 255 / 0.09);
+  --c-go: #10b981;
+  --c-ok: #34d399;
+  --c-amber: #f59e0b;
+  --c-amber-ink: #fbbf24;
+  --c-cyan: #22d3ee;
+  --c-danger: #ff9b92;
+  --c-turf: #0a3a2d;
+  --c-turf-2: #083026;
+  --c-flood: rgb(52 211 153 / 0.28);
+}
+
+/* Brillo del perfil según el rango (src/lib/levels.ts). Solo tiñe detalles, nunca texto pequeño. */
+[data-accent='bronze'] { --accent: #d97706; }
+[data-accent='silver'] { --accent: #94a3b8; }
+[data-accent='gold'] { --accent: #facc15; }
+[data-accent='legend'] { --accent: #22d3ee; }
+
+@theme inline {
+  --color-accent: var(--accent, var(--c-amber));
+  --font-sans: 'Barlow', system-ui, sans-serif;
+  --font-display: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
+  --color-bg: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-raised: var(--c-raised);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-line: var(--c-line);
+  --color-go: var(--c-go);
+  --color-on-go: #03130d;
+  --color-amber: var(--c-amber);
+  --color-on-amber: #1c1002;
+  --color-amber-ink: var(--c-amber-ink);
+  --color-cyan: var(--c-cyan);
+  --color-ok: var(--c-ok);
+  --color-danger: var(--c-danger);
+  --color-turf: var(--c-turf);
+  --color-turf-2: var(--c-turf-2);
+  --color-chalk: #f2f5f3;
+}
+
+@layer base {
+  html {
+    background: var(--c-bg);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-bg font-sans text-ink antialiased;
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+  }
+  button,
+  select {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-semibold;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--c-cyan);
+    outline-offset: 2px;
+  }
+}
+
+/* Espacio que ocupa un aviso fijo encima de la app. */
+:root:has([data-topbar]) { --top: 3.5rem; }
+
+@utility turf-stripes {
+  /* Franjas de césped bajo la luz de un reflector. */
+  background-image:
+    radial-gradient(120% 90% at 85% 0%, var(--c-flood), transparent 65%),
+    repeating-linear-gradient(90deg, var(--c-turf) 0 56px, var(--c-turf-2) 56px 112px);
+}
+@utility safe-top {
+  padding-top: max(1rem, var(--inset-top, env(safe-area-inset-top)));
+}
+/* Cifras de marcador: precios, distancias, rachas y cupones. */
+@utility score {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+@utility safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+/* Leaflet: controles con el estilo de la app */
+.leaflet-container { font-family: inherit !important; background: var(--c-raised) !important; isolation: isolate; }
+.dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.95) saturate(0.6); }
+.leaflet-bar { border: 1px solid var(--c-line) !important; border-radius: 12px !important; overflow: hidden; }
+.leaflet-bar a { background: var(--c-surface) !important; color: var(--c-ink) !important; border-color: var(--c-line) !important; }
+.leaflet-container .leaflet-control-attribution { background: var(--c-surface) !important; color: var(--c-muted) !important; }
+.leaflet-container .leaflet-control-attribution a { color: var(--c-ink) !important; }
