@@ -40,13 +40,11 @@
   --c-flood: rgb(52 211 153 / 0.28);
 }
 
-/* Acento personal del perfil. Solo tiñe detalles, nunca texto pequeño. */
-[data-accent='sky'] { --accent: #2f8fd8; }
-[data-accent='violet'] { --accent: #8a63d2; }
-[data-accent='rose'] { --accent: #dd4f7c; }
-[data-accent='gold'] { --accent: #d99a1c; }
-[data-accent='turf'] { --accent: #2c9a62; }
-[data-accent='bib'] { --accent: #f59e0b; }
+/* Brillo del perfil según el rango (src/lib/levels.ts). Solo tiñe detalles, nunca texto pequeño. */
+[data-accent='bronze'] { --accent: #d97706; }
+[data-accent='silver'] { --accent: #94a3b8; }
+[data-accent='gold'] { --accent: #facc15; }
+[data-accent='legend'] { --accent: #22d3ee; }
 
 @theme inline {
   --color-accent: var(--accent, var(--c-amber));

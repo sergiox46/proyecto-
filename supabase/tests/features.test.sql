@@ -152,9 +152,10 @@ select is((select count(*)::int from messages), 0, 'al salir del equipo pierde e
 
 -- Chatbot
 reset role;
-select is(private.run_chatbot(), 0, 'sin add-on no envía nada');
-update profiles set membership_active = true, membership_expires_at = now() + interval '9 days', chatbot_addon_active = true where id = pg_temp.uid('b1');
+update app_features_config set retention_enabled = false;
 update fields set chatbot_enabled = true where id = (select f1 from t);
+select is(private.run_chatbot(), 0, 'sin membresía la cancha no envía nada');
+update profiles set membership_active = true, membership_expires_at = now() + interval '9 days' where id = pg_temp.uid('b1');
 select is(private.run_chatbot(), 1, 'recuerda al cliente frecuente ausente');
 select ok(body like '¡Hey, User! Hace % días que no juegas en Cancha b1.%', 'mensaje personalizado') from messages where is_bot;
 select is(private.run_chatbot(), 0, 'no insiste');

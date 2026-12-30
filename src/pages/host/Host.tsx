@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthProvider'
 import { AuthFailure } from '../../auth/errors'
+import type { Profile } from '../../auth/types'
+import { FlashMessageForm } from '../../components/FlashMessageForm'
 import { BannerManager } from '../../components/BannerManager'
 import { Badge, Card, Chips, Empty, FilePick, Load, Page, Section, Select, Stat, TextArea, Toggle } from '../../components/blocks'
 import { Button, FailureNotice, Field } from '../../components/ui'
@@ -12,7 +14,7 @@ import { db, type Row, type Tables } from '../../lib/supabase'
 import { useLive } from '../../live/LiveProvider'
 import { FieldForm, PhotoEditor } from './FieldForm'
 
-const VIEWS = { agenda: 'Agenda', field: 'Mi cancha', rewards: 'Fichas y chatbot', tournaments: 'Torneos', plan: 'Plan y banners' }
+const VIEWS = { agenda: 'Agenda', field: 'Mi cancha', rewards: 'Fichas y Flash', tournaments: 'Torneos', plan: 'Plan y banners' }
 
 export function Host() {
   const { user, profile } = useAuth()
@@ -199,6 +201,7 @@ function BookingReview({ booking: b, name, reload }: { booking: Row<'bookings'>;
   )
 }
 
+const hasMembership = (profile: Profile | null | undefined) => !!profile?.membership_active && !!profile.membership_expires_at && new Date(profile.membership_expires_at) > new Date()
 function useFieldUpdate(field: HostField, reload: () => Promise<void>) {
   const action = useAction()
   const [saved, setSaved] = useState(false)
@@ -323,7 +326,6 @@ function Staff({ field }: { field: HostField }) {
 const REWARD_KINDS = { drink: 'Bebida', gear: 'Equipamiento', discount: 'Descuento', other: 'Otro' }
 function Rewards({ field, reload }: { field: HostField; reload: () => Promise<void> }) {
   const { profile, user } = useAuth()
-  const { settings } = useLive()
   const { busy, failure, saved, update } = useFieldUpdate(field, reload)
   const list = useAction()
   const data = useData(`rewards:${field.id}`, async () => {
@@ -334,7 +336,7 @@ function Rewards({ field, reload }: { field: HostField; reload: () => Promise<vo
     return { rewards, pending }
   })
   const act = (key: string, action: () => PromiseLike<{ data: unknown; error: unknown }>) => list.run(key, async () => { await must(action()); await data.reload() })
-  const hasBot = field.owner_id !== user!.id || profile?.chatbot_addon_active
+  const member = field.owner_id !== user!.id || hasMembership(profile)
   return (
     <>
       <Card className="space-y-3">
@@ -365,16 +367,12 @@ function Rewards({ field, reload }: { field: HostField; reload: () => Promise<vo
           </>
         )}
       </Load>
-      <Section title="Chatbot de recordatorios">
-        <p className="text-muted">Escribe por el chat de la app a tus clientes frecuentes que llevan días sin jugar.</p>
-        {!hasBot && <p>Es un complemento de la membresía: {money(settings?.chatbot_addon_price_usd ?? 5)} adicionales. Pídelo en Plan y banners.</p>}
-        <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); const form = new FormData(event.currentTarget); void update({ chatbot_inactive_days: Number(form.get('days')), chatbot_message: String(form.get('message')) }) }}>
-          <Toggle label="Enviar recordatorios" checked={field.chatbot_enabled} disabled={!hasBot} onChange={(on) => void update({ chatbot_enabled: on })} />
-          <Field label="Días sin jugar" name="days" type="number" min={1} max={90} required defaultValue={field.chatbot_inactive_days} />
-          <TextArea label="Mensaje" name="message" required minLength={5} maxLength={500} defaultValue={field.chatbot_message} hint="Usa {nombre}, {dias} y {cancha}." />
-          <FailureNotice failure={failure} /><Saved on={saved} />
-          <Button type="submit" variant="secondary" className="w-full" busy={busy === 'save'}>Guardar mensaje</Button>
-        </form>
+      <Section title="Mensajes automáticos de Flash">
+        <p className="text-muted">Flash escribe por el chat de la app a tus clientes frecuentes que dejaron de reservar. Tu mensaje reemplaza al general de CanchaYa.</p>
+        {!member && <p>Incluido en la membresía. Actívala en Plan y banners.</p>}
+        <FlashMessageForm key={field.id} field={field.name} disabled={!member} busy={busy === 'save'} failure={failure} saved={<Saved on={saved} />}
+          value={{ enabled: field.chatbot_enabled, days: field.chatbot_inactive_days, message: field.chatbot_message }}
+          onSave={({ enabled, days, message }) => void update({ chatbot_enabled: enabled, chatbot_inactive_days: days, chatbot_message: message })} />
       </Section>
     </>
   )
@@ -421,7 +419,7 @@ function Plan({ field, onAdd }: { field: HostField; onAdd: () => void }) {
   const { settings } = useLive()
   const navigate = useNavigate()
   const { busy, failure, run } = useAction()
-  const active = !!profile?.membership_active && !!profile.membership_expires_at && new Date(profile.membership_expires_at) > new Date()
+  const active = hasMembership(profile)
   return (
     <>
       <div className="turf-stripes space-y-3 rounded-2xl p-5 text-chalk">

@@ -1,12 +1,12 @@
 import { motion } from 'framer-motion'
 import { useId } from 'react'
-import { tierOf, type Tier } from '../lib/domain'
+import { getLevelTheme, themeOf, type Tier } from '../lib/levels'
 
 const METAL: Record<Tier, [string, string]> = {
   bronze: ['#d99a6c', '#8a4f28'],
   silver: ['#e9eef0', '#8b999f'],
   gold: ['#ffe08a', '#c98a12'],
-  legend: ['#ffd9c2', '#e0451f'],
+  legend: ['#a7f3d0', '#06b6d4'],
 }
 // Cada rango suma plumas: 2, 3, 4 y 5 por ala.
 const FEATHERS: Record<Tier, number> = { bronze: 2, silver: 3, gold: 4, legend: 5 }
@@ -45,17 +45,18 @@ export function Avatar({ name, url, size = 44 }: { name?: string | null; url?: s
   )
 }
 
-/** Avatar con marco y alas que evolucionan con el rango. */
-export function WingedAvatar({ name, url, level }: { name?: string | null; url?: string | null; level: number }) {
-  const tier = tierOf(level)
+/** Avatar con alas: el nivel decide cuántas plumas y `color`, el brillo elegido. */
+export function WingedAvatar({ name, url, level, color }: { name?: string | null; url?: string | null; level: number; color: string }) {
+  const tier = getLevelTheme(level).key
+  const metal = METAL[themeOf(color).key]
   const id = useId()
   return (
     <div className="relative mx-auto h-36 w-60">
       <svg aria-hidden viewBox="0 0 200 120" className="absolute inset-0 size-full overflow-visible">
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={METAL[tier][0]} />
-            <stop offset="1" stopColor={METAL[tier][1]} />
+            <stop offset="0" stopColor={metal[0]} />
+            <stop offset="1" stopColor={metal[1]} />
           </linearGradient>
         </defs>
         <Wing tier={tier} fill={`url(#${id})`} />

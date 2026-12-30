@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, km, levelProgress, linksOf, platformNow, standings, startSlots, tierOf, weekday } from './domain'
+import { addDays, km, levelProgress, linksOf, platformNow, standings, startSlots, weekday } from './domain'
+import { getLevelTheme } from './levels'
 
 describe('startSlots', () => {
   const open = { start: 480, end: 720 } // 8:00 a 12:00
@@ -21,7 +22,7 @@ it('las fechas no cambian de día por la zona horaria', () => {
 })
 
 it('niveles y alas', () => {
-  expect([1, 4, 8, 12].map(tierOf)).toEqual(['bronze', 'silver', 'gold', 'legend'])
+  expect([1, 4, 5, 9, 10, 19, 20].map((level) => getLevelTheme(level).key)).toEqual(['bronze', 'bronze', 'silver', 'silver', 'gold', 'gold', 'legend'])
   expect(levelProgress(250, 2)).toEqual({ fraction: 0.5, missing: 150 })
 })
 

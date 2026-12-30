@@ -35,7 +35,7 @@ No hay cobro automático. El anfitrión escribe desde **Plan y banners**, tú re
 
 ## 4. Tareas programadas
 
-Las migraciones activan `pg_cron`: liberan horarios sin pagar, completan partidos ya jugados y envían los recordatorios. Compruébalo con `select jobname, schedule, active from cron.job;`.
+Las migraciones activan `pg_cron`: liberan horarios sin pagar, completan partidos ya jugados y envían los mensajes automáticos de Flash. Compruébalo con `select jobname, schedule, active from cron.job;`.
 
 ## 5. Pagos con tarjeta (opcional)
 
@@ -78,3 +78,18 @@ update private.flash_limits set player_per_hour = 30;
 ## 8. Bloqueo automático del panel
 
 El panel se bloquea también en el servidor al minimizar, cambiar de pestaña o salir de `/admin`. Abrir un enlace de evidencia en otra pestaña cuenta como salir. Al elegir un archivo hay 2 minutos de margen, porque en el celular el selector oculta la app.
+
+## 9. Mensajes automáticos de Flash
+
+Cada día a las 10:00 de Ecuador, Flash escribe a quien dejó de reservar. Hay dos plantillas, con días de espera, texto (`{nombre}`, `{dias}`, `{cancha}`) e interruptor:
+
+- **General**: en `/admin`, **Funciones**. Llega como aviso dentro de la app.
+- **De cada cancha**: en el panel de anfitrión, **Fichas y Flash**. Va incluida en la membresía, llega por el chat a clientes con 2 o más partidos y reemplaza a la general en esa cancha.
+
+Cada persona recibe un mensaje por ausencia y como máximo uno por semana. No se escribe a quien tiene una reserva próxima, apagó los recordatorios o lleva más de 60 días sin jugar. Los mensajes viven dentro de la app: quien no la abre no los ve. Para avisar fuera harían falta notificaciones push, correo o WhatsApp.
+
+Los complementos de chatbot (`chatbot_addon_active` y su precio) siguen en la base, pero ya no se cobran ni se exigen.
+
+## 10. Rangos y accesorios
+
+Bronce 1 a 4, Plata 5 a 9, Oro 10 a 19 y Leyenda desde 20. El nivel es `1 + raíz(XP / 100)`: Oro pide 8 100 XP y Leyenda 36 100. Con 100 XP por partido son muchos partidos; ajusta la XP en **Funciones** si quieres que se avance más rápido. Los accesorios están en `private.gear`.

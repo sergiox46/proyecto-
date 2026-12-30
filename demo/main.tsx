@@ -9,6 +9,7 @@ import { AnimatePresence } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from '../src/App'
+import { CanchaSplash } from '../src/components/CanchaSplash'
 import { Sheet } from '../src/components/Sheet'
 import { Button } from '../src/components/ui'
 import { formatContact } from '../src/lib/contact'
@@ -18,7 +19,7 @@ import { entry } from './router'
 
 const PEOPLE = [
   { id: 'a0000000-0000-4000-8000-000000000003', name: 'Carla', role: 'Jugadora', hint: 'Lleva 9 partidos: el próximo le da una cancha gratis.' },
-  { id: 'a0000000-0000-4000-8000-000000000004', name: 'Diego', role: 'Jugador', hint: 'Amigo de Carla. Sirve para probar chats y equipos.' },
+  { id: 'a0000000-0000-4000-8000-000000000004', name: 'Diego', role: 'Jugador', hint: 'Amigo de Carla. Verá la bienvenida de Flash y sirve para probar chats.' },
   { id: 'a0000000-0000-4000-8000-000000000002', name: 'Bruno', role: 'Anfitrión', hint: 'Dueño de La Bombonera. Confirma anticipos en Perfil.' },
   { id: 'a0000000-0000-4000-8000-000000000001', name: 'Alicia', role: 'Administradora', hint: 'Panel en Perfil. Simula la biometría y usa el PIN 262626.' },
 ]
@@ -86,19 +87,18 @@ function Demo() {
 }
 
 const root = createRoot(document.getElementById('root')!)
-const splash = (text: string, detail?: string) =>
-  root.render(
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-3 px-6">
-      <h1 className="text-6xl">CanchaYa</h1>
-      <p role="status" className="text-muted">{text}</p>
-      {detail && <pre className="overflow-x-auto text-sm text-danger">{detail}</pre>}
-    </main>,
-  )
+const splash = (text: string) => root.render(<CanchaSplash visible status={text} />)
 try {
   await start(splash)
   await enter(PEOPLE[0].id)
   root.render(<Demo />)
 } catch (error) {
   console.error(error)
-  splash('No pudimos abrir la demo en este navegador. Prueba con otro actualizado.', String(error))
+  root.render(
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-3 px-6">
+      <h1 className="text-4xl">No pudimos abrir la demo</h1>
+      <p role="alert">Prueba con otro navegador actualizado.</p>
+      <pre className="overflow-x-auto text-sm text-danger">{String(error)}</pre>
+    </main>,
+  )
 }

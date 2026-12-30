@@ -63,8 +63,9 @@ export function createDemoBackend(): AuthBackend {
         id, full_name: fullName, avatar_url: null, role: 'player', phone: null,
         phone_verified: false, email_verified: false, level: 1, xp_points: 0,
         matches_played: 0, streak_count: 0, membership_active: false, membership_expires_at: null,
-        username: null, accent_color: 'bib', glory_title: null, manually_verified: false,
+        username: null, accent_color: 'bronze', glory_title: null, manually_verified: false,
         hide_external_banners: false, chatbot_addon_active: false, max_fields: 1, share_activity: true, allow_reminders: true,
+        sports: [], location: null, age: null, onboarding_completed: false, equipped_gear: [],
       },
     }
     store.users.push(created)

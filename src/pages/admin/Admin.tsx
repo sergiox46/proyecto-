@@ -4,6 +4,7 @@ import { useCallback, useDeferredValue, useEffect, useState } from 'react'
 import { useAuth } from '../../auth/AuthProvider'
 import { AuthFailure } from '../../auth/errors'
 import { BannerManager } from '../../components/BannerManager'
+import { FlashMessageForm } from '../../components/FlashMessageForm'
 import { Badge, Card, Chips, Empty, Load, Page, Section, Select, Stat, TextArea, Toggle } from '../../components/blocks'
 import { FieldPhoto } from '../../components/FieldCard'
 import { Sheet } from '../../components/Sheet'
@@ -238,10 +239,9 @@ function UserSheet({ user, reload, onClose, onChange }: { user: Person; reload: 
       <Card className="space-y-3">
         <p>{user.membership_active && user.membership_expires_at ? `Membresía activa hasta el ${new Date(user.membership_expires_at).toLocaleDateString('es')}.` : 'Sin membresía.'}</p>
         <div className="grid grid-cols-2 gap-2">
-          <Button variant="secondary" busy={busy === 'member'} onClick={() => act('member', () => db.rpc('admin_set_membership', { target_user: user.id, active: true, with_chatbot: user.chatbot_addon_active }))}>{user.membership_active ? 'Renovar' : 'Activar'} {settings?.membership_duration_days} días</Button>
+          <Button variant="secondary" busy={busy === 'member'} onClick={() => act('member', () => db.rpc('admin_set_membership', { target_user: user.id, active: true }))}>{user.membership_active ? 'Renovar' : 'Activar'} {settings?.membership_duration_days} días</Button>
           <Button variant="secondary" disabled={!user.membership_active} busy={busy === 'unmember'} onClick={() => act('unmember', () => db.rpc('admin_set_membership', { target_user: user.id, active: false }))}>Desactivar</Button>
         </div>
-        <Toggle label="Complemento chatbot" checked={user.chatbot_addon_active} disabled={!!busy || !user.membership_active} onChange={(on) => void act('bot', () => db.rpc('admin_update_user', { target_user: user.id, p_chatbot: on }))} />
       </Card>
       <Select label="Canchas permitidas" value={user.max_fields} disabled={!!busy} onChange={(event) => void act('max', () => db.rpc('admin_update_user', { target_user: user.id, p_max_fields: Number(event.target.value) }))}
         options={[...new Set([1, 2, 3, 5, 10, user.max_fields])].sort((a, b) => a - b).map((value) => ({ value: String(value), label: String(value) }))} />
@@ -287,7 +287,7 @@ function ChangeSheet({ change, onClose }: { change: Change; onClose: (done: bool
 
 const SETTING_NUMBERS = [
   ['membership_price_usd', 'Precio de la membresía (USD)', 0, 0.01], ['membership_duration_days', 'Duración de la membresía (días)', 1, 1],
-  ['default_advance_percentage', 'Anticipo por defecto (%)', 0, 0.01], ['chatbot_addon_price_usd', 'Precio del complemento chatbot (USD)', 0, 0.01],
+  ['default_advance_percentage', 'Anticipo por defecto (%)', 0, 0.01],
   ['booking_hold_minutes', 'Minutos para pagar el anticipo', 1, 1],
 ] as const
 const SETTING_LABELS: Record<string, string> = {
@@ -332,7 +332,7 @@ function GlobalBanners() {
 }
 
 type FeatureKey = keyof Tables['app_features_config']['Update']
-const FEATURE_TOGGLES: [FeatureKey, string][] = [['streak_enabled', 'Racha diaria y mascota'], ['tokens_enabled', 'Fichas de canje'], ['chatbot_enabled', 'Chatbot de recordatorios']]
+const FEATURE_TOGGLES: [FeatureKey, string][] = [['streak_enabled', 'Racha diaria y mascota'], ['tokens_enabled', 'Fichas de canje'], ['chatbot_enabled', 'Mensajes automáticos de Flash, también los de las canchas']]
 const FEATURE_NUMBERS: [FeatureKey, string][] = [
   ['streak_grace_days', 'Días de gracia antes de perder la racha'], ['streak_reward_days', 'Días de racha para ganar fichas'], ['streak_reward_tokens', 'Fichas por racha diaria'],
   ['xp_per_match', 'XP por partido'], ['xp_per_week_streak', 'XP por semana de racha'], ['xp_per_tournament', 'XP por torneo completado'],
@@ -341,9 +341,9 @@ const FEATURE_NUMBERS: [FeatureKey, string][] = [
 function Features() {
   const { features, refresh } = useLive()
   const { busy, failure, run } = useAction()
-  const [saved, setSaved] = useState(false)
+  const [saved, setSaved] = useState('')
   const achievements = useData('admin-achievements', () => must(db.from('achievements').select('*').order('sort')))
-  const update = (changes: Tables['app_features_config']['Update']) => run('save', async () => { setSaved(false); await must(db.from('app_features_config').update(changes).eq('id', 1)); await refresh(); setSaved(true) })
+  const update = (changes: Tables['app_features_config']['Update'], what = 'values') => run('save', async () => { setSaved(''); await must(db.from('app_features_config').update(changes).eq('id', 1)); await refresh(); setSaved(what) })
   if (!features) return null
   return (
     <>
@@ -358,7 +358,13 @@ function Features() {
         <Button type="submit" className="self-end" busy={busy === 'save'}>Guardar valores</Button>
       </form>
       <FailureNotice failure={failure} />
-      <p role="status" className="font-medium text-ok empty:hidden">{saved && 'Cambios guardados.'}</p>
+      <p role="status" className="font-medium text-ok empty:hidden">{saved === 'values' && 'Cambios guardados.'}</p>
+      <Section title="Mensajes automáticos de Flash">
+        <p className="text-muted">Plantilla general: un aviso en la app para quien dejó de reservar. Las canchas con membresía pueden usar la suya. Cada persona recibe como máximo un mensaje por semana.</p>
+        <FlashMessageForm field="La Bombonera" disabled={!features.chatbot_enabled} busy={busy === 'save'} failure={failure} saved={<p role="status" className="font-medium text-ok empty:hidden">{saved === 'message' && 'Mensaje guardado.'}</p>}
+          value={{ enabled: features.retention_enabled, days: features.retention_days, message: features.retention_message }}
+          onSave={({ enabled, days, message }) => void update({ retention_enabled: enabled, retention_days: days, retention_message: message }, 'message')} />
+      </Section>
       <Section title="Logros">
         <Load from={achievements}>{(rows) => <>{rows.map((row) => <AchievementForm key={row.key} item={row} />)}</>}</Load>
       </Section>

@@ -37,6 +37,11 @@ export interface Profile {
   max_fields: number
   share_activity: boolean
   allow_reminders: boolean
+  sports: string[]
+  location: string | null
+  age: number | null
+  onboarding_completed: boolean
+  equipped_gear: string[]
 }
 
 export interface AuthSettings {

@@ -55,14 +55,14 @@ isOneToOne: false
                   ]
                 },"app_features_config": {
                   Row: {
-                    "chatbot_enabled": boolean,"coupon_max_hours": number,"coupon_percent": number,"coupon_valid_days": number,"id": number,"loyalty_matches": number,"streak_enabled": boolean,"streak_grace_days": number,"streak_mascot_name": string,"streak_reward_days": number,"streak_reward_tokens": number,"tokens_enabled": boolean,"updated_at": string,"xp_per_match": number,"xp_per_tournament": number,"xp_per_week_streak": number
+                    "chatbot_enabled": boolean,"coupon_max_hours": number,"coupon_percent": number,"coupon_valid_days": number,"id": number,"loyalty_matches": number,"retention_days": number,"retention_enabled": boolean,"retention_message": string,"streak_enabled": boolean,"streak_grace_days": number,"streak_mascot_name": string,"streak_reward_days": number,"streak_reward_tokens": number,"tokens_enabled": boolean,"updated_at": string,"xp_per_match": number,"xp_per_tournament": number,"xp_per_week_streak": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "chatbot_enabled"?: boolean,"coupon_max_hours"?: number,"coupon_percent"?: number,"coupon_valid_days"?: number,"id"?: number,"loyalty_matches"?: number,"streak_enabled"?: boolean,"streak_grace_days"?: number,"streak_mascot_name"?: string,"streak_reward_days"?: number,"streak_reward_tokens"?: number,"tokens_enabled"?: boolean,"updated_at"?: string,"xp_per_match"?: number,"xp_per_tournament"?: number,"xp_per_week_streak"?: number
+                    "chatbot_enabled"?: boolean,"coupon_max_hours"?: number,"coupon_percent"?: number,"coupon_valid_days"?: number,"id"?: number,"loyalty_matches"?: number,"retention_days"?: number,"retention_enabled"?: boolean,"retention_message"?: string,"streak_enabled"?: boolean,"streak_grace_days"?: number,"streak_mascot_name"?: string,"streak_reward_days"?: number,"streak_reward_tokens"?: number,"tokens_enabled"?: boolean,"updated_at"?: string,"xp_per_match"?: number,"xp_per_tournament"?: number,"xp_per_week_streak"?: number
                   }
                   Update: {
-                    "chatbot_enabled"?: boolean,"coupon_max_hours"?: number,"coupon_percent"?: number,"coupon_valid_days"?: number,"id"?: number,"loyalty_matches"?: number,"streak_enabled"?: boolean,"streak_grace_days"?: number,"streak_mascot_name"?: string,"streak_reward_days"?: number,"streak_reward_tokens"?: number,"tokens_enabled"?: boolean,"updated_at"?: string,"xp_per_match"?: number,"xp_per_tournament"?: number,"xp_per_week_streak"?: number
+                    "chatbot_enabled"?: boolean,"coupon_max_hours"?: number,"coupon_percent"?: number,"coupon_valid_days"?: number,"id"?: number,"loyalty_matches"?: number,"retention_days"?: number,"retention_enabled"?: boolean,"retention_message"?: string,"streak_enabled"?: boolean,"streak_grace_days"?: number,"streak_mascot_name"?: string,"streak_reward_days"?: number,"streak_reward_tokens"?: number,"tokens_enabled"?: boolean,"updated_at"?: string,"xp_per_match"?: number,"xp_per_tournament"?: number,"xp_per_week_streak"?: number
                   }
                   Relationships: [
                     
@@ -613,14 +613,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "accent_color": string,"allow_reminders": boolean,"avatar_url": string | null,"chatbot_addon_active": boolean,"created_at": string,"email_verified": boolean,"full_name": string | null,"glory_title": string | null,"hide_external_banners": boolean,"id": string,"last_match_week": string | null,"last_seen_at": string | null,"level": number,"manually_verified": boolean,"matches_played": number,"max_fields": number,"membership_active": boolean,"membership_expires_at": string | null,"phone": string | null,"phone_verified": boolean,"role": Database["public"]['Enums']["user_role"],"share_activity": boolean,"streak_count": number,"updated_at": string,"username": string | null,"xp_points": number
+                    "accent_color": string,"age": number | null,"allow_reminders": boolean,"avatar_url": string | null,"chatbot_addon_active": boolean,"created_at": string,"email_verified": boolean,"equipped_gear": (string)[],"full_name": string | null,"glory_title": string | null,"hide_external_banners": boolean,"id": string,"last_match_week": string | null,"last_seen_at": string | null,"level": number,"location": string | null,"manually_verified": boolean,"matches_played": number,"max_fields": number,"membership_active": boolean,"membership_expires_at": string | null,"onboarding_completed": boolean,"phone": string | null,"phone_verified": boolean,"role": Database["public"]['Enums']["user_role"],"share_activity": boolean,"sports": (string)[],"streak_count": number,"updated_at": string,"username": string | null,"xp_points": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "accent_color"?: string,"allow_reminders"?: boolean,"avatar_url"?: string | null,"chatbot_addon_active"?: boolean,"created_at"?: string,"email_verified"?: boolean,"full_name"?: string | null,"glory_title"?: string | null,"hide_external_banners"?: boolean,"id": string,"last_match_week"?: string | null,"last_seen_at"?: string | null,"level"?: number,"manually_verified"?: boolean,"matches_played"?: number,"max_fields"?: number,"membership_active"?: boolean,"membership_expires_at"?: string | null,"phone"?: string | null,"phone_verified"?: boolean,"role"?: Database["public"]['Enums']["user_role"],"share_activity"?: boolean,"streak_count"?: number,"updated_at"?: string,"username"?: string | null,"xp_points"?: number
+                    "accent_color"?: string,"age"?: number | null,"allow_reminders"?: boolean,"avatar_url"?: string | null,"chatbot_addon_active"?: boolean,"created_at"?: string,"email_verified"?: boolean,"equipped_gear"?: (string)[],"full_name"?: string | null,"glory_title"?: string | null,"hide_external_banners"?: boolean,"id": string,"last_match_week"?: string | null,"last_seen_at"?: string | null,"level"?: number,"location"?: string | null,"manually_verified"?: boolean,"matches_played"?: number,"max_fields"?: number,"membership_active"?: boolean,"membership_expires_at"?: string | null,"onboarding_completed"?: boolean,"phone"?: string | null,"phone_verified"?: boolean,"role"?: Database["public"]['Enums']["user_role"],"share_activity"?: boolean,"sports"?: (string)[],"streak_count"?: number,"updated_at"?: string,"username"?: string | null,"xp_points"?: number
                   }
                   Update: {
-                    "accent_color"?: string,"allow_reminders"?: boolean,"avatar_url"?: string | null,"chatbot_addon_active"?: boolean,"created_at"?: string,"email_verified"?: boolean,"full_name"?: string | null,"glory_title"?: string | null,"hide_external_banners"?: boolean,"id"?: string,"last_match_week"?: string | null,"last_seen_at"?: string | null,"level"?: number,"manually_verified"?: boolean,"matches_played"?: number,"max_fields"?: number,"membership_active"?: boolean,"membership_expires_at"?: string | null,"phone"?: string | null,"phone_verified"?: boolean,"role"?: Database["public"]['Enums']["user_role"],"share_activity"?: boolean,"streak_count"?: number,"updated_at"?: string,"username"?: string | null,"xp_points"?: number
+                    "accent_color"?: string,"age"?: number | null,"allow_reminders"?: boolean,"avatar_url"?: string | null,"chatbot_addon_active"?: boolean,"created_at"?: string,"email_verified"?: boolean,"equipped_gear"?: (string)[],"full_name"?: string | null,"glory_title"?: string | null,"hide_external_banners"?: boolean,"id"?: string,"last_match_week"?: string | null,"last_seen_at"?: string | null,"level"?: number,"location"?: string | null,"manually_verified"?: boolean,"matches_played"?: number,"max_fields"?: number,"membership_active"?: boolean,"membership_expires_at"?: string | null,"onboarding_completed"?: boolean,"phone"?: string | null,"phone_verified"?: boolean,"role"?: Database["public"]['Enums']["user_role"],"share_activity"?: boolean,"sports"?: (string)[],"streak_count"?: number,"updated_at"?: string,"username"?: string | null,"xp_points"?: number
                   }
                   Relationships: [
                     
@@ -952,6 +952,9 @@ isOneToOne: false
               "city": string,"distance_km": number,"featured": boolean,"id": string,"is_favorite": boolean,"lat": number,"lng": number,"location": string,"name": string,"photos_json": Json,"price_per_hour": number,"social_links_json": Json,"sport": string,"surface_type": string
             }[]
                            },
+"equip_gear":
+{ Args: { "p_ids": (string)[] }; Returns: undefined
+                           },
 "field_busy_slots":
 { Args: { "p_date": string,"p_field": string }; Returns: {
               "end_time": string,"start_time": string
@@ -993,6 +996,11 @@ isOneToOne: false
               "accent_color": string,"avatar_url": string,"friendship_id": string,"full_name": string,"id": string,"incoming": boolean,"level": number,"online": boolean,"playing_at": string,"status": string,"username": string
             }[]
                            },
+"my_gear":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "badge": string,"hint": string,"id": string,"label": string,"unlocked": boolean
+            }[]
+                           },
 "my_token_balances":
 { Args: Record<PropertyKey, never>; Returns: {
               "balance": number,"field_id": string,"field_name": string
@@ -1031,6 +1039,9 @@ isOneToOne: false
 "review_payment_proof":
 { Args: { "p_accept": boolean,"p_booking": string,"p_reason"?: string }; Returns: undefined
                            },
+"save_player_setup":
+{ Args: { "p_age"?: number,"p_location"?: string,"p_sports": (string)[] }; Returns: undefined
+                           },
 "search_players":
 { Args: { "p_query": string }; Returns: {
               "accent_color": string,
@@ -1057,6 +1068,9 @@ isOneToOne: false
                            },
 "set_glory_title":
 { Args: { "p_title": string }; Returns: undefined
+                           },
+"set_profile_color":
+{ Args: { "p_color": string }; Returns: undefined
                            },
 "set_tournament_payment":
 { Args: { "p_paid": boolean,"p_team": string,"p_tournament": string }; Returns: undefined

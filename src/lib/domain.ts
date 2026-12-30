@@ -13,7 +13,9 @@ export const BOOKING_STATUS = {
   pending_advance: 'Falta el anticipo', confirmed: 'Confirmada', completed: 'Jugada', cancelled: 'Cancelada',
 } as const
 export const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
-export const ACCENTS = { bib: 'Ámbar', sky: 'Celeste', violet: 'Violeta', rose: 'Rosa', gold: 'Dorado', turf: 'Verde' } as const
+
+/** Los deportes favoritos van primero en los filtros. */
+export const sportsFor = (favorites: string[]) => Object.entries(SPORTS).sort(([a], [b]) => Number(favorites.includes(b)) - Number(favorites.includes(a)))
 
 export const label = (map: Record<string, string>, key: string) => map[key] ?? key
 export const options = (map: Record<string, string>) => Object.entries(map).map(([value, text]) => ({ value, label: text }))
@@ -67,9 +69,6 @@ export function startSlots(open: Span | null, busy: Span[], duration: number, no
   return slots
 }
 
-export type Tier = 'bronze' | 'silver' | 'gold' | 'legend'
-export const TIER_NAMES: Record<Tier, string> = { bronze: 'Bronce', silver: 'Plata', gold: 'Oro', legend: 'Leyenda' }
-export const tierOf = (level: number): Tier => (level >= 12 ? 'legend' : level >= 8 ? 'gold' : level >= 4 ? 'silver' : 'bronze')
 /** Mismo cálculo que private.level_for() en SQL. */
 export function levelProgress(xp: number, level: number): { fraction: number; missing: number } {
   const from = 100 * (level - 1) ** 2

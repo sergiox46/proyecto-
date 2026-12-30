@@ -61,16 +61,23 @@ export function SportButton({ variant = 'primary', className = '', children, onC
   )
 }
 
+/** Balón de la marca. */
+export const Ball = ({ className = '' }: { className?: string }) => (
+  <svg aria-hidden viewBox="0 0 32 32" className={className}>
+    <circle cx="16" cy="16" r="15" fill="#f8fafc" />
+    <path d="M16 9.5l6 4.4-2.3 7h-7.4l-2.3-7z M16 1v5 M30.3 11.4l-4.8 1.5 M24.8 28.1l-3-4.1 M7.2 28.1l3-4.1 M1.7 11.4l4.8 1.5" fill="#070b10" stroke="#070b10" strokeWidth="2.2" strokeLinejoin="round" />
+  </svg>
+)
+
 function RollingBall() {
   return (
     <div aria-hidden className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+var(--top,0px)+3.25rem)] z-20 h-12 overflow-hidden">
       <motion.div className="absolute inset-x-0 top-2" initial={{ x: '-25%' }} animate={{ x: '104%' }} transition={{ duration: 0.36, ease: [0.3, 0.7, 0.5, 1] }}>
         <motion.div className="flex w-fit items-center" animate={{ y: [0, 9, 0, 5, 0] }} transition={{ duration: 0.36, ease: 'easeInOut' }}>
           <span className="-mr-1 h-1.5 w-16 rounded-full bg-gradient-to-l from-lime-300/80 to-transparent" />
-          <motion.svg viewBox="0 0 32 32" className="size-7" animate={{ rotate: 540 }} transition={{ duration: 0.36, ease: 'linear' }}>
-            <circle cx="16" cy="16" r="15" fill="#f8fafc" />
-            <path d="M16 9.5l6 4.4-2.3 7h-7.4l-2.3-7z M16 1v5 M30.3 11.4l-4.8 1.5 M24.8 28.1l-3-4.1 M7.2 28.1l3-4.1 M1.7 11.4l4.8 1.5" fill="#070b10" stroke="#070b10" strokeWidth="2.2" strokeLinejoin="round" />
-          </motion.svg>
+          <motion.span className="size-7" animate={{ rotate: 540 }} transition={{ duration: 0.36, ease: 'linear' }}>
+            <Ball className="size-full" />
+          </motion.span>
         </motion.div>
       </motion.div>
     </div>

@@ -4,7 +4,7 @@ import { AuthFailure, toAuthFailure } from './errors'
 import type { AuthBackend, Channel, Contact, Profile, SessionUser } from './types'
 
 const PROFILE_COLUMNS =
-  'id, full_name, username, avatar_url, accent_color, glory_title, role, phone, phone_verified, email_verified, manually_verified, level, xp_points, matches_played, streak_count, membership_active, membership_expires_at, hide_external_banners, chatbot_addon_active, max_fields, share_activity, allow_reminders'
+  'id, full_name, username, avatar_url, accent_color, glory_title, role, phone, phone_verified, email_verified, manually_verified, level, xp_points, matches_played, streak_count, membership_active, membership_expires_at, hide_external_banners, chatbot_addon_active, max_fields, share_activity, allow_reminders, sports, location, age, onboarding_completed, equipped_gear'
 
 /** Supabase guarda el teléfono sin "+" y usa "" cuando falta un contacto. */
 const phoneFrom = (raw?: string | null) => (raw ? `+${raw.replace(/^\+/, '')}` : null)

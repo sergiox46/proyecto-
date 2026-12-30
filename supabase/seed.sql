@@ -21,6 +21,8 @@ select gen_random_uuid(), id, id::text, 'email', jsonb_build_object('sub', id, '
 
 update public.profiles set username = split_part((select email from auth.users u where u.id = profiles.id), '@', 1);
 update public.profiles set role = 'admin' where username = 'admin';
+-- Diego (amigo) no la ha hecho: con su cuenta se ve la bienvenida de Flash.
+update public.profiles set sports = '{football}', onboarding_completed = true where username <> 'amigo';
 update public.profiles set role = 'owner' where username in ('anfitrion', 'padel');
 update public.profiles set membership_active = true, membership_expires_at = now() + interval '30 days', chatbot_addon_active = true where username = 'anfitrion';
 

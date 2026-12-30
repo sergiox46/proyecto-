@@ -8,15 +8,18 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import { App } from './App'
+import { Welcome } from './components/CanchaSplash'
 import { loadBackend } from './auth/AuthProvider'
 
 registerSW({ immediate: true })
 
 const root = createRoot(document.getElementById('root')!)
+root.render(<StrictMode><Welcome /></StrictMode>)
 const backend = await loadBackend()
 
 root.render(
   <StrictMode>
+    <Welcome>
     {backend ? (
       <App backend={backend} />
     ) : (
@@ -27,5 +30,6 @@ root.render(
         </p>
       </main>
     )}
+    </Welcome>
   </StrictMode>,
 )

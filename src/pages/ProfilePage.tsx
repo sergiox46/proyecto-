@@ -4,11 +4,14 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { WingedAvatar } from '../components/Avatar'
+import { EquippedGear, LevelColors, PlayerGear } from '../components/PlayerLook'
+import { SportsPicker } from '../components/SportsPicker'
 import { Badge, Card, FilePick, Load, Section, Select, Toggle } from '../components/blocks'
 import { Button, FailureNotice, Field, Segmented } from '../components/ui'
 import { formatContact } from '../lib/contact'
 import { must, useAction, useData } from '../lib/data'
-import { ACCENTS, levelProgress, TIER_NAMES, tierOf } from '../lib/domain'
+import { levelProgress } from '../lib/domain'
+import { getLevelTheme } from '../lib/levels'
 import { uploadPublic } from '../lib/media'
 import { setSoundEnabled, soundEnabled } from '../lib/sound'
 import { db, hasDatabase, type Tables } from '../lib/supabase'
@@ -22,12 +25,13 @@ export function ProfilePage() {
   return (
     <main data-accent={profile.accent_color} className="mx-auto w-full max-w-md space-y-7 px-5 pb-28">
       <header className="turf-stripes safe-top -mx-5 rounded-b-3xl border-b-4 border-accent px-5 pb-6 text-center text-chalk">
-        <WingedAvatar name={profile.full_name} url={profile.avatar_url} level={profile.level} />
+        <WingedAvatar name={profile.full_name} url={profile.avatar_url} level={profile.level} color={profile.accent_color} />
+        {hasDatabase && <EquippedGear />}
         <h1 className="text-4xl leading-none break-words">{profile.full_name ?? 'Tu perfil'}</h1>
         {profile.username && <p className="mt-1">@{profile.username}</p>}
         {profile.glory_title && <p className="mt-2 inline-block rounded-lg bg-black/25 px-3 py-1 font-semibold">{profile.glory_title}</p>}
       </header>
-      {hasDatabase && <Progress />}
+      {hasDatabase && <><Progress /><PlayerGear /><LevelColors /></>}
       {hasDatabase && <Panels />}
       <Contacts />
       <Settings />
@@ -55,7 +59,7 @@ function Progress() {
     <>
       <section className="space-y-2">
         <div className="flex items-baseline justify-between">
-          <h2 className="text-2xl">Nivel {p!.level}, {TIER_NAMES[tierOf(p!.level)]}</h2>
+          <h2 className="text-2xl">Nivel {p!.level}, {getLevelTheme(p!.level).tier}</h2>
           <span className="text-sm text-muted tabular-nums">Faltan {level.missing} XP</span>
         </div>
         <div role="progressbar" aria-label="Progreso de nivel" aria-valuenow={Math.round(level.fraction * 100)} aria-valuemin={0} aria-valuemax={100} className="h-3 overflow-hidden rounded-full bg-raised">
@@ -167,6 +171,33 @@ function Contacts() {
   )
 }
 
+function PlayerSetup() {
+  const { profile, refreshProfile } = useAuth()
+  const [sports, setSports] = useState(profile!.sports)
+  const [saved, setSaved] = useState(false)
+  const { busy, failure, run } = useAction()
+  return (
+    <form className="space-y-3" onSubmit={(event) => {
+      event.preventDefault()
+      const form = new FormData(event.currentTarget)
+      setSaved(false)
+      void run('setup', async () => {
+        await must(db.rpc('save_player_setup', { p_sports: sports, p_location: String(form.get('location')), p_age: Number(form.get('age')) || undefined }))
+        await refreshProfile()
+        setSaved(true)
+      })
+    }}>
+      <p className="text-sm font-medium">Deportes que juegas</p>
+      <SportsPicker value={sports} onChange={setSports} />
+      <Field label="Tu zona (opcional)" name="location" maxLength={80} defaultValue={profile!.location ?? ''} />
+      <Field label="Edad (opcional)" name="age" type="number" inputMode="numeric" min={10} max={99} defaultValue={profile!.age ?? ''} hint="Otros jugadores no la ven." />
+      <FailureNotice failure={failure} />
+      <p role="status" className="font-medium text-ok empty:hidden">{saved && 'Preferencias guardadas.'}</p>
+      <Button type="submit" variant="secondary" className="w-full" busy={!!busy} disabled={!sports.length}>Guardar preferencias</Button>
+    </form>
+  )
+}
+
 function Settings() {
   const { backend, user, profile, refreshProfile } = useAuth()
   const dark = useIsDark()
@@ -189,18 +220,11 @@ function Settings() {
         <Toggle label="Sonido al celebrar" checked={sound} onChange={(on) => { setSoundEnabled(on); setSound(on) }} />
         {hasDatabase && <>
           <Toggle label="Mostrar mi actividad" hint="Tus amigos ven si estás en línea y dónde juegas" checked={profile.share_activity} onChange={(on) => void update('share', { share_activity: on })} />
-          <Toggle label="Recordatorios de canchas" hint="Mensajes de canchas donde juegas seguido" checked={profile.allow_reminders} onChange={(on) => void update('remind', { allow_reminders: on })} />
+          <Toggle label="Recordatorios de canchas" hint="Mensajes de Flash cuando llevas días sin jugar" checked={profile.allow_reminders} onChange={(on) => void update('remind', { allow_reminders: on })} />
         </>}
       </Card>
       {hasDatabase && <>
-        <fieldset>
-          <legend className="mb-2 text-sm font-medium">Color de tu perfil</legend>
-          <div className="flex gap-3">
-            {Object.entries(ACCENTS).map(([key, title]) => (
-              <button key={key} type="button" data-accent={key} aria-label={title} aria-pressed={profile.accent_color === key} onClick={() => void update('accent', { accent_color: key })} className={`size-11 rounded-full border-4 bg-accent ${profile.accent_color === key ? 'border-ink' : 'border-surface'}`} />
-            ))}
-          </div>
-        </fieldset>
+        <PlayerSetup />
         <FilePick label="Cambiar foto" busy={busy === 'photo'} onFiles={([file]) => void act('photo', 'Foto guardada.', async () => must(db.from('profiles').update({ avatar_url: await uploadPublic(user!.id, file, 512) }).eq('id', user!.id)))} />
         <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); void update('username', { username }, 'Usuario guardado.') }}>
           <Field label="@usuario" autoCapitalize="none" autoComplete="username" maxLength={20} hint="De 3 a 20 letras minúsculas, números o _." value={username} onChange={(event) => setUsername(event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))} />

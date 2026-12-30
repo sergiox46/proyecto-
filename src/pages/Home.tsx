@@ -5,12 +5,13 @@ import { Link, useNavigate } from 'react-router-dom'
 import { isFullyVerified, useAuth } from '../auth/AuthProvider'
 import { Banners } from '../components/Banners'
 import { Empty, Load } from '../components/blocks'
+import { FlashOnboarding } from '../components/FlashOnboarding'
 import { FieldCard, type Discovered } from '../components/FieldCard'
 import { Mascot } from '../components/Mascot'
 import { Sheet } from '../components/Sheet'
 import { Button, FailureNotice, inputClass } from '../components/ui'
 import { must, useAction, useData } from '../lib/data'
-import { SPORTS } from '../lib/domain'
+import { sportsFor } from '../lib/domain'
 import { locate, savedPlace, type Place } from '../lib/place'
 import { db } from '../lib/supabase'
 import { useLive } from '../live/LiveProvider'
@@ -88,6 +89,7 @@ export function Home() {
           <ChevronRight aria-hidden className="size-5 text-muted" />
         </Link>
       )}
+      {profile && !profile.onboarding_completed && <FlashOnboarding />}
       <div className="flex gap-2">
         <input type="search" aria-label="Buscar por ciudad, zona o cancha" placeholder="Ciudad, zona o cancha" value={text} onChange={(event) => setText(event.target.value)} className={inputClass} />
         <Button
@@ -108,7 +110,12 @@ export function Home() {
         <button type="button" aria-pressed={favorites} onClick={() => setFavorites(!favorites)} className={chip(favorites)}>
           Favoritas
         </button>
-        {Object.entries(SPORTS).map(([key, name]) => (
+        {profile?.location && (
+          <button type="button" aria-pressed={text === profile.location} onClick={() => setText(text === profile.location ? '' : profile.location!)} className={chip(text === profile.location)}>
+            En {profile.location}
+          </button>
+        )}
+        {sportsFor(profile?.sports ?? []).map(([key, name]) => (
           <button key={key} type="button" aria-pressed={sport === key} onClick={() => setSport(sport === key ? null : key)} className={chip(sport === key)}>
             {name}
           </button>
