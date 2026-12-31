@@ -12,8 +12,10 @@ npm run preview  # prueba la versión final, incluida la apertura sin conexión
 
 ## Estado
 
-Es un esqueleto navegable con datos de demostración (`src/data/demo.ts`): no hay servidor ni cuentas y los cambios se pierden al recargar.
-Todos entran como jugador y la app no permite cambiar de rol. Con `npm run dev`, o al compilar con `VITE_DEMO=1`, `#/demo/canchero`, `#/demo/creador` y `#/demo/jugador` abren las cuentas de prueba. No publiques una versión compilada así.
+Las cuentas son reales: nadie ve la app sin iniciar sesión. Las canchas, reservas, chats y retas todavía son de demostración (`src/data/demo.ts`) y sus cambios se pierden al recargar.
+El rol sale de `profiles.rol` y la app no permite cambiarlo. Sin servidor configurado, la versión publicada no deja entrar a nadie.
+
+Con `npm run dev`, o al compilar con `VITE_DEMO=1`, y sin servidor configurado, las cuentas son simuladas (código 123456) y, ya dentro, `#/demo/canchero`, `#/demo/creador` y `#/demo/jugador` abren las de prueba. No publiques una versión compilada así.
 
 El panel del creador pide el PIN de prueba y después la biometría del equipo. Necesita https o `localhost`. En la versión publicada queda cerrado hasta conectar el servidor.
 El diseño y lo pendiente están en `docs/superpowers/specs/`.
@@ -23,6 +25,8 @@ El diseño y lo pendiente están en `docs/superpowers/specs/`.
 - `src/types/app.ts`: modelos de dominio
 - `src/lib/agenda.ts`: disponibilidad, turnos fijos, vencimientos y precios
 - `src/lib/config.ts`: todo lo que el creador edita desde su panel, con límites y valores iniciales. Si agregas una clave, agrégala también en `supabase/config.sql`
+- `src/Puerta.tsx`: decide qué se ve según la sesión; lo demás se descarga solo después de entrar (`src/Interior.tsx`)
+- `src/state/sesion.ts`: sesión, perfil y formas de entrar. `src/lib/puertoSupabase.ts` habla con Supabase Auth
 - `src/state/`: estado de la app; cada cambio pasa por `reductor.ts`, que registra la auditoría
 - `src/screens/` y `src/sheets/`: pantallas y paneles
 - `public/manifest.webmanifest`: instalación en el teléfono
@@ -30,3 +34,16 @@ El diseño y lo pendiente están en `docs/superpowers/specs/`.
 ## Base de datos
 
 En el editor SQL de Supabase, en este orden: `supabase/schema.sql`, `supabase/rls.sql`, `supabase/config.sql` y `supabase/membresias.sql`. Menos el primero, todos se pueden repetir; al repetir uno, repite también los que le siguen.
+
+## Inicio de sesión
+
+1. Instala la base (arriba). Quien ya se había registrado recibe su perfil al instalarla.
+2. Copia `.env.example` como `.env.local` y pon la dirección y la clave pública del proyecto. En el hosting, las mismas dos variables al compilar.
+3. En Supabase, **Authentication > URL Configuration**: *Site URL* con la dirección de la app y, en *Redirect URLs*, esa dirección terminada en `/`. Para desarrollo agrega `http://localhost:5173/`.
+4. En **Authentication > Sign In / Providers** enciende lo que vayas a usar:
+   - **Google** y **Facebook**: su Client ID y Secret. En la consola de cada uno registra como dirección de vuelta `https://<proyecto>.supabase.co/auth/v1/callback`.
+   - **Phone**: un proveedor de SMS (Twilio, MessageBird o Vonage). Cada mensaje cuesta; pon límites de envío y CAPTCHA antes de abrir al público.
+5. En **Authentication > Email Templates**, pon `{{ .Token }}` en *Magic link or OTP* y en *Confirm sign up* para que el correo traiga el código. Para enviar a cualquiera hace falta un servidor SMTP propio.
+
+Qué botones salen lo dicen `acceso.google`, `acceso.facebook`, `acceso.correo` y `acceso.telefono` en `app_config`. Apagarlos quita el botón; para cerrar un método del todo, apágalo también en Supabase. La base no deja apagar el último.
+Mientras el panel del creador siga cerrado en la versión publicada, se cambian desde el editor SQL de Supabase: `update app_config set value = 'false' where key = 'acceso.facebook';`.

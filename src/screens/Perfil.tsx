@@ -2,12 +2,14 @@ import { CalendarCheck, ChevronRight, Flame, LayoutDashboard, Pencil, Shield, Tr
 import type { ReactNode } from 'react'
 import { Avatar } from '../components/Avatar'
 import { ConEmoji } from '../components/Emoji'
+import { BotonDosToques } from '../components/BotonDosToques'
 import { MisMembresias } from '../components/MembresiaJugador'
 import { Opciones, Seccion } from '../components/ui'
 import { ROL } from '../lib/formato'
 import { esCapitan, marcas, nivelDe } from '../lib/perfil'
 import { ir } from '../lib/ruta'
 import { useApp, type PreferenciaLite } from '../state/app'
+import { salir } from '../state/sesion'
 import type { Rol } from '../types/app'
 
 const LITE: [PreferenciaLite, string][] = [['auto', 'Automático'], ['siempre', 'Siempre'], ['nunca', 'Nunca']]
@@ -65,6 +67,8 @@ export function Perfil() {
         <Opciones etiqueta="Modo lite" valor={preferenciaLite} opciones={LITE} alCambiar={cambiarLite} />
         <p className="text-sm text-tenue">Quita ilustraciones y animaciones para gastar menos datos.</p>
       </Seccion>
+
+      <BotonDosToques texto="CERRAR SESIÓN" seguro="Toca otra vez para salir" alConfirmar={() => void salir()} />
     </div>
   )
 }

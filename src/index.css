@@ -21,6 +21,9 @@
 
 :root {
   color-scheme: dark;
+  /* Antes de entrar no hay configuración: estos son los del jugador. */
+  --acento: #00ff66;
+  --acento2: #5ce0a0;
 }
 
 @layer base {

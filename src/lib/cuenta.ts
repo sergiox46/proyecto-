@@ -11,12 +11,12 @@ const pedida = (): Rol | undefined => CUENTAS[/^#\/demo\/(\w+)$/.exec(location.h
 
 /**
  * Rol de la cuenta que inició sesión. La app no ofrece cambiarlo: lo asigna el creador en el servidor.
- * Mientras no haya cuentas, #/demo/canchero y #/demo/creador abren las de prueba.
+ * Con cuentas simuladas (`real` vacío), #/demo/canchero y #/demo/creador abren las de prueba.
  */
-export function useCuenta(): Rol {
-  const [rol, setRol] = useState<Rol>(() => (PRUEBAS ? (pedida() ?? leer('rol', ROLES, 'jugador')) : 'jugador'))
+export function useCuenta(real?: Rol): Rol {
+  const [rol, setRol] = useState<Rol>(() => (PRUEBAS && !real ? (pedida() ?? leer('rol', ROLES, 'jugador')) : 'jugador'))
   useEffect(() => {
-    if (!PRUEBAS) return
+    if (!PRUEBAS || real) return
     const entrar = () => {
       const r = pedida()
       if (!r) return
@@ -27,6 +27,6 @@ export function useCuenta(): Rol {
     entrar()
     window.addEventListener('hashchange', entrar)
     return () => window.removeEventListener('hashchange', entrar)
-  }, [])
-  return rol
+  }, [real])
+  return real ?? rol
 }

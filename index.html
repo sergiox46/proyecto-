@@ -13,10 +13,18 @@
     <title>Cancha</title>
     <style>
       html { background: #0d1117; }
+      /* Arranque: se ve antes de que cargue la app. Igual que Arranque en src/components/Marca.tsx. */
+      #arranque { display: grid; height: 100vh; height: 100dvh; place-items: center; }
     </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="arranque">
+        <svg viewBox="100 100 312 312" width="96" height="96" aria-hidden="true" fill="none" stroke="#00ff66" stroke-width="20" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M172 136h168l56 240H116z" /><path d="M144 256h224" /><ellipse cx="256" cy="256" rx="50" ry="38" /><circle cx="256" cy="256" r="13" fill="#00ff66" stroke="none" />
+        </svg>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

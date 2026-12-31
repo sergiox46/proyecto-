@@ -20,7 +20,7 @@ begin;
 
 create table if not exists public.app_config (
   key text primary key check (key ~ '^[a-z0-9_.]{2,60}$'),
-  category text not null check (category in ('marca', 'precios', 'reglas', 'flash', 'roles', 'seguridad')),
+  category text not null check (category in ('marca', 'precios', 'reglas', 'flash', 'roles', 'acceso', 'seguridad')),
   value jsonb not null,
   -- Exige consenso de varios admins.
   is_critical boolean not null default false,
@@ -30,6 +30,10 @@ create table if not exists public.app_config (
 -- Límites que también revisa la base: valor de un número o largo de un texto.
 alter table public.app_config add column if not exists minimo integer;
 alter table public.app_config add column if not exists maximo integer;
+-- Las versiones anteriores no tenían la categoría de formas de entrar.
+alter table public.app_config drop constraint if exists app_config_category_check;
+alter table public.app_config add constraint app_config_category_check
+  check (category in ('marca', 'precios', 'reglas', 'flash', 'roles', 'acceso', 'seguridad'));
 
 -- La primera versión de este archivo la llamaba app_config_requests.
 do $$ begin
@@ -461,6 +465,10 @@ insert into public.app_config (key, category, is_critical, minimo, maximo, value
   ('flash.periodo_dias', 'flash', false, 7, 90, '30'),
   ('flash.alerta_ausencias', 'flash', false, 1, 100, '20'),
   ('flash.alerta_membresia', 'flash', false, 1, 30, '7'),
+  ('acceso.google', 'acceso', false, null, null, 'true'),
+  ('acceso.facebook', 'acceso', false, null, null, 'true'),
+  ('acceso.correo', 'acceso', false, null, null, 'true'),
+  ('acceso.telefono', 'acceso', false, null, null, 'true'),
   ('seguridad.quorum', 'seguridad', true, 2, 10, '2'),
   ('seguridad.sesion_min', 'seguridad', true, 1, 30, '5'),
   ('seguridad.intentos_pin', 'seguridad', true, 3, 10, '5'),
@@ -469,6 +477,25 @@ on conflict (key) do update
 set category = excluded.category, is_critical = excluded.is_critical, minimo = excluded.minimo, maximo = excluded.maximo
 where (app_config.category, app_config.is_critical, app_config.minimo, app_config.maximo)
   is distinct from (excluded.category, excluded.is_critical, excluded.minimo, excluded.maximo);
+
+-- ── Formas de entrar ────────────────────────────────────────────────────────
+-- Apagarlas todas dejaría fuera a todo el mundo, también a los admins.
+
+create or replace function private.acceso_segun_config() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if jsonb_typeof(new.value) <> 'boolean' then
+    raise exception 'Una forma de entrar solo se enciende o se apaga' using errcode = '22023';
+  end if;
+  -- El candado evita que dos admins apaguen a la vez las dos últimas.
+  perform pg_advisory_xact_lock(hashtext('app_config.acceso'));
+  if new.value = 'false' and not exists (select 1 from public.app_config where key like 'acceso.%' and key <> new.key and value = 'true') then
+    raise exception 'Deja al menos una forma de entrar' using errcode = '22023';
+  end if;
+  return new;
+end $$;
+create or replace trigger acceso_segun_config before update of value on public.app_config
+  for each row when (new.category = 'acceso') execute function private.acceso_segun_config();
 
 -- ── Las reglas del servidor leen la configuración ───────────────────────────
 
@@ -576,6 +603,8 @@ from public, anon, authenticated, service_role;
 grant select on public.app_config, public.admin_change_requests, public.app_config_votes, public.app_config_history
 to authenticated, service_role;
 grant insert, update on public.app_config to service_role;
+-- La pantalla de acceso se ve sin sesión: solo puede leer qué formas de entrar hay.
+grant select (key, value) on public.app_config to anon;
 
 -- Suspender o reactivar se vota. La fecha de vencimiento la sigue poniendo un admin.
 revoke update (estado) on public.memberships from authenticated;
@@ -583,7 +612,7 @@ revoke update (estado) on public.memberships from authenticated;
 revoke execute on function
   private.problema_config(public.app_config, jsonb), private.config_num(text, int), private.aplicar_solicitud(public.admin_change_requests),
   private.firmar_config(), private.guardar_historial_config(), private.impedir_cambios_config(),
-  private.cancha_segun_config(), private.promo_segun_config(), private.reserva_segun_config(), private.nivel_segun_config(), private.recalcular_niveles(),
+  private.acceso_segun_config(), private.cancha_segun_config(), private.promo_segun_config(), private.reserva_segun_config(), private.nivel_segun_config(), private.recalcular_niveles(),
   private.cambiar_config(text, jsonb, text), private.restaurar_config(text, text), private.proponer_persona(text, uuid, text, text),
   private.votar_solicitud(uuid, boolean), private.cancelar_solicitud(uuid),
   public.cambiar_config(text, jsonb, text), public.restaurar_config(text, text), public.proponer_rol(uuid, public.user_role, text),
@@ -600,10 +629,13 @@ to authenticated;
 
 drop policy if exists "config: ver" on public.app_config;
 create policy "config: ver" on public.app_config for select to authenticated
-  using (category in ('marca', 'precios', 'reglas', 'flash') or (select private.es_staff()));
+  using (category in ('marca', 'precios', 'reglas', 'flash', 'acceso') or (select private.es_staff()));
 drop policy if exists "solicitudes de config: ver" on public.admin_change_requests;
 create policy "solicitudes de config: ver" on public.admin_change_requests for select to authenticated
   using ((select private.es_staff()));
+drop policy if exists "config: formas de entrar" on public.app_config;
+create policy "config: formas de entrar" on public.app_config for select to anon
+  using (category = 'acceso');
 drop policy if exists "votos de config: ver" on public.app_config_votes;
 create policy "votos de config: ver" on public.app_config_votes for select to authenticated
   using ((select private.es_staff()));

@@ -4,13 +4,16 @@
  * (config.test.ts comprueba que ambos coincidan). El valor en uso siempre se lee de `config` en useApp().
  */
 
-export type SeccionConfig = 'marca' | 'canchas' | 'promos' | 'flash' | 'seguridad'
+import { METODOS, type Metodo } from './sesion'
+
+export type SeccionConfig = 'marca' | 'canchas' | 'promos' | 'flash' | 'acceso' | 'seguridad'
 
 export const SECCIONES: Record<SeccionConfig, { titulo: string; pie: string }> = {
   marca: { titulo: 'Marca y botones', pie: 'Saludo, textos, banners y colores' },
   canchas: { titulo: 'Membresías y canchas', pie: 'Precio, tope, anticipo y lluvia' },
   promos: { titulo: 'Promos y fidelidad', pie: 'Descuentos, apartado, 10+1 y XP' },
   flash: { titulo: 'Flash y retención', pie: 'Atajos, inactividad y plantillas' },
+  acceso: { titulo: 'Formas de entrar', pie: 'Google, Facebook, correo y teléfono' },
   seguridad: { titulo: 'Roles y seguridad', pie: 'Accesos, sesión y votos' },
 }
 
@@ -102,6 +105,11 @@ export const CATALOGO = {
   'flash.periodo_dias': { tipo: 'numero', seccion: 'flash', etiqueta: 'Periodo del tablero', inicial: 30, min: 7, max: 90, unidad: 'días' },
   'flash.alerta_ausencias': { tipo: 'numero', seccion: 'flash', etiqueta: 'Alerta de ausencias desde', inicial: 20, min: 1, max: 100, unidad: '%' },
   'flash.alerta_membresia': { tipo: 'numero', seccion: 'flash', etiqueta: 'Avisar que vence una membresía', inicial: 7, min: 1, max: 30, unidad: 'días antes' },
+
+  'acceso.google': { tipo: 'si_no', seccion: 'acceso', etiqueta: 'Entrar con Google', inicial: true, ayuda: 'Al apagarlo se quita el botón. Quien ya entró sigue dentro.' },
+  'acceso.facebook': { tipo: 'si_no', seccion: 'acceso', etiqueta: 'Entrar con Facebook', inicial: true },
+  'acceso.correo': { tipo: 'si_no', seccion: 'acceso', etiqueta: 'Entrar con correo', inicial: true },
+  'acceso.telefono': { tipo: 'si_no', seccion: 'acceso', etiqueta: 'Entrar con teléfono', inicial: true, ayuda: 'Cada código se manda por SMS y tiene costo.' },
 
   'seguridad.quorum': { tipo: 'numero', seccion: 'seguridad', etiqueta: 'Votos mínimos para aprobar', inicial: 2, min: 2, max: 10, critica: true, ayuda: 'Además siempre hace falta la mayoría. Si hay menos admins que votos pedidos, tienen que aprobar todos.' },
   'seguridad.sesion_min': { tipo: 'numero', seccion: 'seguridad', etiqueta: 'Cerrar el panel sin uso', inicial: 5, min: 1, max: 30, unidad: 'min', critica: true, ayuda: 'También se cierra siempre al salir, cambiar de pestaña o minimizar.' },
@@ -199,6 +207,11 @@ export function mostrar(clave: ClaveConfig, v: ValorConfig): string {
 }
 
 // ── Lecturas compartidas ────────────────────────────────────────────────────
+
+export const metodosDe = (c: Config): Metodo[] => METODOS.filter((m) => c[`acceso.${m}`])
+
+/** Lo que no se puede ver en una sola clave: siempre tiene que quedar una forma de entrar. */
+export const problemaConjunto = (c: Config) => (metodosDe(c).length ? '' : 'Deja al menos una forma de entrar')
 
 /** Un anticipo por debajo del mínimo general sube hasta él. */
 export const anticipoPct = (c: Config, deLaCancha: number) => Math.max(deLaCancha, c['precios.anticipo_minimo'])

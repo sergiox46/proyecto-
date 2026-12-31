@@ -1,15 +1,15 @@
-import { ArrowLeft, ArrowRight, ChevronRight, Flag, Palette, RotateCcw, ShieldCheck, Sparkles, Tag, Users, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronRight, Flag, LogIn, Palette, RotateCcw, ShieldCheck, Sparkles, Tag, Users, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { EditorConfig } from '../components/EditorConfig'
 import { MuestraConfig } from '../components/MuestraConfig'
 import { Boton, Campo, ENTRADA, Pastilla, Tarjeta } from '../components/ui'
-import { CLAVES, definicion, igual, limpiar, mostrar, problemaConfig, SECCIONES, type ClaveConfig, type Config, type SeccionConfig, type ValorConfig } from '../lib/config'
+import { CLAVES, definicion, igual, limpiar, mostrar, problemaConfig, problemaConjunto, SECCIONES, type ClaveConfig, type Config, type SeccionConfig, type ValorConfig } from '../lib/config'
 import { useApp } from '../state/app'
 
 /** Cambios sin publicar. Viven en el panel, así que se pierden al cerrarse la sesión. */
 export type Borrador = Partial<Record<ClaveConfig, ValorConfig>>
 
-const ICONO: Record<SeccionConfig, LucideIcon> = { marca: Palette, canchas: Flag, promos: Tag, flash: Sparkles, seguridad: ShieldCheck }
+const ICONO: Record<SeccionConfig, LucideIcon> = { marca: Palette, canchas: Flag, promos: Tag, flash: Sparkles, acceso: LogIn, seguridad: ShieldCheck }
 
 interface Props {
   borrador: Borrador
@@ -30,6 +30,7 @@ export function Configuracion({ borrador, setBorrador, verDirectorio, verSolicit
   const enVoto = (k: ClaveConfig) => solicitudes.some((s) => s.estado === 'abierta' && s.tipo === 'config' && s.clave === k)
   const cambios = CLAVES.filter((k) => k in borrador && !enVoto(k) && (problemaConfig(k, borrador[k]) || !igual(limpiar(k, borrador[k]!), config[k])))
   const conError = cambios.filter((k) => problemaConfig(k, borrador[k]))
+  const problema = conError.length ? `Corrige: ${definicion(conError[0]).etiqueta}` : problemaConjunto({ ...config, ...borrador } as Config)
   const poner = (k: ClaveConfig, v?: ValorConfig) => {
     const { [k]: _, ...resto } = borrador
     setBorrador(v === undefined ? resto : { ...resto, [k]: v })
@@ -70,8 +71,8 @@ export function Configuracion({ borrador, setBorrador, verDirectorio, verSolicit
       )}
       {cambios.length > 0 && (
         <div className="sticky bottom-0 z-10 -mx-4 border-t border-linea bg-fondo px-4 py-3">
-          <Boton disabled={conError.length > 0} className="min-h-14 w-full text-base" onClick={() => setRevisando(true)}>
-            {conError.length ? `Corrige: ${definicion(conError[0]).etiqueta}` : `REVISAR ${cambios.length} ${cambios.length === 1 ? 'CAMBIO' : 'CAMBIOS'}`}
+          <Boton disabled={problema !== ''} className="min-h-14 w-full text-base" onClick={() => setRevisando(true)}>
+            {problema || `REVISAR ${cambios.length} ${cambios.length === 1 ? 'CAMBIO' : 'CAMBIOS'}`}
           </Boton>
         </div>
       )}
@@ -124,7 +125,8 @@ function Revision({ claves, borrador, quitar, volver, alPublicar }: { claves: Cl
   const criticas = claves.filter((k) => definicion(k).critica)
   const directas = claves.length - criticas.length
   const publicar = () => {
-    for (const clave of claves) hacer({ tipo: 'config', id: crypto.randomUUID(), clave, valor: nuevos[clave]!, motivo: motivo.trim() || 'Ajuste de configuración' })
+    // Primero lo que se enciende: así nunca queda, ni por un momento, sin formas de entrar.
+    for (const clave of [...claves].sort((x, y) => Number(nuevos[y] === true) - Number(nuevos[x] === true))) hacer({ tipo: 'config', id: crypto.randomUUID(), clave, valor: nuevos[clave]!, motivo: motivo.trim() || 'Ajuste de configuración' })
     avisar([directas && `${directas} ${directas === 1 ? 'cambio publicado' : 'cambios publicados'}`, criticas.length && `${criticas.length} a votación`].filter(Boolean).join(' y '))
     alPublicar(criticas.length > 0)
   }

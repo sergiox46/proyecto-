@@ -56,7 +56,7 @@ export interface Titulo {
 }
 
 /** Lo único que cada quien puede cambiar de su perfil. El rol lo asigna el creador. */
-export type DatosEditables = Pick<PerfilBase, 'nombre' | 'avatarUrl' | 'zona' | 'edad'>
+export type DatosEditables = Pick<PerfilBase, 'nombre' | 'avatarUrl' | 'zona' | 'edad'> & { telefono?: string }
 
 export interface PerfilJugador extends PerfilBase {
   rol: 'jugador'

@@ -339,31 +339,47 @@ end $$;
 -- ── Alta de usuario ─────────────────────────────────────────────────────────
 -- El rol nunca se toma de los metadatos: el usuario puede escribirlos.
 
-create function private.crear_perfil() returns trigger
+-- Alta automática: la primera vez que alguien entra, con cualquier método, nace su perfil
+-- como jugador, con nivel 1, 0 XP y racha 0. Del proveedor solo se toman nombre, foto y
+-- teléfono: esos datos los puede escribir el usuario, así que nunca deciden el rol.
+-- "Jugador" es el nombre provisional; la app lo reconoce y pide el de verdad.
+create function private.alta_perfil(new auth.users) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   v_defecto text := 'jugador_' || substr(replace(new.id::text, '-', ''), 1, 12);
   v_usuario text := lower(ltrim(btrim(new.raw_user_meta_data ->> 'usuario'), '@'));
-  v_nombre text := left(btrim(coalesce(new.raw_user_meta_data ->> 'nombre', new.raw_user_meta_data ->> 'full_name', '')), 80);
+  v_nombre text := left(btrim(coalesce(new.raw_user_meta_data ->> 'nombre', new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name', '')), 80);
+  v_foto text := coalesce(new.raw_user_meta_data ->> 'avatar_url', new.raw_user_meta_data ->> 'picture');
+  -- Supabase guarda el teléfono sin el signo más.
+  v_telefono text := left('+' || nullif(ltrim(new.phone, '+'), ''), 25);
 begin
   if v_usuario is null or v_usuario !~ '^[a-z0-9_.]{3,20}$' then
     v_usuario := v_defecto;
   end if;
   insert into public.profiles (id, nombre, usuario, avatar_url, telefono)
   values (new.id, coalesce(nullif(v_nombre, ''), 'Jugador'), v_usuario,
-          new.raw_user_meta_data ->> 'avatar_url', left(nullif(new.phone, ''), 25))
+          v_foto, v_telefono)
   on conflict (usuario) do nothing;
   -- Un nombre de usuario ocupado no debe impedir el registro.
   if not found then
     insert into public.profiles (id, nombre, usuario, avatar_url, telefono)
     values (new.id, coalesce(nullif(v_nombre, ''), 'Jugador'), v_defecto,
-            new.raw_user_meta_data ->> 'avatar_url', left(nullif(new.phone, ''), 25));
+            v_foto, v_telefono);
   end if;
+end $$;
+
+create function private.crear_perfil() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.alta_perfil(new);
   return new;
 end $$;
 
 create trigger crear_perfil after insert on auth.users
   for each row execute function private.crear_perfil();
+
+-- Quien se registró antes de instalar este archivo.
+select private.alta_perfil(u) from auth.users u where not exists (select 1 from public.profiles p where p.id = u.id);
 
 -- ── Canchas ─────────────────────────────────────────────────────────────────
 

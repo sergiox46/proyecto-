@@ -2,17 +2,23 @@ import { Camera } from 'lucide-react'
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Avatar } from '../components/Avatar'
 import { Hoja } from '../components/Hoja'
+import { CampoTelefono, usarTelefono } from '../components/CampoTelefono'
 import { Boton, Campo, ENTRADA } from '../components/ui'
 import { problemaDe } from '../lib/archivo'
 import { EDAD, leerFormulario } from '../lib/perfil'
 import { cerrar } from '../lib/ruta'
+import { mensajeDe } from '../lib/sesion'
+import { aInternacional } from '../lib/telefono'
 import { useApp } from '../state/app'
+import { guardarDatos } from '../state/sesion'
 
 export function EditarPerfil() {
   const { perfil: p, hacer, avisar } = useApp()
   const [nombre, setNombre] = useState(p.nombre)
   const [zona, setZona] = useState(p.zona ?? '')
   const [edad, setEdad] = useState(p.edad?.toString() ?? '')
+  const [tel, setTel] = usarTelefono(p.telefono)
+  const [guardando, setGuardando] = useState(false)
   const [avatarUrl, setAvatar] = useState(p.avatarUrl)
 
   const elegirFoto = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -30,11 +36,22 @@ export function EditarPerfil() {
     }
   }
 
-  const guardar = (e: FormEvent) => {
+  const guardar = async (e: FormEvent) => {
     e.preventDefault()
+    if (guardando) return
     const datos = leerFormulario({ nombre, zona, edad, avatarUrl })
     if (typeof datos === 'string') return avisar(datos)
-    hacer({ tipo: 'editar_perfil', datos })
+    // Un número del que no se tocó nada se queda como está, aunque sea de un formato anterior.
+    const numero = tel.local === p.telefono ? { numero: p.telefono } : aInternacional(tel.local, tel.paisId)
+    if ('problema' in numero) return avisar(numero.problema)
+    setGuardando(true)
+    try {
+      await guardarDatos({ nombre: datos.nombre, zona: datos.zona, edad: datos.edad, telefono: numero.numero })
+    } catch (error) {
+      setGuardando(false)
+      return avisar(mensajeDe(error, navigator.onLine))
+    }
+    hacer({ tipo: 'editar_perfil', datos: { ...datos, telefono: numero.numero } })
     avisar('Perfil actualizado')
     cerrar()
   }
@@ -54,8 +71,9 @@ export function EditarPerfil() {
         </div>
         <Campo etiqueta="Nombre"><input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={80} autoComplete="name" className={ENTRADA} /></Campo>
         <Campo etiqueta="Zona (opcional)"><input value={zona} onChange={(e) => setZona(e.target.value)} maxLength={60} placeholder="Tu barrio o colonia" className={ENTRADA} /></Campo>
+        <CampoTelefono valor={tel} alCambiar={setTel} />
         <Campo etiqueta="Edad (opcional, solo la ves tú)"><input value={edad} onChange={(e) => setEdad(e.target.value)} inputMode="numeric" maxLength={3} placeholder={`De ${EDAD.min} a ${EDAD.max}`} className={ENTRADA} /></Campo>
-        <Boton type="submit" className="min-h-14 w-full text-base">GUARDAR</Boton>
+        <Boton type="submit" disabled={guardando} className="min-h-14 w-full text-base">{guardando ? 'Guardando…' : 'GUARDAR'}</Boton>
       </form>
     </Hoja>
   )

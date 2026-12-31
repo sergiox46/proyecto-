@@ -1,6 +1,6 @@
 import { aFecha, anticipoDe, codigoLibre, estadoActual, hayChoque, membresiaVigente, reservaEn, sumarDias, vigente, yaEmpezo } from '../lib/agenda'
 import { agregarMensaje } from '../lib/chat'
-import { anticipoPct, CATALOGO, definicion, igual, limpiar, mostrar, problemaConfig, rellenar, type ClaveConfig, type Config, type ValorConfig } from '../lib/config'
+import { anticipoPct, CATALOGO, definicion, igual, limpiar, mostrar, problemaConfig, problemaConjunto, rellenar, type ClaveConfig, type Config, type ValorConfig } from '../lib/config'
 import { checkIn, cobrar, deshacerCobro, liberarDia, marcarNoLlego, moverPorLluvia, movibles } from '../lib/cobros'
 import { confirmarMarcador, cuposLibres, proponerMarcador, responderPostulacion } from '../lib/equipos'
 import { diaRelativo, dinero } from '../lib/formato'
@@ -172,8 +172,8 @@ export function reductor(d: Datos, a: Accion): Datos {
     case 'editar_perfil': {
       const { actorId, actorRol } = a.actor
       // Campo por campo: nada más del perfil se puede cambiar por aquí, y menos el rol.
-      const { nombre, avatarUrl, zona, edad } = a.datos
-      const perfiles = { ...d.perfiles, [actorRol]: { ...d.perfiles[actorRol], nombre, avatarUrl, zona, edad } }
+      const { nombre, avatarUrl, zona, edad, telefono } = a.datos
+      const perfiles = { ...d.perfiles, [actorRol]: { ...d.perfiles[actorRol], nombre, avatarUrl, zona, edad, telefono: telefono ?? d.perfiles[actorRol].telefono } }
       return auditar({ ...d, perfiles }, 'actualizar', 'perfil', actorId, 'Actualizó su perfil')
     }
     case 'crear_reserva': {
@@ -327,6 +327,7 @@ export function reductor(d: Datos, a: Accion): Datos {
     }
     case 'config': {
       const antes = d.config[a.clave]
+      if (problemaConjunto({ ...d.config, [a.clave]: a.valor } as Config)) return d
       const valor = problemaConfig(a.clave, a.valor) ? antes : limpiar(a.clave, a.valor)
       if (a.actor.actorRol !== 'admin' || igual(valor, antes)) return d
       const que = `${CATALOGO[a.clave].etiqueta}, ${mostrar(a.clave, antes)} → ${mostrar(a.clave, valor)}`

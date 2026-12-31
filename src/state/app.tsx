@@ -2,11 +2,13 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { DEMO } from '../data/demo'
 import { aFecha } from '../lib/agenda'
 import { leer, guardar } from '../lib/almacen'
-import { coloresDe } from '../lib/config'
+import { coloresDe, metodosDe, type Config } from '../lib/config'
 import { useCuenta } from '../lib/cuenta'
 import { useRed } from '../lib/red'
+import { METODOS, type Cuenta } from '../lib/sesion'
 import type { Fecha, Perfil, Rol } from '../types/app'
 import { reductor, type Cambio, type Datos } from './reductor'
+import { esSimulada, fijarMetodos, metodosActivos } from './sesion'
 
 export type PreferenciaLite = 'auto' | 'siempre' | 'nunca'
 
@@ -33,9 +35,22 @@ interface App extends Datos {
 const Contexto = createContext<App | null>(null)
 const LITES: readonly PreferenciaLite[] = ['auto', 'siempre', 'nunca']
 
-export function ProveedorApp({ children }: { children: ReactNode }) {
-  const [datos, despachar] = useReducer(reductor, DEMO)
-  const rol = useCuenta()
+/**
+ * Las canchas y reservas todavía son de demostración, pero la persona es la que inició sesión.
+ * Una cuenta de prueba conserva el id y los equipos del ejemplo, para poder recorrer toda la app.
+ */
+function conCuenta(cuenta: Cuenta): Datos {
+  const activos = metodosActivos()
+  const config = { ...DEMO.config, ...Object.fromEntries(METODOS.map((m) => [`acceso.${m}`, activos.includes(m)])) } as Config
+  const { id, rol, telefono = '', ...suyos } = cuenta
+  const ejemplo = DEMO.perfiles[rol]
+  const perfil = { ...ejemplo, ...suyos, telefono, titulos: suyos.xp ? ejemplo.titulos : [], ...(!esSimulada() && { id, equipos: [], titulos: [] }) } as Perfil
+  return { ...DEMO, config, perfiles: { ...DEMO.perfiles, [rol]: perfil } }
+}
+
+export function ProveedorApp({ cuenta, children }: { cuenta: Cuenta; children: ReactNode }) {
+  const [datos, despachar] = useReducer(reductor, cuenta, conCuenta)
+  const rol = useCuenta(esSimulada() ? undefined : cuenta.rol)
   const [preferenciaLite, setLite] = useState<PreferenciaLite>(() => leer('lite', LITES, 'auto'))
   const { enLinea, lenta } = useRed()
   const [ahora, setAhora] = useState(() => new Date())
@@ -72,10 +87,22 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
     raiz.dataset.rol = rol
     raiz.style.setProperty('--acento', acento)
     raiz.style.setProperty('--acento2', acento2)
+    // Al cerrar sesión, la pantalla de acceso vuelve a sus colores.
+    return () => {
+      raiz.dataset.rol = 'jugador'
+      raiz.style.removeProperty('--acento')
+      raiz.style.removeProperty('--acento2')
+      raiz.removeAttribute('data-lite')
+    }
   }, [rol, acento, acento2])
   useEffect(() => {
     document.documentElement.toggleAttribute('data-lite', lite)
   }, [lite])
+  // En pruebas, lo que se apaga en el panel se ve al cerrar sesión. De verdad lo lee del servidor.
+  const metodos = metodosDe(datos.config).join()
+  useEffect(() => {
+    if (esSimulada()) fijarMetodos(METODOS.filter((m) => metodos.split(',').includes(m)))
+  }, [metodos])
   useEffect(() => guardar('lite', preferenciaLite), [preferenciaLite])
 
   const avisar = useCallback((texto: string) => {

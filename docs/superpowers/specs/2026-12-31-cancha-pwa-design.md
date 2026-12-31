@@ -50,7 +50,7 @@
 - El servidor aplica por su cuenta el tope de canchas, el precio y anticipo mínimos, los descuentos, el tiempo apartado, la lluvia, el XP y el partido gratis. Todos leen marca, precios, reglas y flash; seguridad solo la ven admins y creador.
 - El PIN no es configuración: se comprobará en el servidor.
 - El rol viene de la cuenta y nadie lo cambia desde la app; en la base se asigna por votación (`proponer_rol`). El color y el panel dependen de ese rol.
-- Perfil: solo se editan nombre, foto, zona y edad. Nivel, marcas, cupón, equipos y títulos son de solo lectura.
+- Perfil: solo se editan nombre, foto, zona, teléfono y edad. La foto todavía no se guarda en el servidor. Nivel, marcas, cupón, equipos y títulos son de solo lectura.
 - Una reta suma a "Ganados" y a la racha cuando los dos equipos validan el acta. Empate o derrota cortan la racha.
 - La edad es opcional y solo la ve su dueño.
 - Los estados de reserva son los de `supabase/schema.sql`.
@@ -68,4 +68,16 @@
 - "No llegó" la revoca, con tokens y racha en 0. También suelta lo apartado sin anticipo, y esa persona paga anticipo siempre hasta recuperarla. Quitar la falta lo devuelve todo; "Reactivar" la devuelve con 0 tokens. Las reservas futuras ya confirmadas se conservan.
 - `audit_logs` guarda cada movimiento con nombre: `MEMBRESIA_ACTIVADA`, `MEMBRESIA_REVOCADA`, `MEMBRESIA_RESTAURADA`, `MEMBRESIA_REACTIVADA`, `TOKEN_SUMADO`, `TOKENS_CANJEADOS` y `TOKENS_DEVUELTOS`.
 
-**Fuera de esta etapa:** servidor, cuentas y permisos reales, garantía de no doble reserva entre teléfonos, chat en vivo, geolocalización, IA en "Flash IA", cobro real con tarjeta, almacenamiento de comprobantes y cola de envíos sin conexión.
+**Inicio de sesión:**
+
+- Es la primera pantalla después del arranque. Sin sesión no se descarga la app: ni barra, ni canchas, ni sus datos. No hay modo invitado.
+- Cuatro formas: Google, Facebook, correo (código o contraseña) y teléfono (código por SMS). `app_config` dice cuáles salen; se cambian sin voto y siempre queda una.
+- Antes de entrar solo se puede leer eso de la base. Nada más está abierto sin sesión.
+- El perfil lo crea la base la primera vez: jugador, nivel 1, 0 XP, racha 0. Del proveedor solo se toman nombre, foto y teléfono; el rol nunca.
+- Si falta nombre, zona o teléfono se piden en un solo paso. "Jugador" es el nombre provisional y cuenta como faltante.
+- Google y Facebook usan PKCE (`?code=`), que no choca con la navegación por `#/`. Antes de salir se comprueba que haya señal y que el proveedor esté encendido, porque la app instalada no tiene botón para volver de una página de error.
+- El código pedido se recuerda 10 minutos: al ir a leer el mensaje el teléfono puede cerrar la app.
+- Sin señal, quien ya había entrado abre con el último perfil visto. Al volver la señal se confirma con el servidor.
+- Cerrar sesión afecta solo a ese teléfono y borra el perfil guardado.
+
+**Fuera de esta etapa:** canchas, reservas y chats en el servidor, garantía de no doble reserva entre teléfonos, chat en vivo, geolocalización, IA en "Flash IA", cobro real con tarjeta, almacenamiento de comprobantes y cola de envíos sin conexión.
