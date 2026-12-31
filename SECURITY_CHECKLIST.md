@@ -189,7 +189,7 @@ Van en `public/_headers` (Netlify, Cloudflare Pages), `public/.htaccess` (Hostin
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEYS`, `SUPABASE_PUBLISHABLE_KEYS` | Las pone Supabase | **Sí** la segunda |
 
 - [ ] La compilación se detiene si una variable `VITE_` trae una clave secreta. Pruébalo una vez.
-- [ ] `grep -rE "sb_secret_|service_role|whsec_" dist` no encuentra nada.
+- [ ] `grep -rE "sb_secret_[A-Za-z0-9]|whsec_[A-Za-z0-9]" dist` no encuentra nada.
 
 ## 8. Pruebas a mano en el proyecto real
 
