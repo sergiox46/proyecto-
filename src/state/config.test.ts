@@ -18,8 +18,8 @@ describe('cambios de configuración', () => {
   it('uno normal se guarda al momento, con historial y bitácora', () => {
     const d = hacer(DEMO, cambiar('marca.boton_retas', ' DESAFÍOS '))
     expect(d.config['marca.boton_retas']).toBe('DESAFÍOS')
-    expect(d.historialConfig[0]).toMatchObject({ clave: 'marca.boton_retas', antes: 'RETAS', despues: 'DESAFÍOS', porId: 'u-admin', solicitudId: undefined })
-    expect(d.auditoria[0]).toMatchObject({ entidad: 'config', resumen: 'Cambió: Botón de retas, RETAS → DESAFÍOS' })
+    expect(d.historialConfig[0]).toMatchObject({ clave: 'marca.boton_retas', antes: '🔥 PUBLICAR RETA ⚔️', despues: 'DESAFÍOS', porId: 'u-admin', solicitudId: undefined })
+    expect(d.auditoria[0]).toMatchObject({ entidad: 'config', resumen: 'Cambió: Botón de retas, 🔥 PUBLICAR RETA ⚔️ → DESAFÍOS' })
     expect(d.solicitudes).toBe(DEMO.solicitudes)
   })
   it('uno crítico no cambia nada ni deja historial hasta aprobarse', () => {
@@ -52,7 +52,7 @@ describe('cambios de configuración', () => {
     expect(hacer(DEMO, cambiar('marca.boton_retas', 'X'), 'jugador', 'u-sergio')).toBe(DEMO)
     expect(hacer(DEMO, cambiar('marca.boton_retas', 'X'), 'anfitrion', 'u-carlos')).toBe(DEMO)
     expect(hacer(DEMO, cambiar('seguridad.quorum', 1))).toBe(DEMO)
-    expect(hacer(DEMO, cambiar('marca.boton_retas', 'RETAS '))).toBe(DEMO)
+    expect(hacer(DEMO, cambiar('marca.boton_retas', ' 🔥 PUBLICAR RETA ⚔️ '))).toBe(DEMO)
   })
 })
 

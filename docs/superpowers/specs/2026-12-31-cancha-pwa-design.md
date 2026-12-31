@@ -43,6 +43,7 @@
 - Flash IA son reglas fijas que leen los datos y devuelven texto, sin acceso a cambios.
 - La bitácora solo crece. En la app se guarda en memoria; en la base, `audit_logs` rechaza editar y borrar.
 - Todo lo editable está en el catálogo `src/lib/config.ts` (tipo, límites, valor inicial y si es crítico) y vive en `app_config` (`supabase/config.sql`). Una prueba comprueba que ambos coincidan. Las pantallas y las reglas leen `config`, nunca una constante.
+- Los emojis son iconos de acción en las pantallas del jugador, uno o dos por botón. Los de saludo, botones, filtros y respuestas rápidas son parte del texto configurable. `ConEmoji` los oculta al lector de pantalla.
 - Un valor normal se publica al momento y queda en `audit_logs` y `app_config_history`. Uno crítico abre una solicitud en `admin_change_requests`; al aprobarse se aplica y ahí entra al historial. Nunca se aprueba con una sola persona ni con quórum menor que 2. El historial no se edita ni se borra.
 - Son críticos: precio base, canchas por membresía, anticipo mínimo, descuentos, meta del partido gratis, quórum, cierre por inactividad e intentos y espera del PIN.
 - Antes de publicar siempre hay una revisión con el valor de antes, el de después y una muestra. Restaurar carga el valor anterior y sigue el mismo camino, con voto si es crítico.

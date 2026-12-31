@@ -1,6 +1,9 @@
 import type { DatosEditables, Perfil, Reta } from '../types/app'
 import { ladoDe } from './equipos'
 
+/** Capitán de al menos un equipo. */
+export const esCapitan = (p: Perfil) => p.equipos.some((e) => e.capitan)
+
 /** Con `porNivel` = 100, los primeros 100 XP son el nivel 1. */
 export const nivelDe = (xp: number, porNivel: number) => 1 + Math.floor(xp / porNivel)
 

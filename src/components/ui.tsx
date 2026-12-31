@@ -1,6 +1,7 @@
 import { motion, type HTMLMotionProps } from 'framer-motion'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { ConEmoji } from './Emoji'
 
 const ESTILO = {
   solido: 'bg-acento text-fondo disabled:bg-relieve disabled:text-tenue',
@@ -24,7 +25,7 @@ export function Boton({ estilo = 'solido', icono: Icono, className = '', childre
       {...resto}
     >
       {Icono && <Icono size={17} strokeWidth={2.2} aria-hidden className="shrink-0" />}
-      {children}
+      {typeof children === 'string' ? <span><ConEmoji>{children}</ConEmoji></span> : children}
     </motion.button>
   )
 }
@@ -41,7 +42,7 @@ export function Pastilla({ activa, icono: Icono, children, ...resto }: { activa?
       {...resto}
     >
       {Icono && <Icono size={15} aria-hidden className={activa ? '' : 'text-tenue'} />}
-      {children}
+      {typeof children === 'string' ? <span><ConEmoji>{children}</ConEmoji></span> : children}
     </motion.button>
   )
 }
@@ -54,7 +55,7 @@ export function Seccion({ titulo, extra, children }: { titulo: string; extra?: R
   return (
     <section className="space-y-3">
       <div className="flex min-h-6 items-center justify-between gap-3">
-        <h2 className="titular text-lg">{titulo}</h2>
+        <h2 className="titular text-lg"><ConEmoji>{titulo}</ConEmoji></h2>
         {extra}
       </div>
       {children}

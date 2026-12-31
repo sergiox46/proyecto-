@@ -5,6 +5,7 @@ import { compartir } from '../lib/compartir'
 import { dinero } from '../lib/formato'
 import { useApp } from '../state/app'
 import type { Formato } from '../types/app'
+import { ConEmoji } from './Emoji'
 import { Boton, Opciones } from './ui'
 
 const JUGADORES: Record<Formato, number> = { futbol5: 10, futbol7: 14, futbol11: 22 }
@@ -19,13 +20,13 @@ export function Coperacha({ total, anticipo, formato, resumen }: { total: number
   const boton = 'grid size-12 place-items-center rounded-full border border-linea disabled:opacity-40'
 
   const alCompartir = async () => {
-    const texto = `${resumen}. Coperacha: ${dinero(cada)} cada uno (${n} jugadores).`
+    const texto = `⚽ ${resumen}\n💰 Coperacha: ${dinero(cada)} cada uno (${n} jugadores).`
     await compartir(texto, avisar)
   }
 
   return (
     <section aria-label="Coperacha" className="space-y-3 rounded-2xl border border-linea bg-fondo p-4">
-      <h3 className="titular">Coperacha</h3>
+      <h3 className="titular"><ConEmoji>{`💰 Coperacha: dividir entre ${n} 👥`}</ConEmoji></h3>
       {anticipo > 0 && <Opciones etiqueta="Qué dividir" valor={que} opciones={[['total', `Total ${dinero(total)}`], ['anticipo', `Anticipo ${dinero(anticipo)}`]]} alCambiar={setQue} />}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1">

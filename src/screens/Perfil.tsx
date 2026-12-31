@@ -1,9 +1,10 @@
 import { CalendarCheck, ChevronRight, Flame, LayoutDashboard, Pencil, Shield, Trophy, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Avatar } from '../components/Avatar'
+import { ConEmoji } from '../components/Emoji'
 import { Opciones, Seccion, Tarjeta } from '../components/ui'
 import { ROL } from '../lib/formato'
-import { marcas, nivelDe } from '../lib/perfil'
+import { esCapitan, marcas, nivelDe } from '../lib/perfil'
 import { ir } from '../lib/ruta'
 import { useApp, type PreferenciaLite } from '../state/app'
 import type { Rol } from '../types/app'
@@ -17,6 +18,7 @@ const PANEL: Partial<Record<Rol, { texto: string; pie: string; icono: LucideIcon
 export function Perfil() {
   const { perfil: p, retas, config, preferenciaLite, cambiarLite, lite } = useApp()
   const { ganados, racha } = marcas(p, retas)
+  const nivel = nivelDe(p.xp, config['reglas.xp_nivel'])
   const panel = PANEL[p.rol]
   const opcionales = [p.zona, p.edad && `${p.edad} años`].filter(Boolean).join(' · ')
 
@@ -26,7 +28,7 @@ export function Perfil() {
         <Avatar nombre={p.nombre} url={p.avatarUrl} className="size-20 border-2 text-3xl" />
         <div className="min-w-0 flex-1">
           <h1 className="titular text-2xl leading-tight break-words">{p.nombre}</h1>
-          <p className="font-semibold text-acento">{ROL[p.rol]}</p>
+          <p className="font-semibold text-acento">{p.rol === 'jugador' ? <ConEmoji>{`Nivel ${nivel}${esCapitan(p) ? ' · Capitán 🛡️' : ''}`}</ConEmoji> : ROL[p.rol]}</p>
           {opcionales && <p className="text-sm text-tenue">{opcionales}</p>}
         </div>
         <button type="button" aria-label="Editar perfil" onClick={() => ir('perfil/editar')} className="grid size-11 shrink-0 place-items-center self-start rounded-full border border-linea text-tenue">
@@ -43,7 +45,7 @@ export function Perfil() {
       )}
 
       <dl className="grid grid-cols-3 divide-x divide-linea rounded-2xl border border-linea bg-tarjeta py-4 text-center">
-        <Marca nombre="Nivel">{nivelDe(p.xp, config['reglas.xp_nivel'])}</Marca>
+        <Marca nombre="Nivel">{nivel}</Marca>
         <Marca nombre="Ganados">{ganados}</Marca>
         <Marca nombre="Racha activa"><Flame size={22} aria-hidden className={racha >= config['reglas.racha_meta'] ? 'text-acento' : 'text-tenue'} />{racha}</Marca>
       </dl>

@@ -1,4 +1,4 @@
-import { BellRing, Handshake } from 'lucide-react'
+import { BellRing } from 'lucide-react'
 import { MI_EQUIPO } from '../data/demo'
 import { diaRelativo, FORMATO, nombreCorto } from '../lib/formato'
 import { ir } from '../lib/ruta'
@@ -31,7 +31,7 @@ export function RecordatorioReto({ c, reta, enHilo = false }: RetoEnChat & { enH
         </div>
       </div>
       <div className="flex gap-2">
-        <Boton icono={Handshake} className="flex-1 px-2! whitespace-nowrap" onClick={aceptar}>ACEPTAR RETO</Boton>
+        <Boton className="flex-1 px-2! whitespace-nowrap" onClick={aceptar}>🤝 ACEPTAR RETO</Boton>
         {enHilo
           ? <Boton estilo="suave" onClick={declinar}>No podemos</Boton>
           : <Boton estilo="suave" onClick={() => ir(`chat/${c.id}`)}>Ver chat</Boton>}

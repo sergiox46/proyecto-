@@ -1,4 +1,4 @@
-import { Check, ChevronDown } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { textoManana } from '../lib/chat'
 import { diaRelativo, nombreCorto } from '../lib/formato'
@@ -30,7 +30,7 @@ export function BarraPartido({ c, partido: p, porAceptar }: { c: Conversacion; p
           <span className="block truncate text-sm text-tenue tabular-nums">{diaRelativo(p.fecha, hoy)}, {p.hora}{cancha && ` · ${nombreCorto(cancha.nombre)}`}</span>
         </button>
         <div className="shrink-0 text-right">
-          <p className="text-xs text-tenue">Check-in</p>
+          <p className="text-xs text-tenue"><span aria-hidden>🔑</span> Check-in</p>
           {codigo
             ? <p aria-label={codigo.split('').join(' ')} className="titular text-xl leading-tight tracking-[0.12em]! tabular-nums">{codigo}</p>
             : <p className="text-sm">{porAceptar ? 'Al aceptar' : 'Sin código'}</p>}
@@ -49,7 +49,7 @@ export function BarraPartido({ c, partido: p, porAceptar }: { c: Conversacion; p
 
       <Carril etiqueta="Respuestas rápidas">
         {yo
-          ? <Pastilla activa icono={Check} onClick={() => enviar(config['marca.rapida_no_puedo'], { asistencia: null })}>{config['marca.rapida_no_puedo']}</Pastilla>
+          ? <Pastilla activa onClick={() => enviar(config['marca.rapida_no_puedo'], { asistencia: null })}>{config['marca.rapida_no_puedo']}</Pastilla>
           : <Pastilla className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-acento px-4 text-sm font-bold whitespace-nowrap text-fondo" onClick={() => enviar(config['marca.rapida_confirmo'], { asistencia: 'confirmado' })}>{config['marca.rapida_confirmo']}</Pastilla>}
         <Pastilla onClick={() => enviar(textoManana(p, hoy))}>{config['marca.rapida_manana']}</Pastilla>
         <Pastilla activa={yo?.estado === 'tarde'} disabled={yo?.estado === 'tarde'} onClick={() => enviar(config['marca.rapida_tarde'], { asistencia: 'tarde' })}>{config['marca.rapida_tarde']}</Pastilla>

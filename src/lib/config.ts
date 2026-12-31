@@ -36,25 +36,30 @@ type Definicion = Forma & {
 }
 
 const texto = (seccion: SeccionConfig, etiqueta: string, inicial: string, extra: { max?: number; opcional?: boolean; largo?: boolean; variables?: readonly string[]; ayuda?: string } = {}) =>
-  ({ tipo: 'texto', seccion, etiqueta, inicial, max: 24, ...extra }) as const
+  ({ tipo: 'texto', seccion, etiqueta, inicial, max: 40, ...extra }) as const
 const color = (etiqueta: string, inicial: string) => ({ tipo: 'color', seccion: 'marca', etiqueta, inicial }) as const
 
 export const CATALOGO = {
   'marca.saludo_manana': texto('marca', 'Saludo de la mañana', 'Buenos días'),
   'marca.saludo_tarde': texto('marca', 'Saludo de la tarde', 'Buenas tardes'),
   'marca.saludo_noche': texto('marca', 'Saludo de la noche', 'Buenas noches'),
+  'marca.saludo_emoji': texto('marca', 'Emoji después del saludo', '⚽', { max: 8, opcional: true }),
   'marca.banner_jugador': texto('marca', 'Banner para jugadores', '', { max: 140, opcional: true, largo: true, ayuda: 'Sale arriba en Reservas. Vacío, no se muestra.' }),
   'marca.banner_canchero': texto('marca', 'Banner para cancheros', '', { max: 140, opcional: true, largo: true, ayuda: 'Sale arriba en su panel. Vacío, no se muestra.' }),
-  'marca.boton_reservar': texto('marca', 'Botón de reservar', 'RESERVAR CANCHA'),
-  'marca.boton_repetir': texto('marca', 'Botón de repetir turno', 'REPETIR MI TURNO'),
-  'marca.boton_retas': texto('marca', 'Botón de retas', 'RETAS'),
-  'marca.boton_fichajes': texto('marca', 'Botón de fichajes', 'FICHAJES'),
-  'marca.boton_promo': texto('marca', 'Botón de las ofertas', 'TOMAR PROMO'),
-  'marca.rapida_confirmo': texto('marca', 'Respuesta: confirma', 'Confirmo'),
-  'marca.rapida_no_puedo': texto('marca', 'Respuesta: ya no va', 'Ya no puedo'),
-  'marca.rapida_manana': texto('marca', 'Respuesta: mañana', 'Mañana a esta hora'),
-  'marca.rapida_tarde': texto('marca', 'Respuesta: llega tarde', 'Llego 10 min tarde'),
-  'marca.rapida_falta': texto('marca', 'Respuesta: falta gente', 'Falta 1'),
+  'marca.boton_reservar': texto('marca', 'Botón de reservar', '⚡ RESERVAR CANCHA 🏟️'),
+  'marca.boton_repetir': texto('marca', 'Botón de repetir turno', '🔄 REPETIR MI TURNO 📅'),
+  'marca.boton_retas': texto('marca', 'Botón de retas', '🔥 PUBLICAR RETA ⚔️'),
+  'marca.boton_fichajes': texto('marca', 'Botón de fichajes', '👥 FICHAR / BUSCAR EQUIPO 👟'),
+  'marca.boton_promo': texto('marca', 'Botón de las ofertas', '⚡ TOMAR PROMO ⚽'),
+  'marca.filtro_cerca': texto('marca', 'Filtro: cercanía', '📍 Cerca de mí'),
+  'marca.filtro_dia': texto('marca', 'Filtro: ofertas de hoy', '🔥 Ofertas del día'),
+  'marca.filtro_equipos': texto('marca', 'Filtro: mis equipos', '🏆 Mis Equipos'),
+  'marca.rapida_confirmo': texto('marca', 'Respuesta: confirma', '✅ Confirmo asistencia'),
+  'marca.rapida_no_puedo': texto('marca', 'Respuesta: ya no va', '❌ Ya no puedo'),
+  'marca.rapida_manana': texto('marca', 'Respuesta: mañana', '⚽ Mañana a esta hora'),
+  'marca.rapida_tarde': texto('marca', 'Respuesta: llega tarde', '⏰ Llego 10 min tarde'),
+  'marca.rapida_falta': texto('marca', 'Respuesta: falta gente', '🚨 Falta 1 jugador'),
+  'marca.rapida_comprobante': texto('marca', 'Respuesta: comprobante', '🧾 Subir comprobante 💸'),
   'marca.color_jugador': color('Color del jugador', '#00ff66'),
   'marca.color_jugador_2': color('Segundo color del jugador', '#5ce0a0'),
   'marca.color_canchero': color('Color del canchero', '#ffb224'),
@@ -66,6 +71,7 @@ export const CATALOGO = {
   'reglas.tope_canchas': { tipo: 'numero', seccion: 'canchas', etiqueta: 'Canchas por membresía', inicial: 1, min: 1, max: 10, critica: true, ayuda: 'Si lo bajas, las canchas ya abiertas siguen así hasta que se cierren.' },
   'precios.anticipo_minimo': { tipo: 'numero', seccion: 'canchas', etiqueta: 'Anticipo mínimo', inicial: 0, min: 0, max: 100, unidad: '%', critica: true, ayuda: 'Se aplica a las reservas nuevas de la app, aunque la cancha pida menos.' },
   'precios.anticipos': { tipo: 'numeros', seccion: 'canchas', etiqueta: 'Anticipos que elige el canchero', inicial: [0, 30, 50, 100], min: 0, max: 100, unidad: '%' },
+  'reglas.cerca_km': { tipo: 'numero', seccion: 'canchas', etiqueta: 'Qué tan lejos es "cerca de mí"', inicial: 2, min: 1, max: 50, unidad: 'km' },
   'reglas.membresia_dias': { tipo: 'numero', seccion: 'canchas', etiqueta: 'Duración de una membresía nueva', inicial: 30, min: 1, max: 366, unidad: 'días' },
   'reglas.lluvia_activa': { tipo: 'si_no', seccion: 'canchas', etiqueta: 'Permitir mover por lluvia', inicial: true },
   'reglas.lluvia_dias': { tipo: 'numero', seccion: 'canchas', etiqueta: 'Días para la nueva fecha', inicial: 14, min: 1, max: 60, unidad: 'días', ayuda: 'Hasta cuándo se puede pasar un turno movido por lluvia.' },
@@ -80,10 +86,10 @@ export const CATALOGO = {
   'reglas.xp_racha': { tipo: 'numero', seccion: 'promos', etiqueta: 'XP extra con racha', inicial: 0, min: 0, max: 100, unidad: 'XP', ayuda: 'Se suma en cada partido mientras dure la racha.' },
 
   'flash.activa': { tipo: 'si_no', seccion: 'flash', etiqueta: 'Mostrar Flash al jugador', inicial: true },
-  'flash.titulo': texto('flash', 'Pregunta de Flash', '¿Qué armamos hoy?', { max: 40 }),
-  'flash.boton_reservar': texto('flash', 'Atajo a reservar', 'Reservar ya'),
-  'flash.boton_reta': texto('flash', 'Atajo a retas', 'Buscar reta'),
-  'flash.boton_ofertas': texto('flash', 'Atajo a ofertas', 'Ver ofertas'),
+  'flash.titulo': texto('flash', 'Pregunta de Flash', '¿Qué armamos hoy? 👟', { max: 40 }),
+  'flash.boton_reservar': texto('flash', 'Atajo a reservar', '🟢 Reservar ya'),
+  'flash.boton_reta': texto('flash', 'Atajo a retas', '🔍 Buscar reta'),
+  'flash.boton_ofertas': texto('flash', 'Atajo a ofertas', '🎟️ Ofertas hoy'),
   'flash.dias_inactividad': { tipo: 'numero', seccion: 'flash', etiqueta: 'Cliente inactivo después de', inicial: 14, min: 3, max: 90, unidad: 'días' },
   'flash.plantillas_falto': { tipo: 'plantillas', seccion: 'flash', etiqueta: 'Mensajes para quien no llegó', variables: ['nombre', 'cancha', 'dias'], inicial: [
     { titulo: 'Te esperamos', texto: 'Hola, {nombre}. Los esperamos en {cancha} y no llegaron. ¿Todo bien? Les aparto otro horario si quieren.' },

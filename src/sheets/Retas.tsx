@@ -1,4 +1,3 @@
-import { Swords } from 'lucide-react'
 import { useState } from 'react'
 import { ActaReta } from '../components/ActaReta'
 import { BotonDosToques } from '../components/BotonDosToques'
@@ -26,7 +25,7 @@ export function Retas({ inicial }: { inicial?: string }) {
   }).length
   return (
     <Hoja titulo="Retas" alta>
-      <Boton icono={Swords} className="min-h-14 w-full text-base" onClick={() => reemplazar('reservas/reta')}>PUBLICAR RETO</Boton>
+      <Boton className="min-h-14 w-full text-base" onClick={() => reemplazar('reservas/reta')}>🔥 PUBLICAR RETA ⚔️</Boton>
       <Opciones etiqueta="Ver" valor={vista} opciones={[['buscan', 'Buscan rival'], ['mias', porAtender ? `Mis retas (${porAtender})` : 'Mis retas']]} alCambiar={setVista} />
       {vista === 'buscan' ? <BuscanRival /> : <MisRetas />}
     </Hoja>
@@ -53,8 +52,8 @@ function BuscanRival() {
         </Carril>
       </div>
       <div className="space-y-3">
-        {lista.length === 0 && <Vacio>Nadie busca rival con estos filtros. Prueba más lejos o publica tu reto.</Vacio>}
-        {lista.map((r) => <TarjetaReta key={r.id} reta={r} enHoja><AceptarReto reta={r} /></TarjetaReta>)}
+        {lista.length === 0 && <Vacio>Nadie busca rival con estos filtros. Prueba más lejos o publica la tuya.</Vacio>}
+        {lista.map((r) => <TarjetaReta key={r.id} reta={r} enHoja><AceptarReto reta={r} enHoja /></TarjetaReta>)}
       </div>
     </>
   )
@@ -69,7 +68,7 @@ function MisRetas() {
     })
     .filter((x) => x.fase !== 'fuera')
     .sort((a, b) => ORDEN.indexOf(a.fase) - ORDEN.indexOf(b.fase))
-  if (!mias.length) return <Vacio>Tu equipo no tiene retas. Acepta una o publica tu reto.</Vacio>
+  if (!mias.length) return <Vacio>Tu equipo no tiene retas. Acepta una o publica la tuya.</Vacio>
   return (
     <div className="space-y-3">
       {mias.map(({ r, lado, fase }) => (
@@ -93,21 +92,21 @@ export function PublicarReto() {
   const [categoria, setCategoria] = useState<CategoriaReta>('libre')
   const [formato, setFormato] = useState<Formato>(abiertas[0]?.formato ?? 'futbol7')
   const [partido, setPartido] = useState<Partido>({ canchaId: abiertas[0]?.id ?? '', fecha: sumarDias(hoy, 1), hora: '20:30' })
-  if (!abiertas.length) return <Hoja titulo="Publicar reto"><Vacio>No hay canchas abiertas en este momento.</Vacio></Hoja>
+  if (!abiertas.length) return <Hoja titulo="Publicar reta"><Vacio>No hay canchas abiertas en este momento.</Vacio></Hoja>
   const pasada = yaEmpezo(partido.fecha, partido.hora, ahora)
 
   const publicar = () => {
     hacer({ tipo: 'crear_reta', reta: { id: crypto.randomUUID(), equipoLocal: MI_EQUIPO, creadorId: perfil.id, formato, categoria, ...partido, estado: 'busca_rival' } })
-    avisar('Reto publicado')
+    avisar('Reta publicada')
     reemplazar('reservas/retas/mias')
   }
   return (
-    <Hoja titulo="Publicar reto">
+    <Hoja titulo="Publicar reta">
       <Opciones etiqueta="Categoría" valor={categoria} opciones={pares(CATEGORIA)} alCambiar={setCategoria} />
       <Opciones etiqueta="Formato" valor={formato} opciones={pares(FORMATO)} alCambiar={setFormato} />
       <CuandoYDonde canchas={abiertas} valor={partido} alCambiar={setPartido} />
       <div className="space-y-2">
-        <Boton disabled={pasada} className="min-h-14 w-full text-base" onClick={publicar}>{pasada ? 'Elige una hora que no haya pasado' : 'PUBLICAR RETO'}</Boton>
+        <Boton disabled={pasada} className="min-h-14 w-full text-base" onClick={publicar}>{pasada ? 'Elige una hora que no haya pasado' : '🔥 PUBLICAR RETA ⚔️'}</Boton>
         <p className="text-center text-sm text-tenue">Juega {MI_EQUIPO}. Publicar no reserva la cancha.</p>
       </div>
     </Hoja>

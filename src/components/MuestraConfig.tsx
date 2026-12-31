@@ -26,9 +26,9 @@ export function MuestraConfig({ clave, propuesta: c }: { clave: ClaveConfig; pro
     }
     if (d.tipo === 'plantillas') return <div className="space-y-2">{(v as Plantilla[]).map((p) => <Globo key={p.titulo} texto={rellenar(p.texto, EJEMPLO)} />)}</div>
     if (clave.startsWith('marca.banner')) return v ? <Banner texto={v as string} /> : <p className="text-sm text-tenue">Sin banner.</p>
-    if (clave.startsWith('marca.saludo')) return <p className="titular text-xl">¡{v as string}, {perfil.nombre}!</p>
+    if (clave.startsWith('marca.saludo')) return <p className="titular text-xl">¡{clave === 'marca.saludo_emoji' ? c['marca.saludo_noche'] : (v as string)}, {perfil.nombre}! {c['marca.saludo_emoji']}</p>
     if (clave.startsWith('marca.boton')) return <Boton tabIndex={-1} className="pointer-events-none">{v as string}</Boton>
-    if (clave.startsWith('marca.rapida') || clave.startsWith('flash.boton')) return <Pastilla tabIndex={-1} style={{ pointerEvents: 'none' }}>{v as string}</Pastilla>
+    if (clave.startsWith('marca.rapida') || clave.startsWith('marca.filtro') || clave.startsWith('flash.boton')) return <Pastilla tabIndex={-1} style={{ pointerEvents: 'none' }}>{v as string}</Pastilla>
     if (clave === 'flash.titulo') return <p className="titular text-lg">{v as string}</p>
     if (clave === 'reglas.lluvia_mensaje') return <Globo texto={rellenar(v as string, EJEMPLO)} />
     if (clave === 'precios.descuentos') return <p className="text-sm">Un turno de {dinero(45)} quedaría en {(v as number[]).map((n) => dinero(45 * (1 - n / 100))).join(', ')}.</p>

@@ -69,7 +69,7 @@ export function Apartado({ id }: { id?: string }) {
       {activa && (
         <div className={`flex items-center justify-between gap-4 rounded-2xl border p-4 ${estado === 'confirmada' ? 'destacada' : 'border-linea bg-fondo'}`}>
           <div>
-            <p className="font-semibold">Código de check-in</p>
+            <p className="font-semibold"><span aria-hidden>🔑</span> Código check-in <span aria-hidden>📲</span></p>
             <p className="text-sm text-tenue">{estado === 'confirmada' ? 'Dilo al llegar a la cancha' : 'Servirá cuando se confirme'}</p>
           </div>
           <p aria-label={r.codigo?.split('').join(' ')} className={`titular text-3xl tracking-[0.15em]! tabular-nums ${estado === 'confirmada' ? 'text-acento' : 'text-texto'}`}>{r.codigo}</p>

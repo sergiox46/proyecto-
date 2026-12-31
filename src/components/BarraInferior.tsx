@@ -1,24 +1,29 @@
 import { motion } from 'framer-motion'
-import { CalendarPlus, MessageCircle, UserRound } from 'lucide-react'
 import { ir, type Pestana } from '../lib/ruta'
+import { esCapitan, nivelDe } from '../lib/perfil'
+import { useApp } from '../state/app'
 import { useChats } from '../state/chats'
 
 const PESTANAS = [
-  { id: 'reservas', texto: 'RESERVAS', icono: CalendarPlus },
-  { id: 'chat', texto: 'CHAT', icono: MessageCircle },
-  { id: 'perfil', texto: 'PERFIL', icono: UserRound },
+  { id: 'reservas', texto: 'RESERVAS', emoji: '📅', extra: '⚽' },
+  { id: 'chat', texto: 'CHAT', emoji: '💬', extra: '' },
+  { id: 'perfil', texto: 'MI PERFIL', emoji: '👤', extra: '' },
 ] as const
 
 export function BarraInferior({ actual }: { actual: Pestana }) {
+  const { perfil, config } = useApp()
   const { sinLeer, pendientes } = useChats()
+  const capitan = perfil.rol === 'jugador' && esCapitan(perfil)
+  const rango = perfil.rol === 'jugador' && [`nivel ${nivelDe(perfil.xp, config['reglas.xp_nivel'])}`, capitan && 'capitán'].filter(Boolean).join(', ')
   return (
     <nav aria-label="Principal" className="shrink-0 border-t border-linea bg-tarjeta pb-[env(safe-area-inset-bottom)]">
       <ul className="flex gap-1 p-1.5">
-        {PESTANAS.map(({ id, texto, icono: Icono }) => {
+        {PESTANAS.map(({ id, texto, emoji, extra }) => {
           const activa = id === actual
           const nuevos = id === 'chat' ? sinLeer : 0
           const espera = id === 'chat' && pendientes.length > 0
-          const detalle = [nuevos && `${nuevos} sin leer`, espera && 'reta pendiente'].filter(Boolean).join(', ')
+          const adorno = id === 'perfil' && capitan ? '🛡️' : extra
+          const detalle = [nuevos && `${nuevos} sin leer`, espera && 'reta pendiente', id === 'perfil' && rango].filter(Boolean).join(', ')
           return (
             <li key={id} className="flex-1">
               <motion.button
@@ -32,15 +37,16 @@ export function BarraInferior({ actual }: { actual: Pestana }) {
                 {activa && (
                   <motion.span layoutId="pestana-activa" className="absolute inset-0 rounded-xl bg-acento" transition={{ type: 'spring', stiffness: 480, damping: 38 }} />
                 )}
-                <span className="relative">
-                  <Icono size={22} strokeWidth={2} aria-hidden />
+                <span aria-hidden className="relative text-xl leading-none">
+                  {emoji}
+                  {adorno && <span className="absolute -right-2 -bottom-1 text-xs leading-none">{adorno}</span>}
                   {(nuevos > 0 || espera) && (
-                    <span className={`absolute -top-1.5 -right-2.5 grid h-4.5 min-w-4.5 place-items-center rounded-full px-1 text-[11px] font-bold tabular-nums ${espera ? 'bg-alerta text-fondo ring-2 ring-tarjeta' : activa ? 'bg-fondo text-acento' : 'bg-acento text-fondo'}`}>
-                      {nuevos || '!'}
+                    <span className={`absolute -top-1 -right-2 grid place-items-center rounded-full text-[11px] leading-none font-bold ${espera ? 'size-4 bg-alerta text-fondo ring-2 ring-tarjeta' : activa ? 'size-2.5 bg-fondo' : 'size-2.5 bg-acento'}`}>
+                      {espera && '!'}
                     </span>
                   )}
                 </span>
-                <span className="relative text-xs font-semibold">{texto}</span>
+                <span className="relative text-xs font-semibold tabular-nums">{texto}{nuevos > 0 && ` (${nuevos})`}</span>
               </motion.button>
             </li>
           )

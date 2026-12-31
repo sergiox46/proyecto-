@@ -1,4 +1,4 @@
-import { Check, UserPlus, X } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import { useState } from 'react'
 import { BotonDosToques } from '../components/BotonDosToques'
 import { CuandoYDonde, type Partido } from '../components/CuandoYDonde'
@@ -24,7 +24,7 @@ export function Fichajes({ perfil, inicial }: { perfil: PerfilJugador; inicial?:
   const porResponder = mios.reduce((n, f) => n + (f.estado === 'abierto' ? f.postulaciones.filter((p) => p.estado === 'pendiente').length : 0), 0)
   return (
     <Hoja titulo="Fichajes" alta>
-      <Boton icono={UserPlus} className="min-h-14 w-full text-base" onClick={() => reemplazar('reservas/refuerzo')}>PEDIR REFUERZO</Boton>
+      <Boton className="min-h-14 w-full text-base" onClick={() => reemplazar('reservas/refuerzo')}>👤 PEDIR REFUERZO</Boton>
       <Opciones etiqueta="Ver" valor={vista} opciones={[['vacantes', 'Vacantes'], ['jugadores', 'Jugadores'], ['mios', porResponder ? `Mi equipo (${porResponder})` : 'Mi equipo']]} alCambiar={setVista} />
       {vista === 'vacantes' && <Vacantes perfil={perfil} lista={refuerzos.filter((f) => f.autorId !== perfil.id)} />}
       {vista === 'jugadores' && <Jugadores perfil={perfil} lista={fichajes.filter((f): f is Disponible => f.tipo === 'disponible' && f.estado === 'abierto')} />}
@@ -174,18 +174,20 @@ function MiEquipo({ lista }: { lista: Refuerzo[] }) {
   )
 }
 
-export function PedirRefuerzo({ perfil }: { perfil: PerfilJugador }) {
-  const { canchas, reservas, ahora, hoy, hacer, avisar } = useApp()
+export function PedirRefuerzo({ perfil, retaId }: { perfil: PerfilJugador; retaId?: string }) {
+  const { retas, canchas, reservas, ahora, hoy, hacer, avisar } = useApp()
   const abiertas = canchas.filter((c) => c.activa).sort((a, b) => a.distanciaKm - b.distanciaKm)
+  // Desde un reto, el pedido es para ese partido.
+  const reta = retas.find((r) => r.id === retaId && abiertas.some((c) => c.id === r.canchaId))
   // Si ya tienes un turno, el pedido arranca con esa cancha y hora.
   const turno = reservas
     .filter((r) => r.jugadorId === perfil.id && ['pendiente_comprobante', 'confirmada'].includes(r.estado) && !yaEmpezo(r.fecha, r.inicio, ahora) && r.fecha <= sumarDias(hoy, 6))
     .sort((a, b) => `${a.fecha}${a.inicio}`.localeCompare(`${b.fecha}${b.inicio}`))[0]
   const [cupos, setCupos] = useState<'1' | '2'>('1')
   const [posicion, setPosicion] = useState<Posicion | null>(null)
-  const [categoria, setCategoria] = useState<CategoriaReta>('libre')
+  const [categoria, setCategoria] = useState<CategoriaReta>(reta?.categoria ?? 'libre')
   const [partido, setPartido] = useState<Partido>(
-    turno ? { canchaId: turno.canchaId, fecha: turno.fecha, hora: turno.inicio } : { canchaId: abiertas[0]?.id ?? '', fecha: sumarDias(hoy, 1), hora: '20:30' },
+    reta ? { canchaId: reta.canchaId, fecha: reta.fecha, hora: reta.hora } : turno ? { canchaId: turno.canchaId, fecha: turno.fecha, hora: turno.inicio } : { canchaId: abiertas[0]?.id ?? '', fecha: sumarDias(hoy, 1), hora: '20:30' },
   )
   if (!abiertas.length) return <Hoja titulo="Pedir refuerzo"><Vacio>No hay canchas abiertas en este momento.</Vacio></Hoja>
   const pasada = yaEmpezo(partido.fecha, partido.hora, ahora)
@@ -207,8 +209,8 @@ export function PedirRefuerzo({ perfil }: { perfil: PerfilJugador }) {
       </Carril>
       <Opciones etiqueta="Categoría" valor={categoria} opciones={pares(CATEGORIA)} alCambiar={setCategoria} />
       <CuandoYDonde canchas={abiertas} valor={partido} alCambiar={setPartido} />
-      {turno && <p className="text-sm text-tenue">Empezamos con los datos de tu próxima reserva.</p>}
-      <Boton disabled={pasada} className="min-h-14 w-full text-base" onClick={publicar}>{pasada ? 'Elige una hora que no haya pasado' : 'PEDIR REFUERZO'}</Boton>
+      {(reta || turno) && <p className="text-sm text-tenue">Empezamos con los datos {reta ? `del reto contra ${reta.equipoLocal}` : 'de tu próxima reserva'}.</p>}
+      <Boton disabled={pasada} className="min-h-14 w-full text-base" onClick={publicar}>{pasada ? 'Elige una hora que no haya pasado' : '👤 PEDIR REFUERZO'}</Boton>
     </Hoja>
   )
 }

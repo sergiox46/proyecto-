@@ -1,12 +1,13 @@
 import { Avatar } from '../components/Avatar'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronRight, MapPin, Repeat, Sparkles, Swords, Timer, Users, X, Zap, type LucideIcon } from 'lucide-react'
+import { ChevronRight, Timer, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Banner } from '../components/Banner'
 import { ArteCancha } from '../components/ArteCancha'
 import { Reloj } from '../components/Contador'
 import { AceptarReto, TarjetaReta } from '../components/TarjetaReta'
-import { Boton, Pastilla, Seccion, Tarjeta, Vacio } from '../components/ui'
+import { ConEmoji, separarEmojis } from '../components/Emoji'
+import { Boton, Carril, Pastilla, Seccion, Tarjeta, Vacio } from '../components/ui'
 import { estadoActual, horaFin, precioHora, proximaRepeticion, reservaEn, turnosLibres, ultimoTurno, yaEmpezo, yaTermino } from '../lib/agenda'
 import { MI_EQUIPO } from '../data/demo'
 import { cuposLibres, faseDe, ladoDe } from '../lib/equipos'
@@ -17,20 +18,26 @@ import { useApartar } from '../state/apartar'
 import { useApp } from '../state/app'
 import type { Promocion, Reserva } from '../types/app'
 
+const FILTROS = ['cerca', 'dia', 'equipos'] as const
+type Filtro = (typeof FILTROS)[number]
+
 export function InicioJugador() {
   const { perfil, canchas, reservas, retas, fichajes, promociones, config, ahora, hoy, avisar } = useApp()
   const { apartar, vigente } = useApartar()
-  const ofertasRef = useRef<HTMLElement>(null)
+  const ofertasRef = useRef<HTMLDivElement>(null)
+  const [filtro, setFiltro] = useState<Filtro | null>(null)
 
   const abiertas = canchas.filter((c) => c.activa).sort((a, b) => a.distanciaKm - b.distanciaKm)
+  const cercaKm = config['reglas.cerca_km']
+  const cerca = (canchaId: string) => filtro !== 'cerca' || abiertas.some((c) => c.id === canchaId && c.distanciaKm <= cercaKm)
   const conLugar = abiertas.filter((c) => turnosLibres(c, reservas, hoy, ahora).length > 0).length
   const mias = reservas
     .filter((r) => r.jugadorId === perfil.id && ['pendiente_comprobante', 'confirmada'].includes(r.estado) && !yaTermino(r, ahora))
     .sort((a, b) => `${a.fecha}${a.inicio}`.localeCompare(`${b.fecha}${b.inicio}`))
   const ofertas = promociones
-    .filter((p) => p.activa && !yaEmpezo(p.fecha, p.inicio, ahora) && abiertas.some((c) => c.id === p.canchaId) && !reservaEn(reservas, p.canchaId, p.fecha, p.inicio, ahora))
+    .filter((p) => cerca(p.canchaId) && (filtro !== 'dia' || p.fecha === hoy) && p.activa && !yaEmpezo(p.fecha, p.inicio, ahora) && abiertas.some((c) => c.id === p.canchaId) && !reservaEn(reservas, p.canchaId, p.fecha, p.inicio, ahora))
     .sort((a, b) => `${a.fecha}${a.inicio}`.localeCompare(`${b.fecha}${b.inicio}`))
-  const buscanRival = retas.filter((r) => r.estado === 'busca_rival' && r.creadorId !== perfil.id && !yaEmpezo(r.fecha, r.hora, ahora))
+  const buscanRival = retas.filter((r) => r.estado === 'busca_rival' && r.creadorId !== perfil.id && !yaEmpezo(r.fecha, r.hora, ahora) && cerca(r.canchaId))
 
   const actas = retas.filter((r) => {
     const lado = ladoDe(r, MI_EQUIPO)
@@ -57,10 +64,9 @@ export function InicioJugador() {
       <header className="flex items-center gap-3">
         <Avatar nombre={perfil.nombre} url={perfil.avatarUrl} className="size-12 border text-lg" />
         <div className="min-w-0">
-          <h1 className="titular text-xl">¡{saludo(ahora, config)}, {perfil.nombre}!</h1>
-          <p className="flex items-center gap-1 text-sm text-tenue">
-            <MapPin size={14} aria-hidden className="shrink-0 text-acento" />
-            {perfil.zona && `${perfil.zona} · `}{conLugar === 0 ? 'sin canchas libres hoy' : conLugar === 1 ? '1 cancha disponible hoy' : `${conLugar} canchas disponibles hoy`}
+          <h1 className="titular text-xl">¡{saludo(ahora, config)}, {perfil.nombre}! <span aria-hidden className="font-normal">{config['marca.saludo_emoji']}</span></h1>
+          <p className="text-sm text-tenue">
+            {perfil.zona && `${perfil.zona} · `}{conLugar === 0 ? 'sin canchas libres hoy' : conLugar === 1 ? '1 cancha disponible hoy' : `${conLugar} canchas disponibles hoy`}{conLugar > 0 && <span aria-hidden> 🏟️</span>}
           </p>
         </div>
       </header>
@@ -78,11 +84,19 @@ export function InicioJugador() {
 
       <Banner texto={config['marca.banner_jugador']} />
 
-      {config['flash.activa'] && <FlashIA alVerOfertas={() => ofertasRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />}
+      {config['flash.activa'] && <FlashIA alVerOfertas={() => { setFiltro('dia'); ofertasRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} />}
 
-      <section ref={ofertasRef} aria-label="Ofertas relámpago" className="scroll-mt-4 space-y-3">
-        <h2 className="titular text-lg">Ofertas relámpago</h2>
-        {ofertas.length === 0 && <Vacio>No quedan ofertas por ahora. Las nuevas aparecen aquí.</Vacio>}
+      <div ref={ofertasRef} className="scroll-mt-4">
+        <Carril etiqueta="Filtros">
+          {FILTROS.map((f) => <Pastilla key={f} activa={filtro === f} onClick={() => setFiltro(filtro === f ? null : f)}>{config[`marca.filtro_${f}`]}</Pastilla>)}
+        </Carril>
+      </div>
+
+      {filtro === 'equipos' && <MisPartidos />}
+
+      {filtro !== 'equipos' && <section aria-label="Ofertas relámpago" className="space-y-3">
+        <h2 className="titular text-lg"><span aria-hidden>🔥</span> Ofertas{filtro === 'dia' && ' de hoy'}</h2>
+        {ofertas.length === 0 && <Vacio>{filtro === 'dia' ? 'Hoy ya no quedan ofertas. Quita el filtro para ver las de otros días.' : filtro === 'cerca' ? `No hay ofertas a ${cercaKm} km o menos.` : 'No quedan ofertas por ahora. Las nuevas aparecen aquí.'}</Vacio>}
         {ofertas.length > 0 && (
           <ul className="sin-barra relative -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4">
             {ofertas.map((p) => (
@@ -90,26 +104,26 @@ export function InicioJugador() {
             ))}
           </ul>
         )}
-      </section>
+      </section>}
 
       <div className="grid grid-cols-2 gap-2.5">
-        <Accion principal icono={Zap} texto={config['marca.boton_reservar']} pie="Elige día y hora" onClick={() => ir('reservas/reservar')} />
+        <Accion principal texto={config['marca.boton_reservar']} pie="Elige día y hora" onClick={() => ir('reservas/reservar')} />
         <Accion
-          icono={Repeat} texto={config['marca.boton_repetir']} disabled={!ultimo}
+          texto={config['marca.boton_repetir']} disabled={!ultimo}
           pie={ultimo && fechaRepetir && canchaUltimo ? `${diaRelativo(fechaRepetir, hoy)}, ${ultimo.inicio} · ${nombreCorto(canchaUltimo.nombre)}` : 'Después de tu primer partido'}
           onClick={repetir}
         />
-        <Accion icono={Swords} texto={config['marca.boton_retas']} aviso={actas > 0} pie={actas ? `${actas} ${actas === 1 ? 'marcador' : 'marcadores'} por validar` : buscanRival.length ? `${buscanRival.length} ${buscanRival.length === 1 ? 'busca' : 'buscan'} rival` : 'Publica la primera'} onClick={() => ir(actas ? 'reservas/retas/mias' : 'reservas/retas')} />
-        <Accion icono={Users} texto={config['marca.boton_fichajes']} aviso={porResponder > 0} pie={porResponder ? `${porResponder} ${porResponder === 1 ? 'jugador quiere' : 'jugadores quieren'} entrar` : vacantes ? `${vacantes} ${vacantes === 1 ? 'vacante' : 'vacantes'}` : 'Equipos y jugadores'} onClick={() => ir(porResponder ? 'reservas/fichajes/mios' : 'reservas/fichajes')} />
+        <Accion texto={config['marca.boton_retas']} aviso={actas > 0} pie={actas ? `${actas} ${actas === 1 ? 'marcador' : 'marcadores'} por validar` : buscanRival.length ? `${buscanRival.length} ${buscanRival.length === 1 ? 'busca' : 'buscan'} rival` : 'Busca rival o lanza un desafío'} onClick={() => ir(actas ? 'reservas/retas/mias' : 'reservas/retas')} />
+        <Accion texto={config['marca.boton_fichajes']} aviso={porResponder > 0} pie={porResponder ? `${porResponder} ${porResponder === 1 ? 'jugador quiere' : 'jugadores quieren'} entrar` : vacantes ? `${vacantes} ${vacantes === 1 ? 'vacante' : 'vacantes'}` : 'Agente libre o suplente'} onClick={() => ir(porResponder ? 'reservas/fichajes/mios' : 'reservas/fichajes')} />
       </div>
 
-      {mias.length > 0 && <Seccion titulo="Tus reservas">{mias.map((r) => <MiReserva key={r.id} reserva={r} />)}</Seccion>}
+      {mias.length > 0 && <Seccion titulo="📅 Tus reservas">{mias.map((r) => <MiReserva key={r.id} reserva={r} />)}</Seccion>}
 
-      {buscanRival[0] && <Seccion titulo="Buscan rival"><TarjetaReta reta={buscanRival[0]}><AceptarReto reta={buscanRival[0]} /></TarjetaReta></Seccion>}
+      {filtro !== 'equipos' && buscanRival[0] && <Seccion titulo="⚔️ Retas y desafíos" extra={<button type="button" onClick={() => ir('reservas/retas')} className="-my-2 min-h-11 text-sm font-semibold text-acento">Ver todas</button>}><TarjetaReta reta={buscanRival[0]}><AceptarReto reta={buscanRival[0]} /></TarjetaReta></Seccion>}
 
-      <Seccion titulo="Canchas cerca de ti">
+      <Seccion titulo="🏟️ Canchas cerca de ti">
         <ul className="divide-y divide-linea rounded-2xl border border-linea bg-tarjeta">
-          {abiertas.map((c) => {
+          {abiertas.filter((c) => cerca(c.id)).map((c) => {
             const libres = turnosLibres(c, reservas, hoy, ahora).length
             return (
               <li key={c.id}>
@@ -139,14 +153,13 @@ function FlashIA({ alVerOfertas }: { alVerOfertas: () => void }) {
         <motion.div exit={{ opacity: 0, height: 0, marginTop: 0, marginBottom: 0 }} transition={{ duration: 0.22 }} className="overflow-hidden">
           <Tarjeta destacada className="space-y-3">
             <div className="flex items-center gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-acento/12 text-acento"><Sparkles size={20} aria-hidden /></span>
               <div className="flex-1">
-                <p className="text-sm text-acento">Flash IA</p>
-                <h2 className="titular text-lg leading-tight">{config['flash.titulo']}</h2>
+                <p className="text-sm font-bold text-acento"><span aria-hidden>⚡</span> FLASH IA</p>
+                <h2 className="titular text-lg leading-tight"><ConEmoji>{config['flash.titulo']}</ConEmoji></h2>
               </div>
               <button type="button" onClick={() => { setVisible(false); guardar('flash-cerrada', hoy) }} aria-label="Ocultar Flash IA" className="-mt-3 -mr-3 grid size-11 place-items-center self-start text-tenue"><X size={18} aria-hidden /></button>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5 [&>button]:px-2.5 [&>button]:text-[13px]">
               <Pastilla onClick={() => ir('reservas/reservar')}>{config['flash.boton_reservar']}</Pastilla>
               <Pastilla onClick={() => ir('reservas/retas')}>{config['flash.boton_reta']}</Pastilla>
               <Pastilla onClick={alVerOfertas}>{config['flash.boton_ofertas']}</Pastilla>
@@ -158,15 +171,16 @@ function FlashIA({ alVerOfertas }: { alVerOfertas: () => void }) {
   )
 }
 
-function Accion({ icono: Icono, texto, pie, principal, aviso, disabled, onClick }: { icono: LucideIcon; texto: string; pie: string; principal?: boolean; aviso?: boolean; disabled?: boolean; onClick: () => void }) {
+function Accion({ texto: completo, pie, principal, aviso, disabled, onClick }: { texto: string; pie: string; principal?: boolean; aviso?: boolean; disabled?: boolean; onClick: () => void }) {
+  const { inicio, centro, fin } = separarEmojis(completo)
   return (
     <motion.button
-      type="button" disabled={disabled} whileTap={disabled ? undefined : { scale: 0.96 }} onClick={onClick}
-      className={`flex min-h-28 flex-col items-start justify-between gap-2 rounded-2xl border p-3.5 text-left disabled:opacity-55 ${principal ? 'border-acento bg-acento text-fondo' : 'border-linea bg-tarjeta'}`}
+      type="button" disabled={disabled} whileTap={disabled ? undefined : { scale: 0.97 }} onClick={onClick}
+      className={`pulso flex min-h-28 flex-col items-start justify-between gap-2 rounded-2xl border p-3.5 text-left disabled:opacity-55 ${principal ? 'border-acento bg-acento text-fondo' : 'border-linea bg-tarjeta'}`}
     >
-      <Icono size={24} aria-hidden className={principal ? '' : 'text-acento'} />
+      {(inicio || fin) && <span aria-hidden className="flex w-full items-start justify-between leading-none"><span className="text-2xl leading-none">{inicio}</span><span className="text-lg leading-none">{fin}</span></span>}
       <span>
-        <span className="block text-sm leading-tight font-bold">{texto}</span>
+        <span className="block text-sm leading-tight font-bold"><ConEmoji>{centro}</ConEmoji></span>
         <span className={`mt-0.5 block text-xs ${principal ? '' : aviso ? 'text-acento' : 'text-tenue'}`}>{pie}</span>
       </span>
     </motion.button>
@@ -179,21 +193,40 @@ function Oferta({ promo, alTomar }: { promo: Promocion; alTomar: () => void }) {
   if (!c) return null
   const antes = precioHora(c, promo.fecha, promo.inicio)
   return (
-    <div className="destacada flex h-full gap-3.5 rounded-2xl border p-3.5">
-      <div className={`relative shrink-0 overflow-hidden rounded-xl ${lite ? 'grid w-16 place-items-center bg-acento/12' : 'w-22'}`}>
-        {!lite && <ArteCancha className="absolute inset-0 size-full" />}
-        <span className={lite ? 'titular text-lg text-acento' : 'titular absolute top-1.5 left-1.5 rounded-lg bg-acento px-1.5 py-0.5 text-sm text-fondo'}>−{promo.descuentoPct}%</span>
+    <div className="destacada flex h-full flex-col gap-3 rounded-2xl border p-3.5">
+      <p className="flex items-center justify-between gap-2 text-sm font-bold whitespace-nowrap max-[360px]:text-xs">
+        <span className="text-acento"><span aria-hidden>⚡</span> OFERTA RELÁMPAGO</span>
+        <span className="shrink-0 rounded-lg bg-acento px-1.5 py-0.5 text-fondo">−{promo.descuentoPct}% <span aria-hidden>⏳</span></span>
+      </p>
+      <div className="flex gap-3.5">
+        {!lite && <div className="relative w-20 shrink-0 overflow-hidden rounded-xl"><ArteCancha className="absolute inset-0 size-full" /></div>}
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate font-semibold">{nombreCorto(c.nombre)}</h3>
+          <p className="text-sm text-tenue tabular-nums">{diaRelativo(promo.fecha, hoy)}, {promo.inicio} a {horaFin(promo.inicio, c.duracionTurnoMin)}</p>
+          <p className="mt-1 whitespace-nowrap">
+            <b className="text-lg text-acento tabular-nums">{dinero(antes * (1 - promo.descuentoPct / 100))}/h</b>{' '}
+            <s className="text-sm text-tenue"><span className="sr-only">antes </span>{dinero(antes)}</s>
+          </p>
+        </div>
       </div>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <h3 className="truncate font-semibold">{nombreCorto(c.nombre)}</h3>
-        <p className="text-sm text-tenue tabular-nums">{diaRelativo(promo.fecha, hoy)}, {promo.inicio} a {horaFin(promo.inicio, c.duracionTurnoMin)}</p>
-        <p className="mt-1 mb-2.5 whitespace-nowrap">
-          <b className="text-lg text-acento tabular-nums">{dinero(antes * (1 - promo.descuentoPct / 100))}/h</b>{' '}
-          <s className="text-sm text-tenue"><span className="sr-only">antes </span>{dinero(antes)}</s>
-        </p>
-        <Boton icono={Zap} className="mt-auto w-full px-2! whitespace-nowrap" onClick={alTomar}>{config['marca.boton_promo']}</Boton>
-      </div>
+      <Boton className="mt-auto w-full" onClick={alTomar}>{config['marca.boton_promo']}</Boton>
     </div>
+  )
+}
+
+/** Lo que tiene por delante mi equipo. Las acciones están en Mis retas. */
+function MisPartidos() {
+  const { retas, ahora } = useApp()
+  const lista = retas.filter((r) => {
+    const lado = ladoDe(r, MI_EQUIPO)
+    return lado && !['fuera', 'validada'].includes(faseDe(r, lado, ahora))
+  })
+  return (
+    <Seccion titulo={`🏆 ${MI_EQUIPO}`}>
+      {lista.length === 0 && <Vacio>Tu equipo no tiene retas por jugar.</Vacio>}
+      {lista.map((r) => <TarjetaReta key={r.id} reta={r} />)}
+      <Boton estilo="suave" className="w-full" onClick={() => ir('reservas/retas/mias')}>VER MIS RETAS</Boton>
+    </Seccion>
   )
 }
 
@@ -205,7 +238,7 @@ function MiReserva({ reserva: r }: { reserva: Reserva }) {
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold">{canchas.find((c) => c.id === r.canchaId)?.nombre}</span>
         <span className="block text-sm text-tenue tabular-nums">{diaRelativo(r.fecha, hoy)}, {r.inicio}</span>
-        <span className={`block text-sm font-medium ${confirmada ? 'text-acento' : ''}`}>{confirmada ? `Confirmada · código ${r.codigo}` : 'Esperando al canchero'}</span>
+        <span className={`block text-sm font-medium ${confirmada ? 'text-acento' : ''}`}>{confirmada ? <><span aria-hidden>🔑</span> Confirmada · código {r.codigo}</> : <><span aria-hidden>⏳</span> Esperando al canchero</>}</span>
       </span>
       <ChevronRight size={18} aria-hidden className="shrink-0 text-tenue" />
     </button>

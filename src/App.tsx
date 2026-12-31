@@ -32,7 +32,7 @@ function hojaDe({ pestana, vista, id }: Ruta, perfil: TipoPerfil): ReactNode {
     if (vista === 'retas') return <Retas inicial={id} />
     if (vista === 'reta') return <PublicarReto />
     if (vista === 'fichajes') return <Fichajes perfil={perfil} inicial={id} />
-    if (vista === 'refuerzo') return <PedirRefuerzo perfil={perfil} />
+    if (vista === 'refuerzo') return <PedirRefuerzo perfil={perfil} retaId={id} />
   }
   if (perfil.rol === 'anfitrion') {
     if (vista === 'turno') return <DetalleTurno clave={id} />

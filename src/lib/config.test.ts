@@ -19,7 +19,7 @@ describe('catálogo de configuración', () => {
   it('la base arranca con los mismos valores', () => expect(sql).toContain(semilla))
 
   it.each<[ClaveConfig, unknown]>([
-    ['marca.boton_retas', '  '], ['marca.boton_retas', 'x'.repeat(25)], ['marca.color_jugador', '#101010'], ['marca.color_jugador', 'red'],
+    ['marca.boton_retas', '  '], ['marca.boton_retas', 'x'.repeat(41)], ['marca.color_jugador', '#101010'], ['marca.color_jugador', 'red'],
     ['seguridad.quorum', 1], ['reglas.apartado_min', NaN], ['reglas.apartado_min', 5.5], ['reglas.cupon_meta', '10'],
     ['precios.descuentos', []], ['precios.descuentos', [25, 25]], ['precios.descuentos', [100]],
     ['reglas.lluvia_mensaje', 'Hola {nombre}'], ['flash.plantillas_falto', [{ titulo: 'A', texto: '{clave}' }]], ['flash.plantillas_falto', []],
