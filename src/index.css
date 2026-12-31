@@ -1,0 +1,88 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+
+@theme {
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+  --color-fondo: #0d1117;
+  --color-tarjeta: #151b26;
+  --color-relieve: #1e2634;
+  --color-linea: #293345;
+  --color-texto: #f2f5f9;
+  --color-tenue: #9ba8ba;
+  --color-peligro: #ff8080;
+}
+
+/* El acento cambia con el rol; los componentes solo conocen "acento" y "acento2". */
+@theme inline {
+  --color-acento: var(--acento);
+  --color-acento2: var(--acento2);
+}
+
+:root {
+  color-scheme: dark;
+  --acento: #00ff66;
+  --acento2: #5ce0a0;
+}
+[data-rol='anfitrion'] {
+  --acento: #ffb224;
+  --acento2: #ffd976;
+}
+[data-rol='admin'] {
+  --acento: #b18cff;
+  --acento2: #3fd8f0;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-fondo text-texto font-sans antialiased;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--acento);
+    outline-offset: 2px;
+  }
+  /* 16px evita que iPhone haga zoom al enfocar. */
+  input,
+  select {
+    font-size: 16px;
+  }
+}
+
+@utility titular {
+  font-stretch: 112%;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+@utility sin-barra {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+@utility destacada {
+  border-color: color-mix(in srgb, var(--acento) 45%, var(--color-linea));
+  background: linear-gradient(120deg, var(--color-tarjeta) 35%, color-mix(in srgb, var(--acento) 16%, var(--color-tarjeta)));
+}
+
+/* Modo lite: sin degradados, sombras ni desenfoques. */
+[data-lite] .destacada {
+  background: var(--color-tarjeta);
+}
+[data-lite] * {
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}

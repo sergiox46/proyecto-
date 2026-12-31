@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "Cancha: reservas y retas",
+  "short_name": "Cancha",
+  "description": "Reserva canchas, publica retas y ficha jugadores en tu zona.",
+  "lang": "es",
+  "dir": "ltr",
+  "start_url": "/#/reservas",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0D1117",
+  "theme_color": "#0D1117",
+  "categories": ["sports", "lifestyle"],
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Reservar cancha", "url": "/#/reservas/reservar", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Publicar reta", "url": "/#/reservas/reta", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Chat", "url": "/#/chat", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

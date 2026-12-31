@@ -1,0 +1,29 @@
+import type { Fecha, Formato, NivelReta, Posicion, Rol } from '../types/app'
+import { sumarDias } from './agenda'
+
+export const FORMATO: Record<Formato, string> = { futbol5: 'Fútbol 5', futbol7: 'Fútbol 7', futbol11: 'Fútbol 11' }
+export const NIVEL: Record<NivelReta, string> = { libre: 'Libre', intermedio: 'Intermedio', competitivo: 'Competitivo' }
+export const POSICION: Record<Posicion, string> = { portero: 'Portero', defensa: 'Defensa', medio: 'Mediocampista', delantero: 'Delantero' }
+export const ROL: Record<Rol, string> = { jugador: 'Jugador', anfitrion: 'Canchero', admin: 'Creador' }
+
+export const dinero = (n: number) => `$${n.toFixed(2)}`
+
+const local = (f: Fecha) => new Date(`${f}T12:00:00`)
+const sinPunto = (s: string) => s.replace('.', '')
+
+export const diaCorto = (f: Fecha) => sinPunto(local(f).toLocaleDateString('es', { weekday: 'short' }))
+export const diaNumero = (f: Fecha) => local(f).getDate()
+
+export function diaRelativo(f: Fecha, hoy: Fecha): string {
+  if (f === hoy) return 'Hoy'
+  if (f === sumarDias(hoy, 1)) return 'Mañana'
+  const t = sinPunto(local(f).toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'short' }))
+  return t[0].toUpperCase() + t.slice(1)
+}
+
+export const horaDe = (iso: string) => new Date(iso).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', hour12: false })
+
+export function saludo(ahora: Date): string {
+  const h = ahora.getHours()
+  return h >= 5 && h < 12 ? 'Buenos días' : h >= 12 && h < 19 ? 'Buenas tardes' : 'Buenas noches'
+}
