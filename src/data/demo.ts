@@ -48,6 +48,8 @@ const reservas: Reserva[] = [
     estado: 'confirmada', pago: 'pagada', origen: 'manual', total: 45, codigo: '2059', fijaSemanal: true },
   { ...base, id: 'r-3', canchaId: 'c-2', fecha: proximo('20:30'), inicio: '20:30', contacto: { nombre: 'Deportivo San Marcos', telefono: '5555 0178' },
     estado: 'confirmada', origen: 'app', total: 42, codigo: '9637' },
+  { ...base, id: 'r-5', canchaId: 'c-1', fecha: sumarDias(hoy, 2), inicio: '20:30', jugadorId: 'u-sergio', contacto: { nombre: 'Sergio', telefono: '5555 0101' },
+    estado: 'confirmada', origen: 'app', total: 45, codigo: '5820', anticipo: { monto: 13.5, metodo: 'tarjeta' } },
   { ...base, id: 'r-4', canchaId: 'c-3', fecha: sumarDias(hoy, 1), inicio: '16:00', contacto: { nombre: 'Mantenimiento', telefono: '' },
     estado: 'bloqueada', origen: 'manual', total: 0, nota: 'Cambio de luminarias' },
 ]
@@ -65,7 +67,7 @@ const fichajes: Fichaje[] = [
   { id: 'f-1', tipo: 'refuerzo', autorId: 'u-2', titulo: 'Deportivo San Marcos', categoria: 'libre', cupos: 1, posicion: 'portero', zona: 'San Marcos', fecha: proximo('20:30'), hora: '20:30', canchaId: 'c-2', postulaciones: [], estado: 'abierto', creadoEn: hace(300) },
   { id: 'f-2', tipo: 'refuerzo', autorId: 'u-3', titulo: 'Real Barrio Norte', categoria: 'juvenil', cupos: 2, posicion: 'defensa', zona: 'Barrio Norte', fecha: sumarDias(hoy, 2), hora: '19:00', canchaId: 'c-3', postulaciones: [], estado: 'abierto', creadoEn: hace(1500) },
   { id: 'f-3', tipo: 'refuerzo', autorId: 'u-8', titulo: 'Los Primos FC', categoria: 'libre', cupos: 2, zona: 'San Marcos', fecha: sumarDias(hoy, 1), hora: '22:00', canchaId: 'c-1', postulaciones: [], estado: 'abierto', creadoEn: hace(400) },
-  { id: 'f-4', tipo: 'refuerzo', autorId: 'u-sergio', titulo: MI_EQUIPO, categoria: 'libre', cupos: 1, posicion: 'delantero', zona: 'San Marcos', fecha: sumarDias(hoy, 1), hora: '20:30', canchaId: 'c-1', estado: 'abierto', creadoEn: hace(200), postulaciones: [
+  { id: 'f-4', tipo: 'refuerzo', autorId: 'u-sergio', titulo: MI_EQUIPO, categoria: 'libre', cupos: 1, posicion: 'delantero', zona: 'San Marcos', fecha: sumarDias(hoy, 2), hora: '20:30', canchaId: 'c-1', estado: 'abierto', creadoEn: hace(200), postulaciones: [
     { jugadorId: 'u-4', nombre: 'Dani Paredes', posicion: 'delantero', condicion: 'agente_libre', estado: 'pendiente' },
     { jugadorId: 'u-9', nombre: 'Leo Campos', posicion: 'medio', condicion: 'suplente', estado: 'pendiente' },
   ] },
@@ -79,19 +81,26 @@ const promociones: Promocion[] = [
   { id: 'p-3', canchaId: 'c-2', titulo: 'Oferta relámpago', descuentoPct: 25, fecha: proximo('22:00'), inicio: '22:00', activa: true },
 ]
 
+const van = (...nombres: string[]) => nombres.map((nombre, i) => ({ jugadorId: `u-1${i}0`, nombre, estado: 'confirmado' as const }))
+
 const conversaciones: Conversacion[] = [
-  { id: 'm-1', titulo: 'Deportivo San Marcos', tipo: 'reta', sinLeer: 2, mensajes: [
-    { id: 'm-1a', autorId: 'u-2', texto: '¿Se animan a la reta de las 20:30?', enviadoEn: hace(42) },
-    { id: 'm-1b', autorId: 'u-2', texto: 'Nosotros llevamos el balón y los petos.', enviadoEn: hace(41) },
-  ] },
-  { id: 'm-2', titulo: 'Complejo San Marcos', tipo: 'reserva', sinLeer: 1, mensajes: [
+  { id: 'm-1', titulo: 'Deportivo San Marcos', tipo: 'reta', retaId: 't-1', retoDeclinado: false, sinLeer: { jugador: 2, anfitrion: 0 },
+    partido: { fecha: proximo('20:30'), hora: '20:30', canchaId: 'c-2', reservaId: 'r-3', cupo: 10, asistencia: van('Nico', 'Tavo', 'Rulo', 'Checo') },
+    mensajes: [
+      { id: 'm-1a', autorId: 'u-2', autorNombre: 'Iván', texto: '¿Se animan a la reta de las 20:30?', enviadoEn: hace(42) },
+      { id: 'm-1b', autorId: 'u-2', autorNombre: 'Iván', texto: 'Nosotros llevamos el balón y los petos.', enviadoEn: hace(41) },
+    ] },
+  { id: 'm-2', titulo: 'Complejo San Marcos', tipo: 'canchero', jugadorNombre: 'Sergio', sinLeer: { jugador: 1, anfitrion: 0 }, mensajes: [
     { id: 'm-2a', autorId: 'u-sergio', texto: '¿Hay estacionamiento?', enviadoEn: hace(190) },
-    { id: 'm-2b', autorId: 'u-complejo', texto: 'Sí, entrando por la calle de atrás.', enviadoEn: hace(175) },
+    { id: 'm-2b', autorId: 'u-canchero', texto: 'Sí, entrando por la calle de atrás.', enviadoEn: hace(175) },
   ] },
-  { id: 'm-3', titulo: MI_EQUIPO, tipo: 'equipo', sinLeer: 0, mensajes: [
-    { id: 'm-3a', autorId: 'u-5', texto: 'Yo puedo el jueves.', enviadoEn: hace(1300) },
-    { id: 'm-3b', autorId: 'u-sergio', texto: 'Listo, busco cancha.', enviadoEn: hace(1290) },
-  ] },
+  { id: 'm-3', titulo: MI_EQUIPO, tipo: 'equipo', sinLeer: { jugador: 0, anfitrion: 0 },
+    partido: { fecha: sumarDias(hoy, 2), hora: '20:30', canchaId: 'c-1', reservaId: 'r-5', cupo: 10, asistencia: van('Nico', 'Tavo', 'Rulo', 'Checo', 'Fer', 'Memo', 'Pipe') },
+    mensajes: [
+      { id: 'm-3a', autorId: 'u-110', autorNombre: 'Tavo', texto: 'Yo puedo pasado mañana.', enviadoEn: hace(1300) },
+      { id: 'm-3b', autorId: 'u-sergio', texto: 'Listo, ya aparté El Campito.', enviadoEn: hace(1290) },
+      { id: 'm-3c', autorId: 'u-100', autorNombre: 'Nico', texto: 'Confirmo', enviadoEn: hace(1200) },
+    ] },
 ]
 
 const auditoria: EventoAuditoria[] = [

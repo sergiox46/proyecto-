@@ -6,6 +6,7 @@ import { Coperacha } from '../components/Coperacha'
 import { Hoja } from '../components/Hoja'
 import { Boton, Vacio } from '../components/ui'
 import { estadoActual, horaFin, saldo, yaEmpezo } from '../lib/agenda'
+import { problemaDe, TIPOS_COMPROBANTE } from '../lib/archivo'
 import { diaRelativo, dinero } from '../lib/formato'
 import { cerrar } from '../lib/ruta'
 import { useApartar } from '../state/apartar'
@@ -92,8 +93,6 @@ export function Apartado({ id }: { id?: string }) {
   )
 }
 
-const LIMITE_MB = 5
-
 function Anticipo({ reserva: r, cancha }: { reserva: Reserva; cancha: Cancha }) {
   const { hacer, avisar, refrescarHora } = useApp()
   const [metodo, setMetodo] = useState<MetodoAnticipo | null>(null)
@@ -117,8 +116,8 @@ function Anticipo({ reserva: r, cancha }: { reserva: Reserva; cancha: Cancha }) 
     const f = e.target.files?.[0]
     e.target.value = ''
     if (!f) return
-    if (!f.type.startsWith('image/') && f.type !== 'application/pdf') return avisar('Sube una foto o un PDF.')
-    if (f.size > LIMITE_MB * 1024 * 1024) return avisar(`El archivo pesa más de ${LIMITE_MB} MB.`)
+    const problema = problemaDe(f)
+    if (problema) return avisar(problema)
     setArchivo(f)
   }
 
@@ -145,7 +144,7 @@ function Anticipo({ reserva: r, cancha }: { reserva: Reserva; cancha: Cancha }) 
           <label className="flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-linea px-4 text-sm font-semibold focus-within:border-acento">
             {archivo ? <FileCheck2 size={18} aria-hidden className="shrink-0 text-acento" /> : <Upload size={18} aria-hidden className="shrink-0" />}
             <span className="truncate">{archivo ? archivo.name : 'Subir comprobante'}</span>
-            <input type="file" accept="image/*,application/pdf" onChange={elegir} className="sr-only" />
+            <input type="file" accept={TIPOS_COMPROBANTE} onChange={elegir} className="sr-only" />
           </label>
           <Boton className="min-h-13 w-full text-base" disabled={!archivo} onClick={() => enviar('transferencia')}>ENVIAR COMPROBANTE</Boton>
         </div>

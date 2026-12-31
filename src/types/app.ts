@@ -236,20 +236,55 @@ export interface Promocion {
 
 // ── Chat ────────────────────────────────────────────────────────────────────
 
+export interface Adjunto {
+  nombre: string
+  url: string
+  esImagen: boolean
+}
+
 export interface Mensaje {
   id: ID
   autorId: ID
+  /** Para mostrar quién habla en los hilos de grupo. */
+  autorNombre?: string
   texto: string
+  adjunto?: Adjunto
   enviadoEn: Instante
 }
 
-export interface Conversacion {
+/** "tarde" también cuenta como confirmado. */
+export type EstadoAsistencia = 'confirmado' | 'tarde'
+
+export interface Asistencia {
+  jugadorId: ID
+  nombre: string
+  estado: EstadoAsistencia
+}
+
+/** El partido del que habla un hilo de equipo o de reta. */
+export interface PartidoChat {
+  fecha: Fecha
+  hora: Hora
+  canchaId: ID
+  /** De aquí sale el código de check-in, cuando está confirmada. */
+  reservaId?: ID
+  /** Jugadores que se necesitan. */
+  cupo: number
+  asistencia: Asistencia[]
+}
+
+interface ConversacionBase {
   id: ID
   titulo: string
-  tipo: 'reserva' | 'reta' | 'equipo'
-  sinLeer: number
+  /** Cada lado lleva su cuenta. */
+  sinLeer: { jugador: number; anfitrion: number }
   mensajes: Mensaje[]
 }
+
+export type Conversacion =
+  | (ConversacionBase & { tipo: 'equipo'; partido?: PartidoChat })
+  | (ConversacionBase & { tipo: 'reta'; retaId: ID; retoDeclinado: boolean; partido: PartidoChat })
+  | (ConversacionBase & { tipo: 'canchero'; jugadorNombre: string })
 
 // ── Auditoría ───────────────────────────────────────────────────────────────
 

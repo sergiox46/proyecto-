@@ -10,6 +10,7 @@
   --color-texto: #f2f5f9;
   --color-tenue: #9ba8ba;
   --color-peligro: #ff8080;
+  --color-alerta: #ffc24d;
 }
 
 /* El acento cambia con el rol; los componentes solo conocen "acento" y "acento2". */

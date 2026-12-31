@@ -24,10 +24,14 @@
 - Acta de la reta: un capitán envía el marcador y el otro lo confirma o lo corrige; corregir devuelve el turno al primero. Solo es oficial cuando validan los dos.
 - Refuerzos de 1 o 2 cupos: el jugador se apunta como suplente o agente libre y el capitán acepta. Al llenarse, la vacante se cierra.
 - A vacantes Infantil y Juvenil solo se une quien es de esa categoría; Libre está abierta a todos.
+- Chat con tres hilos: Equipo, Reta y Canchero. Equipo y Reta llevan una barra fija con asistencia, código de check-in y respuestas de un toque; el canchero solo ve los hilos con él.
+- "Confirmo" y "Llego 10 min tarde" cuentan al jugador una sola vez en la asistencia. "Falta 1" solo avisa en el hilo: publicar la vacante se hace en Fichajes.
+- El código de una reta aparece al aceptarla, no antes.
+- Un comprobante subido en el chat también se envía al canchero si hay un turno apartado esperando anticipo.
 - Los estados de reserva son los de `supabase/schema.sql`.
 - Iconos Lucide en lugar de emojis; la foto de la cancha es una ilustración SVG.
 - Modo lite automático sin conexión o con señal lenta (este último dato solo lo dan navegadores Chromium).
 
-**Pendiente en la base:** `match_challenges` no guarda marcador ni validaciones, y `player_fittings` no tiene cupos, horario ni postulaciones. Falta decidir qué pasa si los capitanes no se ponen de acuerdo.
+**Pendiente en la base:** no hay tablas de chat, mensajes ni asistencia. `match_challenges` no guarda marcador ni validaciones, y `player_fittings` no tiene cupos, horario ni postulaciones. Falta decidir qué pasa si los capitanes no se ponen de acuerdo.
 
 **Fuera de esta etapa:** servidor, cuentas y permisos reales, garantía de no doble reserva entre teléfonos, chat en vivo, geolocalización, IA en "Flash IA", cobro real con tarjeta, almacenamiento de comprobantes, canje del 10+1 y cola de envíos sin conexión.

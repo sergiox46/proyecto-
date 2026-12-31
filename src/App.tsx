@@ -14,6 +14,7 @@ import { Fichajes, PedirRefuerzo } from './sheets/Fichajes'
 import { PublicarReto, Retas } from './sheets/Retas'
 import { Reservar } from './sheets/Reservar'
 import { useApp } from './state/app'
+import { useChats } from './state/chats'
 import type { Perfil as TipoPerfil, Rol } from './types/app'
 
 const INICIO: Record<Rol, () => ReactNode> = { jugador: InicioJugador, anfitrion: AgendaCanchero, admin: PanelCreador }
@@ -44,9 +45,10 @@ const desplazar = {
 
 export function App() {
   const ruta = useRuta()
-  const { rol, perfil, lite, enLinea, conversaciones, aviso } = useApp()
+  const { rol, perfil, lite, enLinea, aviso } = useApp()
+  const { chats } = useChats()
   const hoja = hojaDe(ruta, perfil)
-  const hilo = ruta.pestana === 'chat' ? conversaciones.find((c) => c.id === ruta.vista) : undefined
+  const hilo = ruta.pestana === 'chat' ? chats.find((c) => c.id === ruta.vista) : undefined
   const Inicio = INICIO[rol]
 
   // La pantalla entra desde el lado de la pestaña pulsada; un chat entra por la derecha.

@@ -1,7 +1,8 @@
 import { estadoActual, hayChoque } from '../lib/agenda'
+import { agregarMensaje } from '../lib/chat'
 import { confirmarMarcador, cuposLibres, proponerMarcador, responderPostulacion } from '../lib/equipos'
 import type {
-  AccionAuditada, Cancha, Conversacion, EntidadAuditada, EventoAuditoria, Fichaje, ID, Lado, Mensaje, MetodoAnticipo, Postulacion, Promocion, Reserva, Reta, Tarifa,
+  AccionAuditada, Asistencia, Cancha, Conversacion, EntidadAuditada, EventoAuditoria, Fichaje, ID, Lado, Mensaje, MetodoAnticipo, Postulacion, Promocion, Reserva, Reta, Tarifa,
 } from '../types/app'
 
 export interface Datos {
@@ -34,7 +35,9 @@ export type Cambio =
   | { tipo: 'promo_activa'; id: ID; activa: boolean }
   | { tipo: 'tarifa'; canchaId: ID; tarifa: Tarifa }
   | { tipo: 'cancha_activa'; canchaId: ID; activa: boolean }
-  | { tipo: 'mensaje'; conversacionId: ID; mensaje: Mensaje }
+  /** `asistencia` cambia la lista del partido; null me quita de ella. */
+  | { tipo: 'mensaje'; conversacionId: ID; mensaje: Mensaje; asistencia?: Asistencia | null }
+  | { tipo: 'declinar_reto'; conversacionId: ID }
   | { tipo: 'leer_chat'; conversacionId: ID }
 
 export type Actor = Pick<EventoAuditoria, 'actorId' | 'actorRol'>
@@ -135,8 +138,12 @@ export function reductor(d: Datos, a: Accion): Datos {
     case 'cancha_activa':
       return auditar({ ...d, canchas: editar(d.canchas, a.canchaId, { activa: a.activa }) }, a.activa ? 'activar' : 'pausar', 'cancha', a.canchaId, `${a.activa ? 'Abrió' : 'Cerró'} ${cancha(a.canchaId)}`)
     case 'mensaje':
-      return { ...d, conversaciones: d.conversaciones.map((c) => (c.id === a.conversacionId ? { ...c, mensajes: [...c.mensajes, a.mensaje] } : c)) }
-    case 'leer_chat':
-      return { ...d, conversaciones: editar(d.conversaciones, a.conversacionId, { sinLeer: 0 }) }
+      return { ...d, conversaciones: d.conversaciones.map((c) => (c.id === a.conversacionId ? agregarMensaje(c, a.mensaje, a.actor.actorRol, a.asistencia) : c)) }
+    case 'declinar_reto':
+      return { ...d, conversaciones: d.conversaciones.map((c) => (c.id === a.conversacionId && c.tipo === 'reta' ? { ...c, retoDeclinado: true } : c)) }
+    case 'leer_chat': {
+      const lado = a.actor.actorRol === 'anfitrion' ? 'anfitrion' : 'jugador'
+      return { ...d, conversaciones: d.conversaciones.map((c) => (c.id === a.conversacionId ? { ...c, sinLeer: { ...c.sinLeer, [lado]: 0 } } : c)) }
+    }
   }
 }
