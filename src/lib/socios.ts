@@ -3,7 +3,7 @@ import { dinero } from './formato'
 
 /** Membresía del jugador en una cancha. No confundir con `Membresia`, el plan del canchero. */
 
-export const REGLAS_INICIALES: ReglasMembresia = { activa: false, precio: 120, dias: 365, conAnticipo: true, tokens: 10, revocaNoShow: true }
+export const REGLAS_INICIALES: ReglasMembresia = { activa: false, precio: 120, dias: 365, pideAnticipo: true, conAnticipo: true, tokens: 10, revocaNoShow: true }
 export const LIMITES = { precio: { min: 1, max: 5000 }, dias: { min: 1, max: 1095 }, tokens: { min: 2, max: 20 } } as const
 
 const NUMEROS = { precio: 'El precio', dias: 'La vigencia', tokens: 'La meta de tokens' } as const
@@ -21,8 +21,8 @@ const si = (v: boolean) => (v ? 'sí' : 'no')
 /** Solo lo que cambia, en palabras. */
 export function diferencias(a: ReglasMembresia, b: ReglasMembresia): string {
   const lista: [keyof ReglasMembresia, string, (r: ReglasMembresia) => string][] = [
-    ['activa', 'membresías', (r) => si(r.activa)], ['precio', 'precio', (r) => dinero(r.precio)], ['dias', 'vigencia', (r) => `${r.dias} días`],
-    ['conAnticipo', 'anticipo sin membresía', (r) => si(r.conAnticipo)], ['tokens', 'tokens', (r) => String(r.tokens)], ['revocaNoShow', 'se pierde al faltar', (r) => si(r.revocaNoShow)],
+    ['activa', 'membresía como anticipo', (r) => si(r.activa)], ['precio', 'precio', (r) => dinero(r.precio)], ['dias', 'vigencia', (r) => `${r.dias} días`],
+    ['pideAnticipo', 'anticipo a no socios', (r) => si(r.pideAnticipo)], ['conAnticipo', 'solo con membresía', (r) => si(!r.conAnticipo)], ['tokens', 'tokens', (r) => String(r.tokens)], ['revocaNoShow', 'se pierde al faltar', (r) => si(r.revocaNoShow)],
   ]
   return lista.filter(([k]) => a[k] !== b[k]).map(([, texto, ver]) => `${texto}: ${ver(a)} → ${ver(b)}`).join(', ')
 }
@@ -44,19 +44,22 @@ export interface Acceso {
   revocada: boolean
   /** Puede comprar la membresía aquí. */
   vende: boolean
-  /** Puede apartar como siempre: con anticipo o como lo pida la cancha. */
+  /** Puede apartar sin membresía. */
   apartar: boolean
+  /** El anticipo que le toca a esta persona. */
+  pct: number
 }
 
 /** Cómo puede reservar esta persona en esta cancha. La base aplica las mismas reglas. */
 export function accesoA(cancha: Cancha, socios: Socio[], jugadorId: ID, anticipoPct: number, ahora: Date, partido = ahora): Acceso {
-  const { activa, conAnticipo } = cancha.membresia
+  const { activa, conAnticipo, pideAnticipo } = cancha.membresia
   const socio = socioDe(socios, cancha.id, jugadorId, ahora, partido)
   const vigenteHoy = socioDe(socios, cancha.id, jugadorId, ahora)
   const ultima = socios.find((s) => s.canchaId === cancha.id && s.jugadorId === jugadorId)
   const revocada = !vigenteHoy && ultima?.estado === 'revocada'
-  // Quien perdió la membresía no vuelve a reservar sin poner anticipo.
-  return { socio, revocada, vende: activa && !vigenteHoy, apartar: !activa || (conAnticipo && !(revocada && anticipoPct === 0)) }
+  // Quien perdió la membresía siempre pone anticipo, aunque la cancha no se lo pida a los demás.
+  const pct = socio || (activa && !pideAnticipo && !revocada) ? 0 : anticipoPct
+  return { socio, revocada, vende: activa && !vigenteHoy, apartar: !activa || (conAnticipo && !(revocada && anticipoPct === 0)), pct }
 }
 
 export const compraAbierta = (compras: CompraMembresia[], canchaId: ID, jugadorId: ID) =>

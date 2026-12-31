@@ -23,8 +23,7 @@ export function useApartar() {
       return false
     }
     const momento = new Date()
-    const pct = anticipoPct(config, cancha.anticipoPct)
-    const acceso = accesoA(cancha, socios, perfil.id, pct, momento, new Date(`${fecha}T${inicio}:00`))
+    const acceso = accesoA(cancha, socios, perfil.id, anticipoPct(config, cancha.anticipoPct), momento, new Date(`${fecha}T${inicio}:00`))
     if (!acceso.socio && !acceso.apartar) {
       avisar(acceso.vende ? 'Aquí se reserva con membresía.' : 'Tu membresía vence antes de esa fecha.')
       if (acceso.vende) abrir(`reservas/membresia/${canchaId}`)
@@ -35,7 +34,7 @@ export function useApartar() {
     const reserva: Reserva = {
       id: crypto.randomUUID(), canchaId, fecha, inicio, duracionMin: cancha.duracionTurnoMin, jugadorId: perfil.id,
       contacto: { nombre: perfil.nombre, telefono: perfil.telefono }, estado: 'hold_5m', origen: 'app',
-      total, anticipo: { monto: acceso.socio ? 0 : anticipoDe(total, pct) }, codigo: codigoLibre(reservas, canchaId, fecha, momento),
+      total, anticipo: { monto: anticipoDe(total, acceso.pct) }, codigo: codigoLibre(reservas, canchaId, fecha, momento),
       promocionId: promo?.id, fijaSemanal: false,
       venceEn: new Date(+momento + config['reglas.apartado_min'] * 60_000).toISOString(), creadaEn: momento.toISOString(),
     }

@@ -1,4 +1,4 @@
-import { aFecha, codigoLibre, estadoActual, hayChoque, membresiaVigente, reservaEn, sumarDias, vigente, yaEmpezo } from '../lib/agenda'
+import { aFecha, anticipoDe, codigoLibre, estadoActual, hayChoque, membresiaVigente, reservaEn, sumarDias, vigente, yaEmpezo } from '../lib/agenda'
 import { agregarMensaje } from '../lib/chat'
 import { anticipoPct, CATALOGO, definicion, igual, limpiar, mostrar, problemaConfig, rellenar, type ClaveConfig, type Config, type ValorConfig } from '../lib/config'
 import { checkIn, cobrar, deshacerCobro, liberarDia, marcarNoLlego, moverPorLluvia, movibles } from '../lib/cobros'
@@ -115,6 +115,8 @@ function revocar(d: Datos, r: Reserva, fecha: Fecha, ahora: Date): Datos {
   return {
     ...d,
     socios: editar(d.socios, s.id, { estado: 'revocada', tokens: 0, perdida }),
+    // Lo que tenía apartado sin anticipo gracias a ella se suelta.
+    reservas: d.reservas.map((x) => (x.canchaId === r.canchaId && x.jugadorId === s.jugadorId && x.estado === 'hold_5m' && x.anticipo.monto === 0 ? { ...x, estado: 'cancelada' } : x)),
     perfiles: suyo ? { ...d.perfiles, jugador: { ...jugador, racha: 0, rachaDesde: ahora.toISOString() } } : d.perfiles,
   }
 }
@@ -182,7 +184,7 @@ export function reductor(d: Datos, a: Accion): Datos {
       if (r.origen === 'app' && r.jugadorId && suCancha) {
         const acceso = accesoA(suCancha, d.socios, r.jugadorId, anticipoPct(d.config, suCancha.anticipoPct), a.ahora, new Date(`${r.fecha}T${r.inicio}:00`))
         if (!acceso.socio && !acceso.apartar) return d
-        if (acceso.socio) r = { ...r, anticipo: { monto: 0 } }
+        r = { ...r, anticipo: { ...r.anticipo, monto: anticipoDe(r.total, acceso.pct) } }
       }
       const verbo = r.estado === 'bloqueada' ? 'Bloqueó' : r.estado === 'hold_5m' ? 'Apartó' : 'Reservó'
       return auditar({ ...d, reservas: [...d.reservas, r] }, 'crear', 'reserva', r.id, `${verbo} ${cancha(r.canchaId)} a las ${r.inicio}`)
@@ -195,7 +197,7 @@ export function reductor(d: Datos, a: Accion): Datos {
       return auditar(
         { ...d, socios, reservas: editar(d.reservas, a.id, { estado: a.estado, venceEn: undefined }) },
         a.estado === 'confirmada' ? 'confirmar' : 'cancelar', 'reserva', a.id,
-        `${a.estado === 'confirmada' ? 'Confirmó' : 'Canceló'} la reserva de ${quien(a.id)}`,
+        `${a.estado === 'confirmada' ? 'Confirmó' : 'Canceló'} la reserva de ${quien(a.id)}${socios !== d.socios ? '. Recuperó los tokens del partido gratis' : ''}`,
       )
     }
     case 'enviar_anticipo': {
@@ -239,10 +241,12 @@ export function reductor(d: Datos, a: Accion): Datos {
         ? { ...d.perfiles, jugador: { ...jugador, partidosJugados: jugador.partidosJugados + 1,
             xp: jugador.xp + d.config['reglas.xp_partido'] + (marcas(jugador, d.retas).racha >= d.config['reglas.racha_meta'] ? d.config['reglas.xp_racha'] : 0) } }
         : conSocio.perfiles
-      const perdio = conSocio.socios !== d.socios && a.tipo === 'no_llego'
+      const antes = d.socios.find((s, i) => s !== conSocio.socios[i])
+      const despues = conSocio.socios.find((s) => s.id === antes?.id)
+      const nota = !antes || !despues ? '' : despues.estado === 'revocada' ? `. Perdió su membresía y ${antes.tokens} tokens` : antes.estado === 'revocada' ? `. Recuperó su membresía y ${despues.tokens} tokens` : `. Sumó 1 token (${despues.tokens}/${despues.meta})`
       return auditar(
-        { ...conSocio, perfiles, reservas: d.reservas.map((x) => (x.id === a.id ? nueva : x)) },
-        a.tipo === 'cobrar' || a.tipo === 'deshacer_cobro' ? 'registrar_pago' : a.tipo === 'liberar_dia' ? 'cancelar' : 'actualizar', 'reserva', a.id, resumen + (perdio ? (a.valor ? '. Perdió su membresía' : '. Recuperó su membresía') : ''),
+        { ...conSocio, perfiles, reservas: conSocio.reservas.map((x) => (x.id === a.id ? nueva : x)) },
+        a.tipo === 'cobrar' || a.tipo === 'deshacer_cobro' ? 'registrar_pago' : a.tipo === 'liberar_dia' ? 'cancelar' : 'actualizar', 'reserva', a.id, resumen + nota,
       )
     }
     case 'terminar_fijo':
@@ -386,7 +390,7 @@ export function reductor(d: Datos, a: Accion): Datos {
           socios: a.gratis ? editar(d.socios, s.id, { tokens: s.tokens - s.meta }) : d.socios,
           reservas: editar(d.reservas, r.id, { estado: 'confirmada', venceEn: undefined, anticipo: { monto: 0 }, socioId: s.id, ...(a.gratis && { gratis: true, total: 0 }) }),
         },
-        'confirmar', 'reserva', r.id, `${r.contacto.nombre} reservó con su membresía${a.gratis ? ', partido gratis' : ''}`,
+        'confirmar', 'reserva', r.id, `${r.contacto.nombre} reservó con su membresía${a.gratis ? `: canjeó ${s.meta} tokens por un partido gratis` : ''}`,
       )
     }
     case 'reactivar_socio': {

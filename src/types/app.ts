@@ -126,13 +126,15 @@ export interface Cancha {
 
 /** Las decide el canchero, o los admins por votación. Mismos campos que `pitches` en supabase/membresias.sql. */
 export interface ReglasMembresia {
-  /** membership_mode_enabled */
+  /** membership_as_deposit_enabled: quien tiene membresía no paga anticipo. */
   activa: boolean
   /** membership_price */
   precio: number
   /** membership_duration_days */
   dias: number
-  /** allow_deposit_fallback: quien no tiene membresía puede reservar con anticipo. */
+  /** require_deposit_for_non_members: quien no tiene membresía paga anticipo. */
+  pideAnticipo: boolean
+  /** allow_deposit_fallback: quien no tiene membresía puede reservar. Si no, la cancha es solo para socios. */
   conAnticipo: boolean
   /** tokens_for_free_match */
   tokens: number

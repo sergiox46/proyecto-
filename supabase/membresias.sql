@@ -16,13 +16,26 @@ begin;
 
 create extension if not exists pgcrypto with schema extensions;
 
+-- Una versión anterior llamaba membership_mode_enabled a la primera condición.
+do $$ begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'pitches' and column_name = 'membership_mode_enabled') then
+    alter table public.pitches rename column membership_mode_enabled to membership_as_deposit_enabled;
+    update public.admin_change_requests
+    set new_value = (new_value - 'membership_mode_enabled') || jsonb_build_object('membership_as_deposit_enabled', new_value -> 'membership_mode_enabled')
+    where tipo = 'cancha' and estado = 'abierta' and new_value ? 'membership_mode_enabled';
+  end if;
+end $$;
+
 -- ── Condiciones de cada cancha ──────────────────────────────────────────────
 
 alter table public.pitches
-  add column if not exists membership_mode_enabled boolean not null default false,
+  -- La membresía hace las veces de anticipo.
+  add column if not exists membership_as_deposit_enabled boolean not null default false,
+  -- Quien no tiene membresía paga el anticipo de la cancha.
+  add column if not exists require_deposit_for_non_members boolean not null default true,
   add column if not exists membership_price numeric(10, 2) not null default 120 check (membership_price between 1 and 5000),
   add column if not exists membership_duration_days smallint not null default 365 check (membership_duration_days between 1 and 1095),
-  -- Quien no tiene membresía puede reservar con anticipo.
+  -- Quien no tiene membresía puede reservar. En "false", la cancha es solo para socios.
   add column if not exists allow_deposit_fallback boolean not null default true,
   add column if not exists tokens_for_free_match smallint not null default 10 check (tokens_for_free_match between 2 and 20),
   add column if not exists revoke_on_no_show boolean not null default true;
@@ -111,8 +124,50 @@ revoke all on private.pass_key, private.pass_codes from public, anon, authentica
 
 create or replace trigger auditar after insert or update or delete on public.membership_sales
   for each row execute function private.auditar();
+
+-- Cada movimiento de una membresía queda en audit_logs con su nombre. Sale del cambio
+-- mismo de la fila, así que ninguna función puede olvidarse de anotarlo.
+alter table public.audit_logs drop constraint if exists audit_logs_accion_check;
+alter table public.audit_logs add constraint audit_logs_accion_check check (accion in ('INSERT', 'UPDATE', 'DELETE',
+  'MEMBRESIA_ACTIVADA', 'MEMBRESIA_REVOCADA', 'MEMBRESIA_RESTAURADA', 'MEMBRESIA_REACTIVADA', 'TOKEN_SUMADO', 'TOKENS_CANJEADOS', 'TOKENS_DEVUELTOS'));
+
+create or replace function private.auditar_membresia() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_antes jsonb := case when tg_op <> 'INSERT' then to_jsonb(old) end;
+  v_despues jsonb := case when tg_op <> 'DELETE' then to_jsonb(new) end;
+  v_accion text := tg_op;
+  v_id uuid := case when tg_op = 'DELETE' then old.id else new.id end;
+  -- La reserva que lo causó, si la hay. La anotan las funciones de más abajo.
+  v_reserva text := nullif(current_setting('cancha.reserva', true), '');
+begin
+  if tg_op = 'INSERT' then
+    v_accion := 'MEMBRESIA_ACTIVADA';
+  elsif tg_op = 'UPDATE' then
+    if new is not distinct from old then
+      return null;
+    end if;
+    v_accion := case
+      when old.estado = 'activa' and new.estado = 'revocada' then 'MEMBRESIA_REVOCADA'
+      when old.estado = 'revocada' and new.estado = 'activa' and v_reserva is not null then 'MEMBRESIA_RESTAURADA'
+      when old.estado = 'revocada' and new.estado = 'activa' then 'MEMBRESIA_REACTIVADA'
+      when new.tokens = old.tokens + 1 then 'TOKEN_SUMADO'
+      when new.tokens < old.tokens then 'TOKENS_CANJEADOS'
+      when new.tokens > old.tokens then 'TOKENS_DEVUELTOS'
+      else 'UPDATE' end;
+    -- Solo lo que cambió.
+    select jsonb_object_agg(k, v_antes -> k), jsonb_object_agg(k, v_despues -> k) into v_antes, v_despues
+    from jsonb_object_keys(to_jsonb(new)) k where to_jsonb(new) -> k is distinct from to_jsonb(old) -> k;
+  end if;
+  if v_reserva is not null and v_despues is not null then
+    v_despues := v_despues || jsonb_build_object('reserva', v_reserva);
+  end if;
+  insert into public.audit_logs (actor_id, actor_rol, accion, tabla, registro_id, antes, despues)
+  values (auth.uid(), private.mi_rol(), v_accion, tg_table_name, v_id, v_antes, v_despues);
+  return null;
+end $$;
 create or replace trigger auditar after insert or update or delete on public.pitch_memberships
-  for each row execute function private.auditar();
+  for each row execute function private.auditar_membresia();
 
 -- ── El pase: QR firmado y código corto ──────────────────────────────────────
 
@@ -159,7 +214,7 @@ declare
   v_id uuid;
 begin
   select * into v_pitch from public.pitches where id = p_pitch;
-  if not found or not v_pitch.membership_mode_enabled then
+  if not found or not v_pitch.membership_as_deposit_enabled then
     raise exception 'Esta cancha no vende membresías' using errcode = 'P0001';
   end if;
   insert into public.membership_sales (pitch_id, buyer_id, metodo, estado, monto, duration_days, tokens_goal, revoke_on_no_show, comprobante_path, sold_by, paid_at)
@@ -306,6 +361,7 @@ language plpgsql security definer set search_path = '' as $$
 declare
   v_pitch public.pitches;
   v_ultima text;
+  v_socio uuid;
 begin
   if new.reprogramada_de is not null then
     select pitch_membership_id, is_free_match into new.pitch_membership_id, new.is_free_match
@@ -317,21 +373,28 @@ begin
   if new.origen <> 'app' or new.jugador_id is null then
     return new;
   end if;
-  if (private.membresia_activa(new.pitch_id, new.jugador_id, new.start_time)).id is not null then
+  -- Con candado: si en este momento le están quitando la membresía, espera a ver el resultado.
+  select id into v_socio from public.pitch_memberships
+  where pitch_id = new.pitch_id and jugador_id = new.jugador_id and estado = 'activa' and expires_at > greatest(now(), new.start_time) for no key update;
+  if v_socio is not null then
     new.anticipo_monto := 0;
     return new;
   end if;
   select * into v_pitch from public.pitches where id = new.pitch_id;
-  if not v_pitch.membership_mode_enabled then
+  if not v_pitch.membership_as_deposit_enabled then
     return new;
   end if;
   if not v_pitch.allow_deposit_fallback then
     raise exception 'Esta cancha se reserva con membresía' using errcode = 'P0001';
   end if;
-  -- Quien la perdió por no llegar no vuelve a reservar sin poner anticipo.
+  -- Quien la perdió por no llegar siempre pone anticipo, aunque la cancha no se lo pida a los demás.
   select estado into v_ultima from public.pitch_memberships
   where pitch_id = new.pitch_id and jugador_id = new.jugador_id order by starts_at desc limit 1;
-  if v_ultima = 'revocada' and new.anticipo_monto = 0 then
+  if v_ultima is distinct from 'revocada' then
+    if not v_pitch.require_deposit_for_non_members then
+      new.anticipo_monto := 0;
+    end if;
+  elsif new.anticipo_monto = 0 then
     raise exception 'Perdiste tu membresía por no llegar. Cómprala otra vez para reservar sin anticipo' using errcode = 'P0001';
   end if;
   return new;
@@ -395,15 +458,17 @@ declare
   v public.reservations;
   m public.pitch_memberships;
 begin
-  select * into v from public.reservations where id = p_reserva and jugador_id = auth.uid() for update;
+  select * into v from public.reservations where id = p_reserva and jugador_id = auth.uid();
   if v.id is null then
     raise exception 'Este turno no es tuyo' using errcode = '42501';
   end if;
+  -- Siempre primero la membresía y luego el turno, igual que al revocar: así nunca se traban entre sí.
+  select * into m from public.pitch_memberships
+  where pitch_id = v.pitch_id and jugador_id = v.jugador_id and estado = 'activa' and expires_at > v.start_time for no key update;
+  select * into v from public.reservations where id = p_reserva for update;
   if v.estado <> 'hold_5m' or v.hold_expira_en <= now() then
     raise exception 'El apartado venció. Vuelve a elegir horario' using errcode = 'P0001';
   end if;
-  select * into m from public.pitch_memberships
-  where pitch_id = v.pitch_id and jugador_id = v.jugador_id and estado = 'activa' and expires_at > v.start_time for update;
   if m.id is null then
     raise exception 'No tienes una membresía vigente para ese día' using errcode = 'P0001';
   end if;
@@ -411,7 +476,9 @@ begin
     if m.tokens < m.tokens_goal then
       raise exception 'Todavía no juntas los tokens' using errcode = 'P0001';
     end if;
+    perform set_config('cancha.reserva', v.id::text, true);
     update public.pitch_memberships set tokens = tokens - tokens_goal where id = m.id;
+    perform set_config('cancha.reserva', '', true);
   end if;
   update public.reservations
   set estado = 'confirmada', hold_expira_en = null, pitch_membership_id = m.id, is_free_match = p_gratis,
@@ -438,6 +505,7 @@ create or replace function private.membresia_por_reserva() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare m public.pitch_memberships;
 begin
+  perform set_config('cancha.reserva', new.id::text, true);
   -- Llegó: un token, salvo en el partido gratis.
   if old.check_in_en is null and new.check_in_en is not null then
     if not new.is_free_match then
@@ -455,6 +523,9 @@ begin
     returning * into m;
     if m.id is not null then
       update public.profiles set racha = 0 where id = new.jugador_id;
+      -- Lo que tenía apartado sin anticipo gracias a ella se suelta.
+      update public.reservations set estado = 'cancelada', hold_expira_en = null
+      where pitch_id = new.pitch_id and jugador_id = new.jugador_id and estado = 'hold_5m' and anticipo_monto = 0;
     end if;
 
   -- La falta era un error: vuelve como estaba, salvo que ya haya comprado otra.
@@ -472,6 +543,7 @@ begin
   elsif old.estado = 'confirmada' and new.estado = 'cancelada' and new.is_free_match then
     update public.pitch_memberships set tokens = tokens + tokens_goal where id = new.pitch_membership_id and estado = 'activa';
   end if;
+  perform set_config('cancha.reserva', '', true);
   return null;
 end $$;
 create or replace trigger membresia_por_reserva after update of estado, check_in_en on public.reservations
@@ -501,7 +573,8 @@ end $$;
 create or replace function private.aplicar_reglas_cancha(p_pitch uuid, p jsonb) returns void
 language sql security definer set search_path = '' as $$
   update public.pitches set
-    membership_mode_enabled = coalesce((p ->> 'membership_mode_enabled')::boolean, membership_mode_enabled),
+    membership_as_deposit_enabled = coalesce((p ->> 'membership_as_deposit_enabled')::boolean, membership_as_deposit_enabled),
+    require_deposit_for_non_members = coalesce((p ->> 'require_deposit_for_non_members')::boolean, require_deposit_for_non_members),
     membership_price = coalesce((p ->> 'membership_price')::numeric, membership_price),
     membership_duration_days = coalesce((p ->> 'membership_duration_days')::smallint, membership_duration_days),
     allow_deposit_fallback = coalesce((p ->> 'allow_deposit_fallback')::boolean, allow_deposit_fallback),
@@ -518,7 +591,7 @@ begin
     return 'No hay ningún cambio que guardar';
   end if;
   for e in select key, value, jsonb_typeof(value) as tipo from jsonb_each(p) loop
-    if e.key in ('membership_mode_enabled', 'allow_deposit_fallback', 'revoke_on_no_show') then
+    if e.key in ('membership_as_deposit_enabled', 'require_deposit_for_non_members', 'allow_deposit_fallback', 'revoke_on_no_show') then
       if e.tipo <> 'boolean' then return 'Elige sí o no'; end if;
     elsif e.key in ('membership_price', 'membership_duration_days', 'tokens_for_free_match') then
       if e.tipo <> 'number' then return 'Usa un número'; end if;
@@ -609,7 +682,7 @@ end $$;
 revoke execute on function private.ver_pase(uuid), public.ver_pase_membresia(uuid) from public, anon;
 grant execute on function private.ver_pase(uuid), public.ver_pase_membresia(uuid) to authenticated;
 revoke execute on function
-  private.meta_inicial(), private.firmar_pase(uuid), private.crear_codigo(uuid), private.membresia_activa(uuid, uuid, timestamptz),
+  private.meta_inicial(), private.auditar_membresia(), private.firmar_pase(uuid), private.crear_codigo(uuid), private.membresia_activa(uuid, uuid, timestamptz),
   private.nueva_venta(uuid, uuid, text, text), private.reserva_segun_membresia(), private.membresia_por_reserva(),
   private.aplicar_reglas_cancha(uuid, jsonb), private.problema_reglas(jsonb)
 from public, anon, authenticated;

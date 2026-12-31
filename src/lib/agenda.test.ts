@@ -8,7 +8,7 @@ const ahora = new Date('2026-03-04T10:00:00') // miércoles
 const cancha: Cancha = {
   id: 'c1', anfitrionId: 'a', nombre: 'Prueba', zona: 'Z', formato: 'futbol7', superficie: 'sintetica', techada: false,
   distanciaKm: 1, tarifa: { base: 20, noche: 30, nocheDesde: '18:00', recargoFinDeSemana: 5 }, duracionTurnoMin: 90,
-  anticipoPct: 30, datosTransferencia: '', membresia: { activa: false, precio: 1, dias: 365, conAnticipo: true, tokens: 10, revocaNoShow: true },
+  anticipoPct: 30, datosTransferencia: '', membresia: { activa: false, precio: 1, dias: 365, pideAnticipo: true, conAnticipo: true, tokens: 10, revocaNoShow: true },
   turnos: ['09:00', '17:30', '19:00'], activa: true,
 }
 const reserva = (extra: Partial<Reserva> = {}): Reserva => ({

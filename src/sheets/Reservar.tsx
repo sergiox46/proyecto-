@@ -25,10 +25,9 @@ export function Reservar({ canchaId }: { canchaId?: string }) {
   if (!cancha) return <Hoja titulo="Reservar cancha"><Vacio>No hay canchas abiertas en este momento.</Vacio></Hoja>
 
   const libres = turnosLibres(cancha, reservas, dia, ahora)
-  const anticipo = anticipoPct(config, cancha.anticipoPct)
   const turno = hora && libres.includes(hora) ? hora : null
 
-  const acceso = accesoA(cancha, socios, perfil.id, anticipo, ahora, turno ? new Date(`${dia}T${turno}:00`) : undefined)
+  const acceso = accesoA(cancha, socios, perfil.id, anticipoPct(config, cancha.anticipoPct), ahora, turno ? new Date(`${dia}T${turno}:00`) : undefined)
   const promo = turno ? promoEn(promociones, cancha.id, dia, turno) : undefined
   const total = turno ? totalTurno(cancha, dia, turno, promo) : 0
 
@@ -66,7 +65,7 @@ export function Reservar({ canchaId }: { canchaId?: string }) {
         )}
         <p className="text-center text-sm text-tenue">
           {turno && `${diaRelativo(dia, hoy)}, ${turno} a ${horaFin(turno, cancha.duracionTurnoMin)}. `}
-          {acceso.socio ? (turno ? `Pagas ${dinero(total)} en la cancha.` : 'Sin anticipo.') : !acceso.apartar ? (acceso.vende ? 'Aquí se reserva solo con membresía.' : 'Tu membresía vence antes de esa fecha.') : anticipo ? `Anticipo del ${anticipo}% para confirmar.` : 'Sin anticipo.'}
+          {acceso.socio ? (turno ? `Pagas ${dinero(total)} en la cancha.` : 'Sin anticipo.') : !acceso.apartar ? (acceso.vende ? 'Aquí se reserva solo con membresía.' : 'Tu membresía vence antes de esa fecha.') : acceso.pct ? `Anticipo del ${acceso.pct}% para confirmar.` : 'Sin anticipo.'}
         </p>
         {acceso.vende && <BotonMembresia cancha={cancha} principal={!acceso.apartar} />}
       </div>

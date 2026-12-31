@@ -14,8 +14,8 @@ export function AvisoSocio({ cancha, acceso }: { cancha: Cancha; acceso: Acceso 
   if (socio) {
     return (
       <p className="destacada flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm">
-        <span className="font-semibold"><span aria-hidden>🎖️</span> Membresía activa</span>
-        <span className="text-acento tabular-nums"><span aria-hidden>🎟️</span> {socio.tokens}/{socio.meta} tokens</span>
+        <span className="font-semibold"><span aria-hidden>🎖️</span> Membresía activa · Sin anticipo</span>
+        <span className="shrink-0 text-acento tabular-nums"><span aria-hidden>🎟️</span> {socio.tokens}/{socio.meta} tokens</span>
       </p>
     )
   }

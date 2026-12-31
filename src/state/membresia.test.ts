@@ -75,6 +75,13 @@ describe('reservar', () => {
     const d = crear(vacio)
     expect(hacer(d, 'jugador', { tipo: 'usar_membresia', id: 'r', gratis: false })).toBe(d)
   })
+  it('el anticipo a no socios se puede apagar, pero quien perdió la membresía lo paga siempre', () => {
+    const crear = (d: Datos) => hacer(d, 'jugador', { tipo: 'crear_reserva', reserva: hold('h', { inicio: '20:30' }) }, NOCHE).reservas.find((r) => r.id === 'h')?.anticipo.monto
+    expect(crear(reglas(vacio, { pideAnticipo: false }))).toBe(0)
+    expect(crear(reglas(vacio, { pideAnticipo: true }))).toBe(13.5)
+    expect(crear(reglas(vacio, { activa: false, pideAnticipo: false }))).toBe(13.5)
+    expect(crear(reglas(noLlego(reservar(conSocio(7), 'r'), 'r'), { pideAnticipo: false }))).toBe(13.5)
+  })
   it('la membresía tiene que cubrir también el día del partido', () => {
     const d = conSocio()
     const corta = { ...d, socios: d.socios.map((s) => ({ ...s, venceEn: `${sumarDias(hoy, 1)}T00:00:00` })) }
@@ -111,8 +118,14 @@ describe('no llegó', () => {
     expect(d.perfiles.jugador.racha).toBe(0)
     expect(noLlego(d, 'r')).toBe(d)
     const acceso = (pct: number) => accesoA(d.canchas[0], d.socios, YO, pct, new Date(NOCHE))
-    expect(acceso(30)).toEqual({ socio: undefined, revocada: true, vende: true, apartar: true })
+    expect(acceso(30)).toEqual({ socio: undefined, revocada: true, vende: true, apartar: true, pct: 30 })
     expect(acceso(0).apartar).toBe(false)
+  })
+  it('suelta lo que tenía apartado sin anticipo y lo anota en la bitácora', () => {
+    const con = reservar(conSocio(7), 'r')
+    const d = noLlego({ ...con, reservas: [...con.reservas, hold('h', { inicio: '20:30', anticipo: { monto: 0 } })] }, 'r')
+    expect(d.reservas.map((r) => r.estado)).toEqual(['confirmada', 'cancelada'])
+    expect(d.auditoria[0].resumen).toBe('Marcó que Sergio no llegó. Perdió su membresía y 7 tokens')
   })
   it('quitar la falta lo devuelve todo, salvo que ya haya comprado otra', () => {
     const falta = noLlego(reservar(conSocio(7), 'r'), 'r')

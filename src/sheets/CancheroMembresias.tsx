@@ -7,7 +7,7 @@ import { FormularioReglas } from '../components/FormularioReglas'
 import { Hoja } from '../components/Hoja'
 import { Qr } from '../components/Qr'
 import { Boton, Seccion, Tarjeta, Vacio } from '../components/ui'
-import { igual } from '../lib/config'
+import { anticipoPct, igual } from '../lib/config'
 import { dinero } from '../lib/formato'
 import { codigoCorto, firmarPase, verCodigo } from '../lib/pase'
 import { reemplazar } from '../lib/ruta'
@@ -154,13 +154,13 @@ export function ReglasDeMembresia() {
 }
 
 function Editor({ cancha }: { cancha: Cancha }) {
-  const { hacer, avisar } = useApp()
+  const { config, hacer, avisar } = useApp()
   const [reglas, setReglas] = useState(cancha.membresia)
   const problema = problemaReglas(reglas)
   const sinCambios = igual(reglas, cancha.membresia)
   return (
     <>
-      <FormularioReglas valor={reglas} alCambiar={setReglas} />
+      <FormularioReglas valor={reglas} anticipo={anticipoPct(config, cancha.anticipoPct)} alCambiar={setReglas} />
       <div className="space-y-2">
         <Boton disabled={sinCambios || Boolean(problema)} className="min-h-14 w-full text-base" onClick={() => { hacer({ tipo: 'reglas_membresia', id: crypto.randomUUID(), canchaId: cancha.id, reglas, motivo: '' }); avisar('Condiciones guardadas'); reemplazar('reservas/membresias') }}>{problema || (sinCambios ? 'Sin cambios' : 'GUARDAR CONDICIONES')}</Boton>
         <p className="text-center text-sm text-tenue">Las membresías ya vendidas conservan sus condiciones.</p>

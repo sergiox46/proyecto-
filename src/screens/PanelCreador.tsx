@@ -5,7 +5,7 @@ import { Boton, Campo, Carril, ENTRADA, Pastilla, Seccion, Tarjeta, Vacio } from
 import { aFecha } from '../lib/agenda'
 import { diaRelativo, horaDe, nombreCorto, pares, ROL } from '../lib/formato'
 import { asuntoDe, MOTIVOS, propuestasPara, puedeCancelar, recuento, SOLICITUD, votantes } from '../lib/gobierno'
-import { igual } from '../lib/config'
+import { anticipoPct, igual } from '../lib/config'
 import { diferencias, problemaReglas } from '../lib/socios'
 import { leerSistema, metricas } from '../lib/metricas'
 import { PRUEBAS } from '../lib/pruebas'
@@ -112,7 +112,7 @@ function MembresiasPorCancha({ verSolicitudes }: { verSolicitudes: () => void })
 }
 
 function ReglasPorVotar({ cancha: c, verSolicitudes }: { cancha: Cancha; verSolicitudes: () => void }) {
-  const { solicitudes, hacer, avisar } = useApp()
+  const { solicitudes, config, hacer, avisar } = useApp()
   const [reglas, setReglas] = useState(c.membresia)
   const [motivo, setMotivo] = useState('')
   if (solicitudes.some((s) => s.estado === 'abierta' && s.tipo === 'reglas_cancha' && s.canchaId === c.id)) {
@@ -127,7 +127,7 @@ function ReglasPorVotar({ cancha: c, verSolicitudes }: { cancha: Cancha; verSoli
   }
   return (
     <>
-      <Tarjeta><FormularioReglas valor={reglas} alCambiar={setReglas} /></Tarjeta>
+      <Tarjeta><FormularioReglas valor={reglas} anticipo={anticipoPct(config, c.anticipoPct)} alCambiar={setReglas} /></Tarjeta>
       {!sinCambios && !problema && (
         <>
           <p className="text-sm"><span className="text-tenue">Cambia </span>{diferencias(c.membresia, reglas)}</p>

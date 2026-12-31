@@ -9,17 +9,17 @@ type SiNo = Exclude<keyof ReglasMembresia, Numero>
 const NUMEROS: [Numero, string, string][] = [['precio', 'Precio', '$'], ['dias', 'Vigencia', 'días'], ['tokens', 'Tokens para uno gratis', '']]
 
 /** Las mismas reglas para el canchero, que las guarda, y para el admin, que las manda a votación. */
-export function FormularioReglas({ valor, alCambiar }: { valor: ReglasMembresia; alCambiar: (r: ReglasMembresia) => void }) {
+export function FormularioReglas({ valor, anticipo, alCambiar }: { valor: ReglasMembresia; /** El que cobra hoy la cancha, en %. */ anticipo: number; alCambiar: (r: ReglasMembresia) => void }) {
   const boton = 'grid size-11 shrink-0 place-items-center rounded-full border border-linea disabled:opacity-40'
-  const interruptor = (k: SiNo, texto: string, pie: string) => (
+  const interruptor = (k: SiNo, texto: string, pie: string, alReves = false) => (
     <div key={k} className="flex items-center justify-between gap-3">
       <div><p className="font-semibold">{texto}</p><p className="text-sm text-tenue">{pie}</p></div>
-      <Interruptor activo={valor[k]} etiqueta={texto} alCambiar={(v) => alCambiar({ ...valor, [k]: v })} />
+      <Interruptor activo={valor[k] !== alReves} etiqueta={texto} alCambiar={(v) => alCambiar({ ...valor, [k]: v !== alReves })} />
     </div>
   )
   return (
     <div className="space-y-5">
-      {interruptor('activa', 'Vender membresías', valor.activa ? 'Quien la tiene reserva sin anticipo' : 'Todos reservan como siempre')}
+      {interruptor('activa', 'Membresía como anticipo', valor.activa ? 'Quien la tiene reserva sin anticipo' : 'Todos reservan como siempre')}
       {valor.activa && (
         <>
           <div className="space-y-2">
@@ -37,7 +37,9 @@ export function FormularioReglas({ valor, alCambiar }: { valor: ReglasMembresia;
               )
             })}
           </div>
-          {interruptor('conAnticipo', 'Aceptar anticipo', valor.conAnticipo ? 'Sin membresía reservan con anticipo' : 'Solo se reserva con membresía')}
+          {interruptor('conAnticipo', 'Reservar solo con membresía', valor.conAnticipo ? 'También reserva quien no la tiene' : 'Los demás tienen que comprarla', true)}
+          {valor.conAnticipo && interruptor('pideAnticipo', 'Cobrar anticipo a no socios',
+            !valor.pideAnticipo ? 'Reservan sin pagar antes y tú confirmas. Quien perdió su membresía sí paga.' : anticipo ? `${anticipo}% con tarjeta o transferencia` : 'El anticipo de la cancha está en 0%. Súbelo en Precios.')}
           {interruptor('revocaNoShow', 'Quitarla si no llegan', valor.revocaNoShow ? 'También pierden tokens y racha' : 'Faltar no la cancela')}
         </>
       )}
