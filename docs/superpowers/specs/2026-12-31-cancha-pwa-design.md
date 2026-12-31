@@ -59,4 +59,12 @@
 
 **Pendiente en la base:** no hay tablas de chat, mensajes, asistencia ni títulos. `match_challenges` no guarda marcador ni validaciones, y `player_fittings` no tiene cupos, horario ni postulaciones. Falta decidir qué pasa si los capitanes no se ponen de acuerdo.
 
-**Fuera de esta etapa:** servidor, cuentas y permisos reales, garantía de no doble reserva entre teléfonos, chat en vivo, geolocalización, IA en "Flash IA", cobro real con tarjeta, almacenamiento de comprobantes, canje del 10+1 y cola de envíos sin conexión.
+**Membresía del jugador por cancha** (distinta de `memberships`, el plan del canchero):
+
+- Cada cancha decide si la usa, su precio, vigencia, tokens, si acepta anticipo de quien no la tiene y si se pierde al faltar. El canchero lo cambia al momento; un admin lo manda a votación. Las condiciones quedan fijas en cada venta.
+- La venta da un QR firmado y un código corto de un solo uso. En caja sirve a quien lo escanee; comprada en la app, solo a quien pagó. En la app la firma es de demostración; la real está en `supabase/membresias.sql`.
+- Con membresía vigente (hoy y el día del partido) se reserva sin anticipo y se paga en la cancha. Apagar el modo detiene las ventas, no las membresías activas.
+- Cada llegada suma un token. El partido gratis descuenta la meta y no suma. Cancelarlo devuelve los tokens.
+- "No llegó" la revoca, con tokens y racha en 0. Quitar la falta lo devuelve todo; "Reactivar" la devuelve con 0 tokens. Las reservas futuras ya hechas se conservan.
+
+**Fuera de esta etapa:** servidor, cuentas y permisos reales, garantía de no doble reserva entre teléfonos, chat en vivo, geolocalización, IA en "Flash IA", cobro real con tarjeta, almacenamiento de comprobantes y cola de envíos sin conexión.

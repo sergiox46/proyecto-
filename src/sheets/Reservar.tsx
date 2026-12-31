@@ -1,16 +1,18 @@
 import { useState } from 'react'
+import { AvisoSocio, BotonesSocio, BotonMembresia } from '../components/MembresiaJugador'
 import { Dias } from '../components/Dias'
 import { Hoja } from '../components/Hoja'
 import { Boton, Carril, Pastilla, Vacio } from '../components/ui'
 import { horaFin, promoEn, proximosDias, totalTurno, turnosLibres } from '../lib/agenda'
 import { anticipoPct } from '../lib/config'
 import { diaRelativo, dinero, nombreCorto } from '../lib/formato'
+import { accesoA } from '../lib/socios'
 import { useApartar } from '../state/apartar'
 import { useApp } from '../state/app'
 import type { Hora } from '../types/app'
 
 export function Reservar({ canchaId }: { canchaId?: string }) {
-  const { canchas, reservas, promociones, config, ahora, hoy } = useApp()
+  const { canchas, socios, perfil, reservas, promociones, config, ahora, hoy } = useApp()
   const { apartar } = useApartar()
   const abiertas = canchas.filter((c) => c.activa)
   const dias = proximosDias(hoy, 7)
@@ -26,6 +28,10 @@ export function Reservar({ canchaId }: { canchaId?: string }) {
   const anticipo = anticipoPct(config, cancha.anticipoPct)
   const turno = hora && libres.includes(hora) ? hora : null
 
+  const acceso = accesoA(cancha, socios, perfil.id, anticipo, ahora, turno ? new Date(`${dia}T${turno}:00`) : undefined)
+  const promo = turno ? promoEn(promociones, cancha.id, dia, turno) : undefined
+  const total = turno ? totalTurno(cancha, dia, turno, promo) : 0
+
   return (
     <Hoja titulo="Reservar cancha">
       <Carril etiqueta="Cancha">
@@ -33,6 +39,7 @@ export function Reservar({ canchaId }: { canchaId?: string }) {
           <Pastilla key={c.id} activa={c.id === cancha.id} onClick={() => { setElegida(c.id); setHora(null) }}>{nombreCorto(c.nombre)}</Pastilla>
         ))}
       </Carril>
+      <AvisoSocio cancha={cancha} acceso={acceso} />
       <Dias dias={dias} valor={dia} alCambiar={(f) => { setDia(f); setHora(null) }} />
       {libres.length === 0 ? (
         <Vacio>Sin turnos libres este día. Prueba con otro.</Vacio>
@@ -50,13 +57,18 @@ export function Reservar({ canchaId }: { canchaId?: string }) {
         </div>
       )}
       <div className="space-y-2">
-        <Boton disabled={!turno} className="min-h-14 w-full text-base" onClick={() => turno && apartar(cancha.id, dia, turno, true)}>
-          {turno ? `APARTAR POR ${config['reglas.apartado_min']} MINUTOS` : 'Elige un horario'}
-        </Boton>
+        {acceso.socio ? (
+          <BotonesSocio socio={acceso.socio} disabled={!turno} alReservar={(como) => turno && apartar(cancha.id, dia, turno, true, como)} />
+        ) : acceso.apartar && (
+          <Boton disabled={!turno} className="min-h-14 w-full text-base" onClick={() => turno && apartar(cancha.id, dia, turno, true)}>
+            {turno ? `APARTAR POR ${config['reglas.apartado_min']} MINUTOS` : 'Elige un horario'}
+          </Boton>
+        )}
         <p className="text-center text-sm text-tenue">
           {turno && `${diaRelativo(dia, hoy)}, ${turno} a ${horaFin(turno, cancha.duracionTurnoMin)}. `}
-          {anticipo ? `Anticipo del ${anticipo}% para confirmar.` : 'Sin anticipo.'}
+          {acceso.socio ? (turno ? `Pagas ${dinero(total)} en la cancha.` : 'Sin anticipo.') : !acceso.apartar ? (acceso.vende ? 'Aquí se reserva solo con membresía.' : 'Tu membresía vence antes de esa fecha.') : anticipo ? `Anticipo del ${anticipo}% para confirmar.` : 'Sin anticipo.'}
         </p>
+        {acceso.vende && <BotonMembresia cancha={cancha} principal={!acceso.apartar} />}
       </div>
     </Hoja>
   )

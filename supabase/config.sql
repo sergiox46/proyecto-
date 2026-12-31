@@ -2,7 +2,7 @@
 -- Cancha PWA · Configuración de la app
 -- Ejecutar después de schema.sql y rls.sql. Se puede volver a ejecutar completo.
 -- Si vuelves a ejecutar rls.sql, ejecuta otra vez este archivo: aquel retira
--- los permisos de las funciones internas.
+-- los permisos de las funciones internas. Después de este va membresias.sql.
 --
 -- La app cambia valores con cambiar_config():
 --   · Valor normal: se aplica al momento y queda en audit_logs y en el historial.
@@ -56,13 +56,18 @@ alter table public.admin_change_requests alter column config_key drop not null;
 alter table public.admin_change_requests add column if not exists tipo text not null default 'config';
 -- La persona afectada, cuando es un cargo o una membresía.
 alter table public.admin_change_requests add column if not exists objetivo_id uuid references public.profiles (id);
+alter table public.admin_change_requests add column if not exists pitch_id uuid references public.pitches (id);
 alter table public.admin_change_requests drop constraint if exists admin_change_requests_tipo;
 alter table public.admin_change_requests add constraint admin_change_requests_tipo check (
   (tipo = 'config' and config_key is not null and objetivo_id is null)
-  or (tipo in ('rol', 'membresia') and config_key is null and objetivo_id is not null));
+  or (tipo in ('rol', 'membresia') and config_key is null and objetivo_id is not null)
+  -- Condiciones de la membresía de una cancha; las aplica membresias.sql.
+  or (tipo = 'cancha' and config_key is null and objetivo_id is null and pitch_id is not null));
 -- Una sola votación abierta por valor y por persona.
 create unique index if not exists admin_change_requests_una_por_valor on public.admin_change_requests (config_key) where estado = 'abierta';
 create unique index if not exists admin_change_requests_una_por_persona on public.admin_change_requests (objetivo_id) where estado = 'abierta';
+
+create unique index if not exists admin_change_requests_una_por_cancha on public.admin_change_requests (pitch_id) where estado = 'abierta';
 
 -- La llave primaria impide votar dos veces.
 create table if not exists public.app_config_votes (
@@ -218,6 +223,10 @@ begin
     perform set_config('cancha.solicitud_config', '', true);
     return;
   end if;
+  if v.tipo = 'cancha' then
+    perform private.aplicar_reglas_cancha(v.pitch_id, v.new_value);
+    return;
+  end if;
   if v.tipo = 'rol' then
     update public.profiles set rol = v_valor::public.user_role where id = v.objetivo_id;
     if v_valor = 'canchero' then
@@ -270,7 +279,7 @@ begin
   -- Mayoría y al menos el quórum; si hay menos gente, todos. Un ajuste nunca pasa con una sola persona.
   -- Un cargo sí: el creador tiene que poder nombrar al primer admin.
   v_faltan := greatest(
-    case when v.tipo = 'config' then 2 else 1 end,
+    case when v.tipo in ('config', 'cancha') then 2 else 1 end,
     least(v_total, greatest(private.config_num('seguridad.quorum', 2), v_total / 2 + 1)));
 
   if v_si >= v_faltan then
@@ -525,19 +534,15 @@ end $$;
 create or replace trigger reserva_segun_config before insert on public.reservations
   for each row execute function private.reserva_segun_config();
 
--- XP, racha y partido gratis.
-alter table public.profiles drop constraint if exists profiles_contador_10_1_check;
-alter table public.profiles add constraint profiles_contador_10_1_check check (contador_10_1 between 0 and 20);
-comment on column public.profiles.contador_10_1 is 'Partidos acumulados hacia el gratis. Se detiene en reglas.cupon_meta; el canje aún no está definido.';
+-- XP y racha.
+comment on column public.profiles.contador_10_1 is 'Sin uso: el 10+1 se lleva en tokens por cancha, en pitch_memberships.';
 create or replace function private.sumar_partido() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   update public.profiles
   set partidos_jugados = partidos_jugados + 1,
       xp = xp + private.config_num('reglas.xp_partido', 10)
-           + case when racha >= private.config_num('reglas.racha_meta', 3) then private.config_num('reglas.xp_racha', 0) else 0 end,
-      -- Si la meta baja, nadie pierde los partidos que ya juntó.
-      contador_10_1 = greatest(contador_10_1, least(contador_10_1 + 1, private.config_num('reglas.cupon_meta', 10)))
+           + case when racha >= private.config_num('reglas.racha_meta', 3) then private.config_num('reglas.xp_racha', 0) else 0 end
   where id = new.jugador_id;
   return null;
 end $$;

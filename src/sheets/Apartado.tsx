@@ -3,13 +3,16 @@ import { useState, type ChangeEvent } from 'react'
 import { BotonDosToques } from '../components/BotonDosToques'
 import { BarraTiempo, Reloj } from '../components/Contador'
 import { Coperacha } from '../components/Coperacha'
+import { AvisoSocio, BotonesSocio, BotonMembresia } from '../components/MembresiaJugador'
 import { Hoja } from '../components/Hoja'
 import { Boton, Vacio } from '../components/ui'
 import { estadoActual, horaFin, yaEmpezo } from '../lib/agenda'
 import { problemaDe, TIPOS_COMPROBANTE } from '../lib/archivo'
 import { saldo } from '../lib/cobros'
+import { anticipoPct } from '../lib/config'
 import { diaRelativo, dinero } from '../lib/formato'
 import { cerrar } from '../lib/ruta'
+import { accesoA } from '../lib/socios'
 import { useApartar } from '../state/apartar'
 import { useApp } from '../state/app'
 import type { Cancha, MetodoAnticipo, Reserva } from '../types/app'
@@ -22,7 +25,7 @@ const TITULO: Partial<Record<Reserva['estado'], string>> = {
 }
 
 export function Apartado({ id }: { id?: string }) {
-  const { reservas, canchas, ahora, hoy, hacer, avisar } = useApp()
+  const { reservas, canchas, socios, config, perfil, ahora, hoy, hacer, avisar, refrescarHora } = useApp()
   const { apartar } = useApartar()
   const r = reservas.find((x) => x.id === id)
   const cancha = canchas.find((c) => c.id === r?.canchaId)
@@ -31,6 +34,7 @@ export function Apartado({ id }: { id?: string }) {
   const estado = estadoActual(r, ahora)
   const cuando = `${diaRelativo(r.fecha, hoy)}, ${r.inicio} a ${horaFin(r.inicio, r.duracionMin)}`
   const activa = estado === 'hold_5m' || estado === 'pendiente_comprobante' || estado === 'confirmada'
+  const acceso = accesoA(cancha, socios, perfil.id, anticipoPct(config, cancha.anticipoPct), ahora, new Date(`${r.fecha}T${r.inicio}:00`))
   const cancelar = () => {
     hacer({ tipo: 'estado_reserva', id: r.id, estado: 'cancelada' })
     avisar(estado === 'hold_5m' ? 'Turno liberado' : 'Reserva cancelada')
@@ -64,7 +68,21 @@ export function Apartado({ id }: { id?: string }) {
         </>
       )}
 
-      {estado === 'hold_5m' && <Anticipo reserva={r} cancha={cancha} />}
+      {estado === 'hold_5m' && (acceso.socio ? (
+        <div className="space-y-3">
+          <AvisoSocio cancha={cancha} acceso={acceso} />
+          <BotonesSocio socio={acceso.socio} alReservar={(como) => {
+            if (estadoActual(r, new Date()) !== 'hold_5m') return refrescarHora()
+            hacer({ tipo: 'usar_membresia', id: r.id, gratis: como === 'gratis' })
+            avisar(como === 'gratis' ? 'Partido gratis reservado' : 'Reserva confirmada')
+          }} />
+        </div>
+      ) : (
+        <>
+          {acceso.apartar && <Anticipo reserva={r} cancha={cancha} />}
+          {acceso.vende && <BotonMembresia cancha={cancha} principal={!acceso.apartar} />}
+        </>
+      ))}
 
       {activa && (
         <div className={`flex items-center justify-between gap-4 rounded-2xl border p-4 ${estado === 'confirmada' ? 'destacada' : 'border-linea bg-fondo'}`}>
@@ -79,16 +97,16 @@ export function Apartado({ id }: { id?: string }) {
       {(estado === 'pendiente_comprobante' || estado === 'confirmada') && (
         <p className="text-sm text-tenue">
           {estado === 'pendiente_comprobante' && (r.anticipo.metodo ? 'El canchero revisa tu comprobante. ' : 'El canchero tiene que aceptar tu turno. ')}
-          {saldo(r) === 0 ? 'Ya está pagada por completo.' : `En la cancha pagas ${dinero(saldo(r))}.`}
+          {r.gratis ? 'Partido gratis con tus tokens.' : saldo(r) === 0 ? 'Ya está pagada por completo.' : `En la cancha pagas ${dinero(saldo(r))}.`}
         </p>
       )}
 
-      {activa && <Coperacha total={r.total} anticipo={r.anticipo.monto} formato={cancha.formato} resumen={`${cancha.nombre}, ${cuando}`} />}
+      {activa && !r.gratis && <Coperacha total={r.total} anticipo={r.anticipo.monto} formato={cancha.formato} resumen={`${cancha.nombre}, ${cuando}`} />}
 
       {activa && !yaEmpezo(r.fecha, r.inicio, ahora) && (
         estado === 'hold_5m'
           ? <Boton estilo="peligro" className="w-full" onClick={cancelar}>Soltar turno</Boton>
-          : <BotonDosToques texto="Cancelar reserva" seguro="Toca otra vez para cancelar" alConfirmar={cancelar} />
+          : <BotonDosToques texto="Cancelar reserva" seguro={r.gratis ? 'Toca otra vez: recuperas tus tokens' : 'Toca otra vez para cancelar'} alConfirmar={cancelar} />
       )}
     </Hoja>
   )

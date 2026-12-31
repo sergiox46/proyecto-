@@ -19,6 +19,7 @@ export function marcas(p: Perfil, retas: Reta[]): { ganados: number; racha: numb
     if (!lado || !r.acta) continue
     const diferencia = (r.acta.golesLocal - r.acta.golesRival) * (lado === 'local' ? 1 : -1)
     if (diferencia > 0) ganados++
+    if (p.rachaDesde && (r.acta.validadaEn ?? '') <= p.rachaDesde) continue
     racha = diferencia > 0 ? racha + 1 : 0
   }
   return { ganados, racha }

@@ -1,6 +1,7 @@
 -- ============================================================================
 -- Cancha PWA · Permisos y políticas RLS
 -- Ejecutar después de schema.sql. Se puede volver a ejecutar completo.
+-- Si lo vuelves a ejecutar, ejecuta después config.sql y membresias.sql.
 --
 -- Dos capas:
 --   1. GRANT decide qué tablas y columnas toca la app.

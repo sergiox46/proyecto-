@@ -4,9 +4,9 @@ import { Cobrar, METODO } from '../components/Cobrar'
 import { ElegirTurno } from '../components/ElegirTurno'
 import { Hoja } from '../components/Hoja'
 import { Boton, Campo, ENTRADA, Interruptor, Opciones, Pastilla, Seccion, Tarjeta, Vacio } from '../components/ui'
-import { precioHora, promoEn, reservaEn, sumarDias, totalTurno, yaEmpezo } from '../lib/agenda'
+import { aFecha, precioHora, promoEn, reservaEn, sumarDias, totalTurno, yaEmpezo } from '../lib/agenda'
 import { porRecuperar, type Cliente } from '../lib/clientes'
-import { caja, diaDe, porCobrar, turnosEntre } from '../lib/cobros'
+import { caja, conVentas, diaDe, porCobrar, turnosEntre } from '../lib/cobros'
 import { anticipoPct as anticipoMinimo, anticiposPosibles, rellenar } from '../lib/config'
 import { compartir } from '../lib/compartir'
 import { cerrar } from '../lib/ruta'
@@ -17,12 +17,14 @@ import { useMiCancha } from '../state/miCancha'
 import type { Cancha, Fecha, Formato, Hora, MetodoCobro, Tarifa } from '../types/app'
 
 export function Pagos() {
-  const { hoy } = useApp()
-  const { reservas } = useMiCancha()
+  const { hoy, compras } = useApp()
+  const { cancha, reservas } = useMiCancha()
   const [rango, setRango] = useState<'hoy' | 'semana'>('hoy')
   const [abierto, setAbierto] = useState<string>()
-  const turnos = turnosEntre(reservas, rango === 'hoy' ? hoy : sumarDias(hoy, -6), hoy)
-  const total = caja(turnos)
+  const desde = rango === 'hoy' ? hoy : sumarDias(hoy, -6)
+  const turnos = turnosEntre(reservas, desde, hoy)
+  const ventas = compras.filter((c) => c.canchaId === cancha?.id && c.pagadaEn && c.estado !== 'anulada' && aFecha(new Date(c.pagadaEn)) >= desde)
+  const total = conVentas(caja(turnos), ventas)
   const deudas = porCobrar(reservas, hoy)
   const cobrados = turnos.filter(({ r, fecha }) => diaDe(r, fecha).cobro)
   return (
@@ -53,6 +55,19 @@ export function Pagos() {
           )
         })}
       </Seccion>
+
+      {ventas.length > 0 && (
+        <Seccion titulo="Membresías">
+          <ul className="divide-y divide-linea">
+            {ventas.map((v) => (
+              <li key={v.id} className="flex items-center justify-between gap-3 py-2.5">
+                <div className="min-w-0"><p className="truncate font-medium">{v.nombre ?? 'Venta en caja'}</p><p className="text-sm text-tenue">{METODO[v.metodo]}</p></div>
+                <span className="font-semibold tabular-nums">{dinero(v.monto)}</span>
+              </li>
+            ))}
+          </ul>
+        </Seccion>
+      )}
 
       {cobrados.length > 0 && (
         <Seccion titulo="Cobrados">

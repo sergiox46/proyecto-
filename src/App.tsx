@@ -8,6 +8,8 @@ import { InicioJugador } from './screens/InicioJugador'
 import { Perfil } from './screens/Perfil'
 import { DetalleTurno, MoverPorLluvia, ReservaDePalabra, ValidarCodigo } from './sheets/Canchero'
 import { AgregarCancha, Clientes, Ofertas, Pagos, Precios } from './sheets/CancheroNegocio'
+import { Membresias, PaseMembresia, ReglasDeMembresia } from './sheets/CancheroMembresias'
+import { AdquirirMembresia, EscanearMembresia } from './sheets/Membresia'
 import { Apartado } from './sheets/Apartado'
 import { EditarPerfil } from './sheets/EditarPerfil'
 import { Fichajes, PedirRefuerzo } from './sheets/Fichajes'
@@ -25,10 +27,12 @@ const INICIO: Record<Rol, () => ReactNode> = { jugador: InicioJugador, anfitrion
 
 function hojaDe({ pestana, vista, id }: Ruta, perfil: TipoPerfil): ReactNode {
   if (pestana === 'perfil' && vista === 'editar') return <EditarPerfil />
+  if (pestana === 'perfil' && vista === 'escanear' && perfil.rol === 'jugador') return <EscanearMembresia />
   if (pestana !== 'reservas') return null
   if (perfil.rol === 'jugador') {
     if (vista === 'reservar') return <Reservar canchaId={id} />
     if (vista === 'apartado') return <Apartado id={id} />
+    if (vista === 'membresia') return <AdquirirMembresia canchaId={id} />
     if (vista === 'retas') return <Retas inicial={id} />
     if (vista === 'reta') return <PublicarReto />
     if (vista === 'fichajes') return <Fichajes perfil={perfil} inicial={id} />
@@ -43,6 +47,9 @@ function hojaDe({ pestana, vista, id }: Ruta, perfil: TipoPerfil): ReactNode {
     if (vista === 'ofertas') return <Ofertas />
     if (vista === 'clientes') return <Clientes />
     if (vista === 'precios') return <Precios />
+    if (vista === 'membresias') return <Membresias />
+    if (vista === 'pase') return <PaseMembresia id={id} />
+    if (vista === 'reglas') return <ReglasDeMembresia />
     if (vista === 'cancha') return <AgregarCancha />
   }
   return null

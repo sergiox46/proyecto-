@@ -36,8 +36,8 @@ interface PerfilBase {
   partidosGanados: number
   /** Victorias seguidas. */
   racha: number
-  /** Partidos hacia el gratis, hasta `reglas.cupon_meta`. */
-  cupon: number
+  /** Una falta la puso en cero: solo cuentan las victorias validadas después. */
+  rachaDesde?: Instante
   equipos: EquipoPerfil[]
   titulos: Titulo[]
   creadoEn: Instante
@@ -113,11 +113,69 @@ export interface Cancha {
   duracionTurnoMin: number
   /** Parte del total que se paga para confirmar. 0 = sin anticipo. */
   anticipoPct: number
+  /** Cómo vende membresías a sus jugadores. */
+  membresia: ReglasMembresia
   /** Datos que ve el jugador si paga por transferencia. */
   datosTransferencia: string
   /** Hora de inicio de cada turno del día. */
   turnos: Hora[]
   activa: boolean
+}
+
+// ── Membresía del jugador ───────────────────────────────────────────────────
+
+/** Las decide el canchero, o los admins por votación. Mismos campos que `pitches` en supabase/membresias.sql. */
+export interface ReglasMembresia {
+  /** membership_mode_enabled */
+  activa: boolean
+  /** membership_price */
+  precio: number
+  /** membership_duration_days */
+  dias: number
+  /** allow_deposit_fallback: quien no tiene membresía puede reservar con anticipo. */
+  conAnticipo: boolean
+  /** tokens_for_free_match */
+  tokens: number
+  /** revoke_on_no_show */
+  revocaNoShow: boolean
+}
+
+/** Un pago de membresía. Sus condiciones quedan fijas aunque la cancha cambie las suyas después. */
+export interface CompraMembresia {
+  id: ID
+  canchaId: ID
+  /** Vacío si se vendió en caja: la activa quien escanee el QR. */
+  jugadorId?: ID
+  nombre?: string
+  metodo: MetodoCobro
+  monto: number
+  dias: number
+  tokens: number
+  revocaNoShow: boolean
+  /** pendiente: falta validar el pago. lista: el QR se puede usar una vez. */
+  estado: 'pendiente' | 'lista' | 'canjeada' | 'anulada'
+  /** Respaldo del QR. */
+  codigo: string
+  comprobante?: Anticipo['comprobante']
+  creadaEn: Instante
+  pagadaEn?: Instante
+}
+
+export interface Socio {
+  id: ID
+  canchaId: ID
+  jugadorId: ID
+  nombre: string
+  compraId: ID
+  estado: 'activa' | 'revocada'
+  desde: Instante
+  venceEn: Instante
+  tokens: number
+  /** Tokens que cuesta un partido gratis. */
+  meta: number
+  revocaNoShow: boolean
+  /** Lo que tenía al perderla, por si la falta se marcó por error. */
+  perdida?: { reservaId: ID; fecha: Fecha; tokens: number; racha: number; rachaDesde?: Instante }
 }
 
 // ── Reservas ────────────────────────────────────────────────────────────────
@@ -178,6 +236,10 @@ export interface Reserva {
   /** Cuatro dígitos para el check-in. Los horarios cerrados no llevan. */
   codigo?: string
   promocionId?: ID
+  /** Reservó sin anticipo con esta membresía. */
+  socioId?: ID
+  /** La pagó con tokens. */
+  gratis?: boolean
   /** Turno fijo: ocupa el mismo día y hora todas las semanas desde `fecha`. */
   fijaSemanal: boolean
   /** Un turno fijo termina este día: desde aquí el horario queda libre. */
@@ -355,7 +417,7 @@ interface SolicitudBase {
   creadaEn: Instante
   resueltaEn?: Instante
 }
-export type Solicitud = SolicitudBase & ({ tipo: TipoCambioRol; objetivoId: ID } | { tipo: 'config'; clave: ClaveConfig; antes: ValorConfig; valor: ValorConfig })
+export type Solicitud = SolicitudBase & ({ tipo: TipoCambioRol; objetivoId: ID } | { tipo: 'config'; clave: ClaveConfig; antes: ValorConfig; valor: ValorConfig } | { tipo: 'reglas_cancha'; canchaId: ID; antes: ReglasMembresia; valor: ReglasMembresia })
 
 /** Un cambio publicado. Mismo registro que app_config_history: solo se agrega. */
 export interface CambioConfig {
@@ -371,7 +433,7 @@ export interface CambioConfig {
 
 // ── Auditoría ───────────────────────────────────────────────────────────────
 
-export type EntidadAuditada = 'perfil' | 'cancha' | 'reserva' | 'reta' | 'fichaje' | 'promocion' | 'cliente' | 'membresia' | 'panel' | 'solicitud' | 'config'
+export type EntidadAuditada = 'perfil' | 'cancha' | 'reserva' | 'reta' | 'fichaje' | 'promocion' | 'cliente' | 'membresia' | 'socio' | 'panel' | 'solicitud' | 'config'
 
 export type AccionAuditada =
   | 'crear'

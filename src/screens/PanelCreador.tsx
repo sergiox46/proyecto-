@@ -1,23 +1,26 @@
 import { Check, Clock3, Eye, TriangleAlert, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { Boton, Carril, Pastilla, Seccion, Tarjeta, Vacio } from '../components/ui'
+import { FormularioReglas } from '../components/FormularioReglas'
+import { Boton, Campo, Carril, ENTRADA, Pastilla, Seccion, Tarjeta, Vacio } from '../components/ui'
 import { aFecha } from '../lib/agenda'
-import { diaRelativo, horaDe, pares, ROL } from '../lib/formato'
+import { diaRelativo, horaDe, nombreCorto, pares, ROL } from '../lib/formato'
 import { asuntoDe, MOTIVOS, propuestasPara, puedeCancelar, recuento, SOLICITUD, votantes } from '../lib/gobierno'
+import { igual } from '../lib/config'
+import { diferencias, problemaReglas } from '../lib/socios'
 import { leerSistema, metricas } from '../lib/metricas'
 import { PRUEBAS } from '../lib/pruebas'
 import { useApp } from '../state/app'
-import type { Personal, Rol, Solicitud, TipoCambioRol } from '../types/app'
+import type { Cancha, Personal, Rol, Solicitud, TipoCambioRol } from '../types/app'
 import { Configuracion, type Borrador } from './Configuracion'
 
-type Vista = 'tablero' | 'configuracion' | 'directorio' | 'solicitudes' | 'bitacora'
+type Vista = 'tablero' | 'configuracion' | 'membresias' | 'directorio' | 'solicitudes' | 'bitacora'
 
 export function PanelCreador({ salir }: { salir: ReactNode }) {
   const { solicitudes, perfil, personal } = useApp()
   const [vista, setVista] = useState<Vista>('tablero')
   const [borrador, setBorrador] = useState<Borrador>({})
   const miVoto = solicitudes.filter((s) => s.estado === 'abierta' && !s.votos[perfil.id] && votantes(s, personal).some((p) => p.id === perfil.id)).length
-  const vistas: [Vista, string][] = [['tablero', 'Tablero'], ['configuracion', 'Configuración'], ['directorio', 'Directorio'], ['solicitudes', miVoto ? `Solicitudes (${miVoto})` : 'Solicitudes'], ['bitacora', 'Bitácora']]
+  const vistas: [Vista, string][] = [['tablero', 'Tablero'], ['configuracion', 'Configuración'], ['membresias', 'Membresías'], ['directorio', 'Directorio'], ['solicitudes', miVoto ? `Solicitudes (${miVoto})` : 'Solicitudes'], ['bitacora', 'Bitácora']]
   return (
     <div className="space-y-6">
       <header className="flex items-center justify-between gap-3">
@@ -27,6 +30,7 @@ export function PanelCreador({ salir }: { salir: ReactNode }) {
       <Carril etiqueta="Sección">{vistas.map(([v, t]) => <Pastilla key={v} activa={v === vista} onClick={() => setVista(v)}>{t}</Pastilla>)}</Carril>
       {vista === 'tablero' && <Tablero />}
       {vista === 'configuracion' && <Configuracion borrador={borrador} setBorrador={setBorrador} verDirectorio={() => setVista('directorio')} verSolicitudes={() => setVista('solicitudes')} />}
+      {vista === 'membresias' && <MembresiasPorCancha verSolicitudes={() => setVista('solicitudes')} />}
       {vista === 'directorio' && <Directorio alProponer={() => setVista('solicitudes')} />}
       {vista === 'solicitudes' && <Solicitudes />}
       {vista === 'bitacora' && <Bitacora />}
@@ -94,6 +98,47 @@ function Cifra({ nombre, valor, pie }: { nombre: string; valor: number; pie: str
   )
 }
 
+/** Las condiciones de cada cancha. Como afectan a terceros, un admin las propone y se votan. */
+function MembresiasPorCancha({ verSolicitudes }: { verSolicitudes: () => void }) {
+  const { canchas } = useApp()
+  const [id, setId] = useState(canchas[0]?.id)
+  const cancha = canchas.find((c) => c.id === id)
+  return (
+    <>
+      <Carril etiqueta="Cancha">{canchas.map((c) => <Pastilla key={c.id} activa={c.id === id} onClick={() => setId(c.id)}>{nombreCorto(c.nombre)}</Pastilla>)}</Carril>
+      {cancha ? <ReglasPorVotar key={cancha.id} cancha={cancha} verSolicitudes={verSolicitudes} /> : <Vacio>No hay canchas.</Vacio>}
+    </>
+  )
+}
+
+function ReglasPorVotar({ cancha: c, verSolicitudes }: { cancha: Cancha; verSolicitudes: () => void }) {
+  const { solicitudes, hacer, avisar } = useApp()
+  const [reglas, setReglas] = useState(c.membresia)
+  const [motivo, setMotivo] = useState('')
+  if (solicitudes.some((s) => s.estado === 'abierta' && s.tipo === 'reglas_cancha' && s.canchaId === c.id)) {
+    return <Tarjeta className="space-y-3"><p>Hay un cambio de esta cancha en votación.</p><Boton estilo="suave" className="w-full" onClick={verSolicitudes}>VER SOLICITUDES</Boton></Tarjeta>
+  }
+  const problema = problemaReglas(reglas)
+  const sinCambios = igual(reglas, c.membresia)
+  const proponer = () => {
+    hacer({ tipo: 'reglas_membresia', id: crypto.randomUUID(), canchaId: c.id, reglas, motivo: motivo.trim() || 'Ajuste de membresía' })
+    avisar('Solicitud creada')
+    verSolicitudes()
+  }
+  return (
+    <>
+      <Tarjeta><FormularioReglas valor={reglas} alCambiar={setReglas} /></Tarjeta>
+      {!sinCambios && !problema && (
+        <>
+          <p className="text-sm"><span className="text-tenue">Cambia </span>{diferencias(c.membresia, reglas)}</p>
+          <Campo etiqueta="Motivo para los demás admins (opcional)"><input value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} className={ENTRADA} /></Campo>
+        </>
+      )}
+      <Boton disabled={sinCambios || Boolean(problema)} className="min-h-14 w-full text-base" onClick={proponer}>{problema || (sinCambios ? 'Sin cambios' : 'MANDAR A VOTACIÓN')}</Boton>
+    </>
+  )
+}
+
 const CARGO: Record<Personal['cargo'], string> = { creador: 'Creador', admin: 'Admin', canchero: 'Canchero', sin_cargo: 'Sin cargo' }
 
 function Directorio({ alProponer }: { alProponer: () => void }) {
@@ -112,7 +157,7 @@ function Ficha({ p, alProponer }: { p: Personal; alProponer: () => void }) {
   const suspendida = membresia?.estado === 'suspendida'
   const [que, setQue] = useState<TipoCambioRol>()
   const posibles = propuestasPara(p, suspendida)
-  const enVotacion = solicitudes.some((s) => s.estado === 'abierta' && s.tipo !== 'config' && s.objetivoId === p.id)
+  const enVotacion = solicitudes.some((s) => s.estado === 'abierta' && 'objetivoId' in s && s.objetivoId === p.id)
   const proponer = (motivo: string) => {
     if (!que) return
     setQue(undefined)
@@ -156,9 +201,9 @@ function Solicitudes() {
 const FIN = { aprobada: 'Aprobada', rechazada: 'Rechazada', cancelada: 'Retirada' }
 
 function TarjetaSolicitud({ s }: { s: Solicitud }) {
-  const { personal, perfil, config, hacer, avisar } = useApp()
+  const { personal, perfil, canchas, config, hacer, avisar } = useApp()
   const { si, faltan } = recuento(s, personal, config['seguridad.quorum'])
-  const [titulo, detalle] = asuntoDe(s, personal)
+  const [titulo, detalle] = asuntoDe(s, personal, canchas)
   const lista = votantes(s, personal)
   const abierta = s.estado === 'abierta'
   const puedo = abierta && !s.votos[perfil.id] && lista.some((p) => p.id === perfil.id)

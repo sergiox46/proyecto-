@@ -29,4 +29,4 @@ El diseño y lo pendiente están en `docs/superpowers/specs/`.
 
 ## Base de datos
 
-En el editor SQL de Supabase, en este orden: `supabase/schema.sql`, `supabase/rls.sql` y `supabase/config.sql`. Los dos últimos se pueden repetir; después de repetir `rls.sql`, repite también `config.sql`.
+En el editor SQL de Supabase, en este orden: `supabase/schema.sql`, `supabase/rls.sql`, `supabase/config.sql` y `supabase/membresias.sql`. Menos el primero, todos se pueden repetir; al repetir uno, repite también los que le siguen.

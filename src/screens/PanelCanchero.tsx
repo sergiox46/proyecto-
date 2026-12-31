@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { ChevronRight, CloudRain, KeyRound, Percent, PhoneCall, Plus, Repeat, SlidersHorizontal, UserRoundX, Wallet, type LucideIcon } from 'lucide-react'
+import { BadgeCheck, ChevronRight, CloudRain, KeyRound, Percent, PhoneCall, Plus, Repeat, SlidersHorizontal, UserRoundX, Wallet, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Banner } from '../components/Banner'
 import { BotonDosToques } from '../components/BotonDosToques'
@@ -10,13 +10,14 @@ import { estadoActual, horaFin, proximosDias, reservaEn, yaEmpezo } from '../lib
 import { porRecuperar } from '../lib/clientes'
 import { diaDe, porCobrar, saldo } from '../lib/cobros'
 import { diaRelativo, dinero, nombreCorto } from '../lib/formato'
+import { vigenteSocio } from '../lib/socios'
 import { ir } from '../lib/ruta'
 import { useApp } from '../state/app'
 import { useMiCancha } from '../state/miCancha'
 import type { Fecha, Reserva } from '../types/app'
 
 export function PanelCanchero() {
-  const { promociones, config, ahora, hoy, hacer, avisar, elegirCancha } = useApp()
+  const { promociones, socios, compras, config, ahora, hoy, hacer, avisar, elegirCancha } = useApp()
   const { mias, cancha, membresia, vigente, reservas } = useMiCancha()
   const [dia, setDia] = useState(hoy)
   if (!cancha || !membresia) return <Vacio>Todavía no tienes una cancha. El creador la activa con tu membresía.</Vacio>
@@ -27,6 +28,8 @@ export function PanelCanchero() {
   const ocupados = (f: Fecha) => cancha.turnos.filter((t) => reservaEn(reservas, cancha.id, f, t, ahora)).length
   const deudas = porCobrar(reservas, hoy).length
   const ofertas = promociones.filter((p) => p.canchaId === cancha.id && p.activa && !yaEmpezo(p.fecha, p.inicio, ahora)).length
+  const porValidar = compras.filter((c) => c.canchaId === cancha.id && c.estado === 'pendiente').length
+  const activos = socios.filter((s) => s.canchaId === cancha.id && vigenteSocio(s, ahora)).length
   const perdidos = porRecuperar(reservas, hoy, ahora, config['flash.dias_inactividad']).length
 
   return (
@@ -49,13 +52,14 @@ export function PanelCanchero() {
 
       <div className="space-y-2.5">
         <Boton icono={PhoneCall} className="min-h-16 w-full text-base" onClick={() => ir('reservas/nueva')}>RESERVA DE PALABRA</Boton>
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2.5 [&>*:last-child:nth-child(odd)]:col-span-2">
           <Accion icono={KeyRound} texto="VALIDAR CÓDIGO" pie="Check-in al llegar" a="codigo" />
           <Accion icono={Wallet} texto="PAGOS" pie={deudas ? `${deudas} por cobrar` : 'Todo cobrado'} resalta={deudas > 0} a="pagos" />
           <Accion icono={Percent} texto="OFERTAS" pie={ofertas ? `${ofertas} ${ofertas === 1 ? 'activa' : 'activas'}` : 'Lanza una rápida'} a="ofertas" />
           {config['reglas.lluvia_activa'] && <Accion icono={CloudRain} texto="MOVER POR LLUVIA" pie="Cambia de fecha" a="lluvia" />}
           <Accion icono={UserRoundX} texto="CLIENTES" pie={perdidos ? `${perdidos} por recuperar` : 'Nadie por recuperar'} resalta={perdidos > 0} a="clientes" />
           <Accion icono={SlidersHorizontal} texto="PRECIOS" pie="Y anticipo" a="precios" />
+          <Accion icono={BadgeCheck} texto="MEMBRESÍAS" pie={porValidar ? `${porValidar} ${porValidar === 1 ? 'pago' : 'pagos'} por validar` : !cancha.membresia.activa ? 'Apagadas' : `${activos} ${activos === 1 ? 'activa' : 'activas'}`} resalta={porValidar > 0} a="membresias" />
         </div>
       </div>
 
@@ -125,7 +129,7 @@ function Ocupado({ r, fecha }: { r: Reserva; fecha: Fecha }) {
     : r.estado === 'hold_5m' ? 'Apartado, está pagando'
     : r.estado === 'pendiente_comprobante' ? 'Por confirmar'
     : d.noLlego ? 'No llegó'
-    : `${d.llegoEn ? 'Llegó · ' : ''}${debe ? `Debe ${dinero(debe)}` : 'Pagada'}`
+    : `${d.llegoEn ? 'Llegó · ' : ''}${r.gratis ? 'Partido gratis' : debe ? `Debe ${dinero(debe)}` : 'Pagada'}${r.socioId ? ' · Membresía' : ''}`
   return (
     <span className="min-w-0 flex-1">
       <span className="flex items-center gap-1.5 font-semibold">

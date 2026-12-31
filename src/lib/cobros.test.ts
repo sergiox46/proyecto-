@@ -63,11 +63,11 @@ describe('llegadas', () => {
     expect(marcarNoLlego(llego, hoy, true, ahora)).toBe(llego)
     expect(saldo(marcarNoLlego(r, hoy, true, ahora))).toBe(0)
   })
-  it('la llegada del jugador suma al 10+1 una sola vez', () => {
+  it('la llegada del jugador suma partido una sola vez', () => {
     const r = reserva({ jugadorId: DEMO.perfiles.jugador.id })
     const accion = { tipo: 'check_in' as const, id: 'r', fecha: hoy, actor: { actorId: 'x', actorRol: 'anfitrion' as const }, ahora }
     const uno = reductor({ ...DEMO, reservas: [r] }, accion)
-    expect(reductor(uno, accion).perfiles.jugador.cupon).toBe(DEMO.perfiles.jugador.cupon + 1)
+    expect(reductor(uno, accion).perfiles.jugador.partidosJugados).toBe(DEMO.perfiles.jugador.partidosJugados + 1)
   })
 })
 

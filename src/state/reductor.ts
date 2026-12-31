@@ -1,13 +1,14 @@
 import { aFecha, codigoLibre, estadoActual, hayChoque, membresiaVigente, reservaEn, sumarDias, vigente, yaEmpezo } from '../lib/agenda'
 import { agregarMensaje } from '../lib/chat'
-import { CATALOGO, definicion, igual, limpiar, mostrar, problemaConfig, rellenar, type ClaveConfig, type Config, type ValorConfig } from '../lib/config'
+import { anticipoPct, CATALOGO, definicion, igual, limpiar, mostrar, problemaConfig, rellenar, type ClaveConfig, type Config, type ValorConfig } from '../lib/config'
 import { checkIn, cobrar, deshacerCobro, liberarDia, marcarNoLlego, moverPorLluvia, movibles } from '../lib/cobros'
 import { confirmarMarcador, cuposLibres, proponerMarcador, responderPostulacion } from '../lib/equipos'
 import { diaRelativo, dinero } from '../lib/formato'
 import { asuntoDe, nombreDe, propuestasPara, puedeCancelar, SOLICITUD, votar } from '../lib/gobierno'
 import { marcas } from '../lib/perfil'
+import { accesoA, compraAbierta, diferencias, partidosGratis, problemaCanje, problemaReglas, socioDe } from '../lib/socios'
 import type {
-  AccionAuditada, Asistencia, CambioConfig, Cancha, Conversacion, DatosEditables, EntidadAuditada, EventoAuditoria, Fecha, Fichaje, Formato, Hora, ID, Instante, Lado, Membresia, Mensaje, MetodoAnticipo, MetodoCobro, Perfil, Personal, Postulacion, Promocion, Reserva, Reta, Rol, Solicitud, TipoCambioRol, Voto,
+  AccionAuditada, Asistencia, CambioConfig, Cancha, CompraMembresia, Conversacion, DatosEditables, EntidadAuditada, EventoAuditoria, Fecha, Fichaje, Formato, Hora, ID, Instante, Lado, Membresia, Mensaje, MetodoAnticipo, MetodoCobro, Perfil, Personal, Postulacion, Promocion, ReglasMembresia, Reserva, Reta, Rol, Socio, Solicitud, TipoCambioRol, Voto,
 } from '../types/app'
 
 export interface Datos {
@@ -16,7 +17,11 @@ export interface Datos {
   historialConfig: CambioConfig[]
   /** Una cuenta de demostración por rol. */
   perfiles: Record<Rol, Perfil>
+  /** El plan de cada canchero con la app. */
   membresias: Membresia[]
+  /** Las de los jugadores en cada cancha, de la más nueva a la más vieja. */
+  socios: Socio[]
+  compras: CompraMembresia[]
   personal: Personal[]
   solicitudes: Solicitud[]
   /** Último aviso de regreso a cada cliente. */
@@ -61,6 +66,15 @@ export type Cambio =
   | { tipo: 'cancelar_solicitud'; id: ID }
   /** Un valor normal se guarda al momento; uno crítico abre una votación. */
   | { tipo: 'config'; id: ID; clave: ClaveConfig; valor: ValorConfig; motivo: string }
+  /** El canchero cambia las de su cancha al momento; un admin las propone y se votan. */
+  | { tipo: 'reglas_membresia'; id: ID; canchaId: ID; reglas: ReglasMembresia; motivo: string }
+  | { tipo: 'vender_membresia'; id: ID; canchaId: ID; metodo: MetodoCobro; codigo: string }
+  | { tipo: 'comprar_membresia'; id: ID; canchaId: ID; metodo: MetodoAnticipo; codigo: string; comprobante?: { nombre: string; url: string } }
+  | { tipo: 'resolver_compra'; id: ID; aprobar: boolean }
+  | { tipo: 'canjear_membresia'; id: ID }
+  /** Confirma un turno apartado sin anticipo, o gratis con tokens. */
+  | { tipo: 'usar_membresia'; id: ID; gratis: boolean }
+  | { tipo: 'reactivar_socio'; id: ID }
   | { tipo: 'crear_cancha'; id: ID; nombre: string; formato: Formato }
   | { tipo: 'mover_lluvia'; id: ID; fecha: Fecha; destino: { id: ID; fecha: Fecha; inicio: Hora } }
   | { tipo: 'aviso_cliente'; clave: string; nombre: string }
@@ -91,8 +105,36 @@ function conConfig(d: Datos, id: ID, clave: ClaveConfig, valor: ValorConfig, a: 
   return { ...d, config: { ...d.config, [clave]: valor }, historialConfig: [cambio, ...d.historialConfig] }
 }
 
+/** Quien no llega pierde la membresía de esa cancha, los tokens y la racha. */
+function revocar(d: Datos, r: Reserva, fecha: Fecha, ahora: Date): Datos {
+  const s = r.jugadorId && socioDe(d.socios, r.canchaId, r.jugadorId, ahora)
+  if (!s || !s.revocaNoShow || new Date(s.desde) > new Date(`${fecha}T${r.inicio}:00`)) return d
+  const { jugador } = d.perfiles
+  const suyo = jugador.id === s.jugadorId
+  const perdida = { reservaId: r.id, fecha, tokens: s.tokens, racha: suyo ? jugador.racha : 0, rachaDesde: suyo ? jugador.rachaDesde : undefined }
+  return {
+    ...d,
+    socios: editar(d.socios, s.id, { estado: 'revocada', tokens: 0, perdida }),
+    perfiles: suyo ? { ...d.perfiles, jugador: { ...jugador, racha: 0, rachaDesde: ahora.toISOString() } } : d.perfiles,
+  }
+}
+
+/** La falta se marcó por error: todo vuelve a como estaba, salvo que ya haya comprado otra. */
+function devolver(d: Datos, r: Reserva, fecha: Fecha, ahora: Date): Datos {
+  const s = d.socios.find((x) => x.estado === 'revocada' && x.perdida?.reservaId === r.id && x.perdida.fecha === fecha)
+  if (!s?.perdida || socioDe(d.socios, s.canchaId, s.jugadorId, ahora)) return d
+  const { tokens, racha, rachaDesde } = s.perdida
+  const { jugador } = d.perfiles
+  return {
+    ...d,
+    socios: editar(d.socios, s.id, { estado: 'activa', tokens, perdida: undefined }),
+    perfiles: jugador.id === s.jugadorId ? { ...d.perfiles, jugador: { ...jugador, racha, rachaDesde } } : d.perfiles,
+  }
+}
+
 function aplicar(d: Datos, s: Solicitud, a: { actor: Actor; ahora: Date }): Datos {
   if (s.tipo === 'config') return conConfig(d, `h-${s.id}`, s.clave, s.valor, a, s.id)
+  if (s.tipo === 'reglas_cancha') return { ...d, canchas: editar(d.canchas, s.canchaId, { membresia: s.valor }) }
   const cargo = ({ nombrar_admin: 'admin', quitar_admin: 'sin_cargo', nombrar_canchero: 'canchero', quitar_canchero: 'sin_cargo' } as Partial<Record<Solicitud['tipo'], Personal['cargo']>>)[s.tipo]
   const personal = cargo ? editar(d.personal, s.objetivoId, { cargo }) : d.personal
   if (s.tipo === 'nombrar_admin' || s.tipo === 'quitar_admin') return { ...d, personal }
@@ -122,6 +164,7 @@ export function reductor(d: Datos, a: Accion): Datos {
   })
   const quien = (id: ID) => d.reservas.find((r) => r.id === id)?.contacto.nombre ?? ''
   const cancha = (id: ID) => d.canchas.find((c) => c.id === id)?.nombre ?? ''
+  const esMia = (id: ID) => a.actor.actorRol === 'anfitrion' && d.canchas.some((c) => c.id === id && c.anfitrionId === a.actor.actorId)
 
   switch (a.tipo) {
     case 'editar_perfil': {
@@ -134,16 +177,27 @@ export function reductor(d: Datos, a: Accion): Datos {
     case 'crear_reserva': {
       // Última barrera local contra la doble reserva. La garantía real va en el servidor.
       if (hayChoque(d.reservas, a.reserva, a.ahora)) return d
-      const r = a.reserva
+      let r = a.reserva
+      const suCancha = d.canchas.find((c) => c.id === r.canchaId)
+      if (r.origen === 'app' && r.jugadorId && suCancha) {
+        const acceso = accesoA(suCancha, d.socios, r.jugadorId, anticipoPct(d.config, suCancha.anticipoPct), a.ahora, new Date(`${r.fecha}T${r.inicio}:00`))
+        if (!acceso.socio && !acceso.apartar) return d
+        if (acceso.socio) r = { ...r, anticipo: { monto: 0 } }
+      }
       const verbo = r.estado === 'bloqueada' ? 'Bloqueó' : r.estado === 'hold_5m' ? 'Apartó' : 'Reservó'
       return auditar({ ...d, reservas: [...d.reservas, r] }, 'crear', 'reserva', r.id, `${verbo} ${cancha(r.canchaId)} a las ${r.inicio}`)
     }
-    case 'estado_reserva':
+    case 'estado_reserva': {
+      const r = d.reservas.find((x) => x.id === a.id)
+      if (!r || r.estado === a.estado) return d
+      // Cancelar un partido gratis devuelve los tokens.
+      const socios = a.estado === 'cancelada' && r.gratis ? d.socios.map((s) => (s.id === r.socioId && s.estado === 'activa' ? { ...s, tokens: s.tokens + s.meta } : s)) : d.socios
       return auditar(
-        { ...d, reservas: editar(d.reservas, a.id, { estado: a.estado, venceEn: undefined }) },
+        { ...d, socios, reservas: editar(d.reservas, a.id, { estado: a.estado, venceEn: undefined }) },
         a.estado === 'confirmada' ? 'confirmar' : 'cancelar', 'reserva', a.id,
         `${a.estado === 'confirmada' ? 'Confirmó' : 'Canceló'} la reserva de ${quien(a.id)}`,
       )
+    }
     case 'enviar_anticipo': {
       const r = d.reservas.find((x) => x.id === a.id)
       if (!r || estadoActual(r, a.ahora) !== 'hold_5m') return d
@@ -178,14 +232,17 @@ export function reductor(d: Datos, a: Accion): Datos {
         : a.tipo === 'no_llego' ? `${a.valor ? 'Marcó' : 'Quitó'} que ${nombre} no llegó`
         : `Liberó una semana del turno fijo de ${nombre}`
       const jugador = d.perfiles.jugador
-      // Cada partido jugado cuenta para el gratis y da XP.
+      // Cada partido jugado da XP y, con membresía en esa cancha, un token. El gratis no da token.
+      const socio = a.tipo === 'check_in' && !r.gratis && r.jugadorId ? socioDe(d.socios, r.canchaId, r.jugadorId, a.ahora) : undefined
+      const conSocio = a.tipo === 'no_llego' ? (a.valor ? revocar : devolver)(d, r, a.fecha, a.ahora) : socio ? { ...d, socios: editar(d.socios, socio.id, { tokens: socio.tokens + 1 }) } : d
       const perfiles = a.tipo === 'check_in' && r.jugadorId === jugador.id
-        ? { ...d.perfiles, jugador: { ...jugador, partidosJugados: jugador.partidosJugados + 1, cupon: Math.max(jugador.cupon, Math.min(d.config['reglas.cupon_meta'], jugador.cupon + 1)),
+        ? { ...d.perfiles, jugador: { ...jugador, partidosJugados: jugador.partidosJugados + 1,
             xp: jugador.xp + d.config['reglas.xp_partido'] + (marcas(jugador, d.retas).racha >= d.config['reglas.racha_meta'] ? d.config['reglas.xp_racha'] : 0) } }
-        : d.perfiles
+        : conSocio.perfiles
+      const perdio = conSocio.socios !== d.socios && a.tipo === 'no_llego'
       return auditar(
-        { ...d, perfiles, reservas: d.reservas.map((x) => (x.id === a.id ? nueva : x)) },
-        a.tipo === 'cobrar' || a.tipo === 'deshacer_cobro' ? 'registrar_pago' : a.tipo === 'liberar_dia' ? 'cancelar' : 'actualizar', 'reserva', a.id, resumen,
+        { ...conSocio, perfiles, reservas: d.reservas.map((x) => (x.id === a.id ? nueva : x)) },
+        a.tipo === 'cobrar' || a.tipo === 'deshacer_cobro' ? 'registrar_pago' : a.tipo === 'liberar_dia' ? 'cancelar' : 'actualizar', 'reserva', a.id, resumen + (perdio ? (a.valor ? '. Perdió su membresía' : '. Recuperó su membresía') : ''),
       )
     }
     case 'terminar_fijo':
@@ -239,7 +296,7 @@ export function reductor(d: Datos, a: Accion): Datos {
     case 'proponer': {
       const persona = d.personal.find((p) => p.id === a.objetivoId)
       const suspendida = d.membresias.find((m) => m.cancheroId === a.objetivoId)?.estado === 'suspendida'
-      const repetida = d.solicitudes.some((s) => s.estado === 'abierta' && s.tipo !== 'config' && s.objetivoId === a.objetivoId)
+      const repetida = d.solicitudes.some((s) => s.estado === 'abierta' && 'objetivoId' in s && s.objetivoId === a.objetivoId)
       if (a.actor.actorRol !== 'admin' || !persona || repetida || !propuestasPara(persona, suspendida).includes(a.que)) return d
       // Proponer cuenta como el primer voto a favor.
       const base: Solicitud = { id: a.id, tipo: a.que, objetivoId: a.objetivoId, motivo: a.motivo, propuestaPor: a.actor.actorId, votos: {}, estado: 'abierta', creadaEn: a.ahora.toISOString() }
@@ -254,7 +311,7 @@ export function reductor(d: Datos, a: Accion): Datos {
       const quien = a.demoId ?? a.actor.actorId
       const nueva = votar(s, d.personal, quien, a.voto, a.ahora, d.config['seguridad.quorum'])
       if (nueva === s) return d
-      const asunto = asuntoDe(s, d.personal).join(', ')
+      const asunto = asuntoDe(s, d.personal, d.canchas).join(', ')
       const fin = nueva.estado === 'abierta' ? '' : ` Quedó ${nueva.estado}.`
       const siguiente = { ...d, solicitudes: d.solicitudes.map((x) => (x.id === s.id ? nueva : x)) }
       return auditar(nueva.estado === 'aprobada' ? aplicar(siguiente, nueva, a) : siguiente, 'votar', 'solicitud', s.id, `${nombreDe(quien, d.personal)}${a.demoId ? ' (demostración)' : ''} votó ${a.voto === 'si' ? 'a favor' : 'en contra'}: ${asunto}.${fin}`)
@@ -262,7 +319,7 @@ export function reductor(d: Datos, a: Accion): Datos {
     case 'cancelar_solicitud': {
       const s = d.solicitudes.find((x) => x.id === a.id)
       if (a.actor.actorRol !== 'admin' || !s || !puedeCancelar(s, a.actor.actorId, d.personal)) return d
-      return auditar({ ...d, solicitudes: d.solicitudes.map((x) => (x.id === s.id ? { ...x, estado: 'cancelada', resueltaEn: a.ahora.toISOString() } : x)) }, 'cancelar', 'solicitud', s.id, `Retiró la solicitud: ${asuntoDe(s, d.personal).join(', ')}`)
+      return auditar({ ...d, solicitudes: d.solicitudes.map((x) => (x.id === s.id ? { ...x, estado: 'cancelada', resueltaEn: a.ahora.toISOString() } : x)) }, 'cancelar', 'solicitud', s.id, `Retiró la solicitud: ${asuntoDe(s, d.personal, d.canchas).join(', ')}`)
     }
     case 'config': {
       const antes = d.config[a.clave]
@@ -275,13 +332,75 @@ export function reductor(d: Datos, a: Accion): Datos {
       const s = votar(base, d.personal, a.actor.actorId, 'si', a.ahora, d.config['seguridad.quorum'])
       return s === base ? d : auditar({ ...d, solicitudes: [s, ...d.solicitudes] }, 'proponer', 'solicitud', s.id, `Propuso: ${que}`)
     }
+    case 'reglas_membresia': {
+      const c = d.canchas.find((x) => x.id === a.canchaId)
+      if (!c || problemaReglas(a.reglas) || igual(c.membresia, a.reglas)) return d
+      const que = `membresía de ${c.nombre}, ${diferencias(c.membresia, a.reglas)}`
+      if (esMia(c.id)) return auditar({ ...d, canchas: editar(d.canchas, c.id, { membresia: a.reglas }) }, 'actualizar', 'cancha', c.id, `Cambió: ${que}`)
+      if (a.actor.actorRol !== 'admin' || d.solicitudes.some((s) => s.estado === 'abierta' && s.tipo === 'reglas_cancha' && s.canchaId === c.id)) return d
+      const base: Solicitud = { id: a.id, tipo: 'reglas_cancha', canchaId: c.id, antes: c.membresia, valor: a.reglas, motivo: a.motivo, propuestaPor: a.actor.actorId, votos: {}, estado: 'abierta', creadaEn: a.ahora.toISOString() }
+      const s = votar(base, d.personal, a.actor.actorId, 'si', a.ahora, d.config['seguridad.quorum'])
+      return s === base ? d : auditar({ ...d, solicitudes: [s, ...d.solicitudes] }, 'proponer', 'solicitud', s.id, `Propuso: ${que}`)
+    }
+    case 'vender_membresia':
+    case 'comprar_membresia': {
+      const c = d.canchas.find((x) => x.id === a.canchaId)
+      const enCaja = a.tipo === 'vender_membresia'
+      if (!c?.membresia.activa || d.compras.some((x) => x.id === a.id || x.codigo === a.codigo)) return d
+      const { actorId, actorRol } = a.actor
+      if (enCaja ? !esMia(c.id) : actorRol !== 'jugador' || !c.activa || compraAbierta(d.compras, c.id, actorId) || socioDe(d.socios, c.id, actorId, a.ahora)) return d
+      const pagada = enCaja || a.metodo === 'tarjeta'
+      const en = a.ahora.toISOString()
+      // Precio, vigencia y tokens salen de la cancha y se quedan así para esta compra.
+      const compra: CompraMembresia = {
+        id: a.id, canchaId: c.id, jugadorId: enCaja ? undefined : actorId, nombre: enCaja ? undefined : d.perfiles.jugador.nombre, metodo: a.metodo, monto: c.membresia.precio, dias: c.membresia.dias,
+        tokens: c.membresia.tokens, revocaNoShow: c.membresia.revocaNoShow, estado: pagada ? 'lista' : 'pendiente', codigo: a.codigo, comprobante: enCaja ? undefined : a.comprobante, creadaEn: en, pagadaEn: pagada ? en : undefined,
+      }
+      return auditar({ ...d, compras: [compra, ...d.compras] }, 'registrar_pago', 'socio', a.id, `${enCaja ? 'Vendió' : 'Compró'} una membresía de ${c.nombre} por ${dinero(compra.monto)} en ${a.metodo}`)
+    }
+    case 'resolver_compra': {
+      const c = d.compras.find((x) => x.id === a.id)
+      // Una compra pendiente se valida o se rechaza. Un QR de caja sin usar se puede anular.
+      if (!c || !esMia(c.canchaId) || !(c.estado === 'pendiente' || (c.estado === 'lista' && !a.aprobar && !c.jugadorId))) return d
+      const cambio: Partial<CompraMembresia> = a.aprobar ? { estado: 'lista', pagadaEn: a.ahora.toISOString() } : { estado: 'anulada' }
+      return auditar({ ...d, compras: editar(d.compras, c.id, cambio) }, a.aprobar ? 'confirmar' : 'cancelar', 'socio', c.id, a.aprobar ? `Validó el pago de la membresía de ${c.nombre}` : c.nombre ? `Rechazó el pago de la membresía de ${c.nombre}` : 'Anuló un QR de membresía')
+    }
+    case 'canjear_membresia': {
+      const c = d.compras.find((x) => x.id === a.id)
+      const { id, nombre } = d.perfiles.jugador
+      if (a.actor.actorRol !== 'jugador' || !c || problemaCanje(c, d.socios, id, a.ahora)) return d
+      const socio: Socio = {
+        id: `so-${c.id}`, canchaId: c.canchaId, jugadorId: id, nombre, compraId: c.id, estado: 'activa', desde: a.ahora.toISOString(),
+        venceEn: new Date(+a.ahora + c.dias * 86_400_000).toISOString(), tokens: 0, meta: c.tokens, revocaNoShow: c.revocaNoShow,
+      }
+      return auditar({ ...d, socios: [socio, ...d.socios], compras: editar(d.compras, c.id, { estado: 'canjeada', jugadorId: id, nombre }) }, 'activar', 'socio', socio.id, `${nombre} activó su membresía de ${cancha(c.canchaId)}`)
+    }
+    case 'usar_membresia': {
+      const r = d.reservas.find((x) => x.id === a.id)
+      if (!r?.jugadorId || r.jugadorId !== a.actor.actorId || estadoActual(r, a.ahora) !== 'hold_5m') return d
+      const s = socioDe(d.socios, r.canchaId, r.jugadorId, a.ahora, new Date(`${r.fecha}T${r.inicio}:00`))
+      if (!s || (a.gratis && partidosGratis(s) === 0)) return d
+      return auditar(
+        {
+          ...d,
+          socios: a.gratis ? editar(d.socios, s.id, { tokens: s.tokens - s.meta }) : d.socios,
+          reservas: editar(d.reservas, r.id, { estado: 'confirmada', venceEn: undefined, anticipo: { monto: 0 }, socioId: s.id, ...(a.gratis && { gratis: true, total: 0 }) }),
+        },
+        'confirmar', 'reserva', r.id, `${r.contacto.nombre} reservó con su membresía${a.gratis ? ', partido gratis' : ''}`,
+      )
+    }
+    case 'reactivar_socio': {
+      const s = d.socios.find((x) => x.id === a.id)
+      if (!s || !esMia(s.canchaId) || s.estado !== 'revocada' || new Date(s.venceEn) <= a.ahora || socioDe(d.socios, s.canchaId, s.jugadorId, a.ahora)) return d
+      return auditar({ ...d, socios: editar(d.socios, s.id, { estado: 'activa', perdida: undefined }) }, 'activar', 'socio', s.id, `Reactivó la membresía de ${s.nombre}`)
+    }
     case 'crear_cancha': {
       const mias = d.canchas.filter((c) => c.anfitrionId === a.actor.actorId)
       const membresia = d.membresias.find((m) => m.cancheroId === a.actor.actorId)
       const nombre = a.nombre.trim()
       if (a.actor.actorRol !== 'anfitrion' || !mias[0] || !membresia || !vigente(membresia, a.ahora) || mias.length >= d.config['reglas.tope_canchas'] || !nombre || nombre.length > 80) return d
       // Copia precios y horarios de la primera. Nace cerrada para que su dueño la revise antes.
-      const nueva: Cancha = { ...mias[0], id: a.id, nombre, formato: a.formato, activa: false }
+      const nueva: Cancha = { ...mias[0], id: a.id, nombre, formato: a.formato, activa: false, membresia: { ...mias[0].membresia, tokens: d.config['reglas.cupon_meta'] } }
       return auditar({ ...d, canchas: [...d.canchas, nueva], membresias: editar(d.membresias, membresia.id, { canchaIds: [...membresia.canchaIds, a.id] }) }, 'crear', 'cancha', a.id, `Agregó la cancha ${nombre}`)
     }
     case 'mover_lluvia': {

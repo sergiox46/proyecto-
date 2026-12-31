@@ -33,7 +33,7 @@ export function MuestraConfig({ clave, propuesta: c }: { clave: ClaveConfig; pro
     if (clave === 'reglas.lluvia_mensaje') return <Globo texto={rellenar(v as string, EJEMPLO)} />
     if (clave === 'precios.descuentos') return <p className="text-sm">Un turno de {dinero(45)} quedaría en {(v as number[]).map((n) => dinero(45 * (1 - n / 100))).join(', ')}.</p>
     if (clave === 'precios.anticipo_minimo') return <p className="text-sm">{v ? `En un turno de ${dinero(45)} se pagan al menos ${dinero((45 * (v as number)) / 100)} para confirmar.` : 'Cada cancha decide si pide anticipo.'}</p>
-    if (clave === 'reglas.cupon_meta') return <p className="text-sm">El jugador verá "Cupón {mostrar(clave, v)}+1".</p>
+    if (clave === 'reglas.cupon_meta') return <p className="text-sm">Una cancha nueva empezará con el {mostrar(clave, v)}+1.</p>
     return null
   }
   const muestra = contenido()

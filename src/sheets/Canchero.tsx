@@ -10,6 +10,7 @@ import { codigoLibre, estadoActual, hayChoque, horaFin, totalTurno, yaEmpezo } f
 import { conocidos } from '../lib/clientes'
 import { anticipoEn, checkIn, conCodigo, diaDe, esHoraDeLlegar, marcarNoLlego, movibles, saldo, type Turno } from '../lib/cobros'
 import { diaRelativo, dinero } from '../lib/formato'
+import { socioDe } from '../lib/socios'
 import { cerrar, reemplazar } from '../lib/ruta'
 import { useApp } from '../state/app'
 import { useMiCancha } from '../state/miCancha'
@@ -17,7 +18,7 @@ import type { Fecha, Hora, Reserva } from '../types/app'
 
 /** La clave es "reserva_fecha": un turno fijo tiene un detalle por semana. */
 export function DetalleTurno({ clave = '' }: { clave?: string }) {
-  const { config, hoy, ahora, hacer, avisar } = useApp()
+  const { config, socios, hoy, ahora, hacer, avisar } = useApp()
   const { reservas } = useMiCancha()
   const [id, dia] = clave.split('_')
   const r = reservas.find((x) => x.id === id)
@@ -32,7 +33,8 @@ export function DetalleTurno({ clave = '' }: { clave?: string }) {
     ['Cuándo', `${diaRelativo(fecha, hoy)}, ${r.inicio} a ${horaFin(r.inicio, r.duracionMin)}`],
     ...(r.fijaSemanal ? [['Repite', 'Cada semana'] as [string, string]] : []),
     ...(bloqueo ? [['Motivo', r.nota ?? 'Sin motivo'] as [string, string]] : [
-      ['Total', dinero(r.total)],
+      ['Total', r.gratis ? 'Gratis, pagó con tokens' : dinero(r.total)],
+      ...(r.socioId ? [['Membresía', 'Reservó sin anticipo']] : []),
       ...(pagado ? [['Anticipo', `${dinero(pagado)}, ${r.anticipo.metodo}`]] : []),
       ...(d.cobro ? [['Cobrado', `${dinero(d.cobro.monto)}, ${METODO[d.cobro.metodo].toLowerCase()}`]] : []),
       ['Código', r.codigo ?? ''], ['Teléfono', r.contacto.telefono || 'Sin teléfono'], ['Origen', r.origen === 'app' ? 'Reservó en la app' : 'De palabra'],
@@ -40,6 +42,12 @@ export function DetalleTurno({ clave = '' }: { clave?: string }) {
   ]
   const empezo = yaEmpezo(fecha, r.inicio, ahora)
   const puedeFaltar = marcarNoLlego(r, fecha, true, ahora) !== r
+  const socio = r.jugadorId ? socioDe(socios, r.canchaId, r.jugadorId, ahora) : undefined
+  const pierde = Boolean(socio?.revocaNoShow && new Date(socio.desde) <= new Date(`${fecha}T${r.inicio}:00`))
+  const falto = () => {
+    hacer({ tipo: 'no_llego', id: r.id, fecha, valor: true })
+    avisar(pierde ? 'No llegó. Perdió su membresía.' : 'Marcado como no llegó')
+  }
   const cancelar = (texto: string) => {
     avisar(texto)
     cerrar()
@@ -64,9 +72,11 @@ export function DetalleTurno({ clave = '' }: { clave?: string }) {
           {!d.llegoEn && !d.noLlego && esHoraDeLlegar(r, fecha, ahora) && <Boton icono={Check} className="min-h-13 w-full" onClick={() => { hacer({ tipo: 'check_in', id: r.id, fecha }); avisar('Llegada registrada') }}>YA LLEGÓ</Boton>}
           {saldo(r, fecha) > 0 && <Cobrar r={r} fecha={fecha} />}
           {d.cobro && <BotonDosToques texto="Deshacer cobro" seguro="Toca otra vez para deshacerlo" alConfirmar={() => { hacer({ tipo: 'deshacer_cobro', id: r.id, fecha }); avisar('Cobro deshecho') }} />}
+          {d.noLlego && socios.some((s) => s.perdida?.reservaId === r.id && s.perdida.fecha === fecha) && <p className="text-sm text-tenue">Perdió su membresía por esta falta. Si fue un error, quítala y la recupera con sus tokens.</p>}
           {d.noLlego
             ? <Boton estilo="suave" className="w-full" onClick={() => hacer({ tipo: 'no_llego', id: r.id, fecha, valor: false })}>Quitar "No llegó"</Boton>
-            : puedeFaltar && <Boton estilo="suave" icono={UserRoundX} className="w-full" onClick={() => { hacer({ tipo: 'no_llego', id: r.id, fecha, valor: true }); avisar('Marcado como no llegó') }}>NO LLEGÓ</Boton>}
+            : puedeFaltar && pierde ? <BotonDosToques texto="NO LLEGÓ" seguro="Toca otra vez: pierde su membresía y sus tokens" alConfirmar={falto} />
+            : puedeFaltar && <Boton estilo="suave" icono={UserRoundX} className="w-full" onClick={falto}>NO LLEGÓ</Boton>}
           {config['reglas.lluvia_activa'] && movibles([r], fecha, 0).length > 0 && fecha >= hoy && <Boton estilo="suave" icono={CloudRain} className="w-full" onClick={() => reemplazar(`reservas/lluvia/${r.id}_${fecha}`)}>MOVER POR LLUVIA</Boton>}
         </>
       )}

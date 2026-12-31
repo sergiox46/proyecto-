@@ -1,8 +1,9 @@
 import { aFecha, sumarDias, yaEmpezo } from '../lib/agenda'
 import { CONFIG_INICIAL } from '../lib/config'
+import { REGLAS_INICIALES } from '../lib/socios'
 import type { Datos } from '../state/reductor'
 import type {
-  Cancha, Conversacion, EventoAuditoria, Fecha, Fichaje, Hora, Membresia, Perfil, Personal, Promocion, Reserva, Reta, Rol, Solicitud,
+  Cancha, CompraMembresia, Conversacion, EventoAuditoria, Fecha, Fichaje, Hora, Membresia, Perfil, Personal, Promocion, Reserva, Reta, Rol, Socio, Solicitud,
 } from '../types/app'
 
 /** Datos de demostración. Se reemplazan por el backend sin tocar las pantallas. */
@@ -18,28 +19,28 @@ export const MI_EQUIPO = 'Atlético La Esquina'
 const perfiles: Record<Rol, Perfil> = {
   jugador: {
     id: 'u-sergio', rol: 'jugador', nombre: 'Sergio', telefono: '5555 0101', zona: 'San Marcos', posicion: 'medio',
-    categoria: 'libre', xp: 1340, partidosJugados: 38, partidosGanados: 23, racha: 3, cupon: 7, creadoEn: hace(90_000),
+    categoria: 'libre', xp: 1340, partidosJugados: 38, partidosGanados: 23, racha: 3, creadoEn: hace(90_000),
     equipos: [{ id: 'e-1', nombre: MI_EQUIPO, capitan: true }, { id: 'e-2', nombre: 'Los del Jueves', capitan: false }],
     titulos: [{ id: 'g-1', nombre: 'Campeón Copa San Marcos', anio: 2025 }, { id: 'g-2', nombre: 'Goleador del torneo nocturno', anio: 2024 }],
   },
   anfitrion: {
     id: 'u-canchero', rol: 'anfitrion', nombre: 'Sergio', telefono: '5555 0101', zona: 'San Marcos',
     complejo: 'Complejo San Marcos', creadoEn: hace(120_000),
-    xp: 520, partidosJugados: 12, partidosGanados: 5, racha: 0, cupon: 2, equipos: [{ id: 'e-3', nombre: 'Veteranos del Complejo', capitan: false }], titulos: [],
+    xp: 520, partidosJugados: 12, partidosGanados: 5, racha: 0, equipos: [{ id: 'e-3', nombre: 'Veteranos del Complejo', capitan: false }], titulos: [],
   },
   admin: { id: 'u-admin', rol: 'admin', nombre: 'Sergio', telefono: '5555 0101', zona: 'San Marcos', creadoEn: hace(200_000),
-    xp: 250, partidosJugados: 5, partidosGanados: 2, racha: 1, cupon: 0, equipos: [], titulos: [] },
+    xp: 250, partidosJugados: 5, partidosGanados: 2, racha: 1, equipos: [], titulos: [] },
 }
 
 const turnos: Hora[] = ['16:00', '17:30', '19:00', '20:30', '22:00']
 const comun = { zona: 'San Marcos', duracionTurnoMin: 90, turnos, activa: true, datosTransferencia: 'Banco de ejemplo · cuenta 0000 0000' }
 
 const canchas: Cancha[] = [
-  { ...comun, id: 'c-1', anfitrionId: 'u-canchero', nombre: 'Cancha Sintética El Campito', formato: 'futbol7', superficie: 'sintetica', techada: false, distanciaKm: 0.8, anticipoPct: 30,
+  { ...comun, id: 'c-1', anfitrionId: 'u-canchero', nombre: 'Cancha Sintética El Campito', formato: 'futbol7', superficie: 'sintetica', techada: false, distanciaKm: 0.8, anticipoPct: 30, membresia: { ...REGLAS_INICIALES, activa: true },
     tarifa: { base: 24, noche: 30, nocheDesde: '18:00', recargoFinDeSemana: 0 } },
-  { ...comun, id: 'c-2', anfitrionId: 'u-marta', nombre: 'Cancha 2', formato: 'futbol7', superficie: 'sintetica', techada: false, distanciaKm: 1.2, anticipoPct: 50,
+  { ...comun, id: 'c-2', anfitrionId: 'u-marta', nombre: 'Cancha 2', formato: 'futbol7', superficie: 'sintetica', techada: false, distanciaKm: 1.2, anticipoPct: 50, membresia: { ...REGLAS_INICIALES, activa: true, precio: 90, conAnticipo: false },
     tarifa: { base: 22, noche: 28, nocheDesde: '18:00', recargoFinDeSemana: 4 } },
-  { ...comun, id: 'c-3', anfitrionId: 'u-raul', nombre: 'La Techada', formato: 'futbol5', superficie: 'losa', techada: true, distanciaKm: 2.1, anticipoPct: 0,
+  { ...comun, id: 'c-3', anfitrionId: 'u-raul', nombre: 'La Techada', formato: 'futbol5', superficie: 'losa', techada: true, distanciaKm: 2.1, anticipoPct: 0, membresia: REGLAS_INICIALES,
     tarifa: { base: 16, noche: 20, nocheDesde: '18:00', recargoFinDeSemana: 4 } },
 ]
 
@@ -47,6 +48,21 @@ const membresias: Membresia[] = [
   { id: 'k-1', cancheroId: 'u-canchero', canchaIds: ['c-1'], estado: 'activa', venceEn: hace(-24 * 60 * 45) },
   { id: 'k-2', cancheroId: 'u-marta', canchaIds: ['c-2'], estado: 'activa', venceEn: hace(-24 * 60 * 5) },
   { id: 'k-3', cancheroId: 'u-raul', canchaIds: ['c-3'], estado: 'activa', venceEn: hace(-24 * 60 * 80) },
+]
+
+/** Los tres casos: El Campito vende y acepta anticipo, Cancha 2 es solo con membresía, La Techada no la usa. */
+const DIA = 24 * 60
+const socios: Socio[] = [
+  { id: 'so-1', canchaId: 'c-2', jugadorId: 'u-sergio', nombre: 'Sergio', compraId: 'cm-1', estado: 'activa', desde: hace(DIA * 200), venceEn: hace(-DIA * 165), tokens: 10, meta: 10, revocaNoShow: true },
+  { id: 'so-2', canchaId: 'c-1', jugadorId: 'u-21', nombre: 'Marcos Gil', compraId: 'cm-2', estado: 'activa', desde: hace(DIA * 90), venceEn: hace(-DIA * 275), tokens: 6, meta: 10, revocaNoShow: true },
+  { id: 'so-3', canchaId: 'c-1', jugadorId: 'u-22', nombre: 'Primos Ortega', compraId: 'cm-3', estado: 'revocada', desde: hace(DIA * 60), venceEn: hace(-DIA * 305), tokens: 0, meta: 10, revocaNoShow: true },
+]
+const venta = { dias: 365, tokens: 10, revocaNoShow: true }
+const compras: CompraMembresia[] = [
+  { ...venta, id: 'cm-4', canchaId: 'c-1', jugadorId: 'u-23', nombre: 'Dani Paredes', metodo: 'transferencia', monto: 120, estado: 'pendiente', codigo: 'K7MP3WXA', creadaEn: hace(35) },
+  { ...venta, id: 'cm-1', canchaId: 'c-2', jugadorId: 'u-sergio', nombre: 'Sergio', metodo: 'efectivo', monto: 90, estado: 'canjeada', codigo: 'QF4T8HNC', creadaEn: hace(DIA * 200), pagadaEn: hace(DIA * 200) },
+  { ...venta, id: 'cm-2', canchaId: 'c-1', jugadorId: 'u-21', nombre: 'Marcos Gil', metodo: 'efectivo', monto: 120, estado: 'canjeada', codigo: 'B9RD6VJE', creadaEn: hace(DIA * 90), pagadaEn: hace(DIA * 90) },
+  { ...venta, id: 'cm-3', canchaId: 'c-1', jugadorId: 'u-22', nombre: 'Primos Ortega', metodo: 'transferencia', monto: 120, estado: 'canjeada', codigo: 'Y3GS5UZA', creadaEn: hace(DIA * 60), pagadaEn: hace(DIA * 60) },
 ]
 
 const personal: Personal[] = [
@@ -147,5 +163,5 @@ const auditoria: EventoAuditoria[] = [
 ]
 
 export const DEMO: Datos = {
-  config: CONFIG_INICIAL, historialConfig: [], perfiles, personal, solicitudes, membresias, avisos: {}, canchas, reservas, retas, fichajes, promociones, conversaciones, auditoria,
+  config: CONFIG_INICIAL, historialConfig: [], perfiles, personal, solicitudes, membresias, socios, compras, avisos: {}, canchas, reservas, retas, fichajes, promociones, conversaciones, auditoria,
 }

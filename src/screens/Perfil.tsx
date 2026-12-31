@@ -2,7 +2,8 @@ import { CalendarCheck, ChevronRight, Flame, LayoutDashboard, Pencil, Shield, Tr
 import type { ReactNode } from 'react'
 import { Avatar } from '../components/Avatar'
 import { ConEmoji } from '../components/Emoji'
-import { Opciones, Seccion, Tarjeta } from '../components/ui'
+import { MisMembresias } from '../components/MembresiaJugador'
+import { Opciones, Seccion } from '../components/ui'
 import { ROL } from '../lib/formato'
 import { esCapitan, marcas, nivelDe } from '../lib/perfil'
 import { ir } from '../lib/ruta'
@@ -50,7 +51,7 @@ export function Perfil() {
         <Marca nombre="Racha activa"><Flame size={22} aria-hidden className={racha >= config['reglas.racha_meta'] ? 'text-acento' : 'text-tenue'} />{racha}</Marca>
       </dl>
 
-      <Cupon hechos={p.cupon} meta={config['reglas.cupon_meta']} />
+      {p.rol === 'jugador' && <MisMembresias />}
 
       <Seccion titulo="Mis equipos">
         <Lista icono={Shield} vacio="Todavía no estás en ningún equipo." filas={p.equipos.map((e) => ({ id: e.id, texto: e.nombre, dato: e.capitan ? 'Capitán' : 'Jugador' }))} />
@@ -74,25 +75,6 @@ function Marca({ nombre, children }: { nombre: string; children: ReactNode }) {
       <dt className="text-sm text-tenue">{nombre}</dt>
       <dd className="titular flex items-center justify-center gap-1 text-3xl tabular-nums">{children}</dd>
     </div>
-  )
-}
-
-export function Cupon({ hechos: total, meta }: { hechos: number; meta: number }) {
-  const hechos = Math.min(total, meta)
-  const faltan = meta - hechos
-  return (
-    <Tarjeta destacada className="space-y-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="titular text-lg">Cupón {meta}+1</h2>
-        <p className="titular text-acento tabular-nums">{hechos}/{meta}</p>
-      </div>
-      <div aria-hidden className="grid auto-cols-fr grid-flow-col gap-1.5">
-        {Array.from({ length: meta }, (_, i) => <span key={i} className={`h-2.5 rounded-full ${i < hechos ? 'bg-acento' : 'bg-linea'}`} />)}
-      </div>
-      <p className="text-sm text-tenue">
-        {faltan === 0 ? '¡Cupón completo! El próximo partido va gratis.' : `Te ${faltan === 1 ? 'falta 1 partido' : `faltan ${faltan} partidos`} para jugar uno gratis.`}
-      </p>
-    </Tarjeta>
   )
 }
 

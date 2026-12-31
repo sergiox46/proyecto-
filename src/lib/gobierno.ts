@@ -1,5 +1,6 @@
-import type { ID, Personal, Solicitud, TipoCambioRol, Voto } from '../types/app'
+import type { Cancha, ID, Personal, Solicitud, TipoCambioRol, Voto } from '../types/app'
 import { CATALOGO, mostrar } from './config'
+import { diferencias } from './socios'
 
 export const SOLICITUD: Record<TipoCambioRol, string> = {
   suspender_membresia: 'Suspender membresía', reactivar_membresia: 'Reactivar membresía', nombrar_admin: 'Nombrar admin', quitar_admin: 'Quitar admin',
@@ -17,27 +18,28 @@ export const MOTIVOS: Record<TipoCambioRol, string[]> = {
 export const nombreDe = (id: ID, personal: Personal[]) => personal.find((p) => p.id === id)?.nombre ?? ''
 
 /** De qué trata, en una línea. */
-export const asuntoDe = (s: Solicitud, personal: Personal[]): [titulo: string, detalle: string] =>
-  s.tipo === 'config' ? [CATALOGO[s.clave].etiqueta, `${mostrar(s.clave, s.antes)} → ${mostrar(s.clave, s.valor)}`] : [SOLICITUD[s.tipo], nombreDe(s.objetivoId, personal)]
+export const asuntoDe = (s: Solicitud, personal: Personal[], canchas: Cancha[]): [titulo: string, detalle: string] =>
+  s.tipo === 'reglas_cancha' ? [`Membresía de ${canchas.find((c) => c.id === s.canchaId)?.nombre ?? ''}`, diferencias(s.antes, s.valor)]
+  : s.tipo === 'config' ? [CATALOGO[s.clave].etiqueta, `${mostrar(s.clave, s.antes)} → ${mostrar(s.clave, s.valor)}`] : [SOLICITUD[s.tipo], nombreDe(s.objetivoId, personal)]
 
 const esAdmin = (p: Personal) => p.cargo === 'creador' || p.cargo === 'admin'
 
 /** Votan el creador y los admins, menos la persona afectada. */
-export const votantes = (s: Solicitud, personal: Personal[]) => personal.filter((p) => esAdmin(p) && (s.tipo === 'config' || p.id !== s.objetivoId))
+export const votantes = (s: Solicitud, personal: Personal[]) => personal.filter((p) => esAdmin(p) && !('objetivoId' in s && p.id === s.objetivoId))
 
 /**
  * Mayoría y al menos el quórum. Si no hay tanta gente, tienen que aprobar todos.
  * Un ajuste crítico nunca pasa con una sola persona; un cargo sí, porque el creador necesita nombrar al primer admin.
  */
-export function necesarios(cuantos: number, quorum: number, esConfig: boolean): number {
+export function necesarios(cuantos: number, quorum: number, esAjuste: boolean): number {
   const n = Math.min(cuantos, Math.max(quorum, Math.floor(cuantos / 2) + 1))
-  return Math.max(esConfig ? 2 : 1, n)
+  return Math.max(esAjuste ? 2 : 1, n)
 }
 
 export function recuento(s: Solicitud, personal: Personal[], quorum: number) {
   const lista = votantes(s, personal)
   const cuenta = (v: Voto) => lista.filter((p) => s.votos[p.id] === v).length
-  return { si: cuenta('si'), no: cuenta('no'), total: lista.length, faltan: necesarios(lista.length, quorum, s.tipo === 'config') }
+  return { si: cuenta('si'), no: cuenta('no'), total: lista.length, faltan: necesarios(lista.length, quorum, !('objetivoId' in s)) }
 }
 
 /** Un voto por persona, sin cambios. Se cierra en cuanto hay mayoría o ya no se puede alcanzar. */

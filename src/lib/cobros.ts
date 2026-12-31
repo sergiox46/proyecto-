@@ -1,4 +1,4 @@
-import type { DiaTurno, Fecha, MetodoCobro, Reserva } from '../types/app'
+import type { CompraMembresia, DiaTurno, Fecha, MetodoCobro, Reserva } from '../types/app'
 import { aFecha, caeEn, sumarDias, yaEmpezo, yaTermino } from './agenda'
 
 /** Una reserva en un día concreto. Un turno fijo da una por semana. */
@@ -47,7 +47,7 @@ export function checkIn(r: Reserva, fecha: Fecha, ahora: Date): Reserva {
 /** Solo desde la hora del turno, y nunca si ya llegó o ya pagó en la cancha. */
 export function marcarNoLlego(r: Reserva, fecha: Fecha, valor: boolean, ahora: Date): Reserva {
   const d = diaDe(r, fecha)
-  if (!jugable(r, fecha) || d.llegoEn || d.cobro || !yaEmpezo(fecha, r.inicio, ahora)) return r
+  if (!jugable(r, fecha) || Boolean(d.noLlego) === valor || d.llegoEn || d.cobro || !yaEmpezo(fecha, r.inicio, ahora)) return r
   return conDia(r, fecha, { noLlego: valor })
 }
 
@@ -89,6 +89,13 @@ export function caja(turnos: Turno[]): Caja {
     c.pendiente += saldo(r, fecha)
   }
   return c
+}
+
+/** Lo mismo más las membresías pagadas en esos días. */
+export function conVentas(c: Caja, ventas: CompraMembresia[]): Caja {
+  const porMetodo = { ...c.porMetodo }
+  for (const v of ventas) porMetodo[v.metodo] += v.monto
+  return { ...c, porMetodo, cobrado: c.cobrado + ventas.reduce((n, v) => n + v.monto, 0) }
 }
 
 /** El turno que espera ese código ahora. Mira también ayer por los que cruzan la medianoche. */
