@@ -3,12 +3,13 @@ import { WifiOff } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
 import { BarraInferior } from './components/BarraInferior'
 import { PESTANAS, useRuta, type Ruta } from './lib/ruta'
-import { AgendaCanchero } from './screens/AgendaCanchero'
 import { HiloChat, ListaChats } from './screens/Chat'
 import { InicioJugador } from './screens/InicioJugador'
 import { PanelCreador } from './screens/PanelCreador'
+import { PanelCanchero } from './screens/PanelCanchero'
 import { Perfil } from './screens/Perfil'
-import { DetalleTurno, NuevoTurno, Precios } from './sheets/Canchero'
+import { DetalleTurno, MoverPorLluvia, ReservaDePalabra, ValidarCodigo } from './sheets/Canchero'
+import { Clientes, Ofertas, Pagos, Precios } from './sheets/CancheroNegocio'
 import { Apartado } from './sheets/Apartado'
 import { EditarPerfil } from './sheets/EditarPerfil'
 import { Fichajes, PedirRefuerzo } from './sheets/Fichajes'
@@ -18,7 +19,7 @@ import { useApp } from './state/app'
 import { useChats } from './state/chats'
 import type { Perfil as TipoPerfil, Rol } from './types/app'
 
-const INICIO: Record<Rol, () => ReactNode> = { jugador: InicioJugador, anfitrion: AgendaCanchero, admin: PanelCreador }
+const INICIO: Record<Rol, () => ReactNode> = { jugador: InicioJugador, anfitrion: PanelCanchero, admin: PanelCreador }
 
 function hojaDe({ pestana, vista, id }: Ruta, perfil: TipoPerfil): ReactNode {
   if (pestana === 'perfil' && vista === 'editar') return <EditarPerfil />
@@ -32,9 +33,14 @@ function hojaDe({ pestana, vista, id }: Ruta, perfil: TipoPerfil): ReactNode {
     if (vista === 'refuerzo') return <PedirRefuerzo perfil={perfil} />
   }
   if (perfil.rol === 'anfitrion') {
-    if (vista === 'turno') return <DetalleTurno id={id} />
-    if (vista === 'nueva') return <NuevoTurno clave={id} />
-    if (vista === 'canchas') return <Precios />
+    if (vista === 'turno') return <DetalleTurno clave={id} />
+    if (vista === 'nueva') return <ReservaDePalabra clave={id} />
+    if (vista === 'codigo') return <ValidarCodigo />
+    if (vista === 'lluvia') return <MoverPorLluvia clave={id} />
+    if (vista === 'pagos') return <Pagos />
+    if (vista === 'ofertas') return <Ofertas />
+    if (vista === 'clientes') return <Clientes />
+    if (vista === 'precios') return <Precios />
   }
   return null
 }

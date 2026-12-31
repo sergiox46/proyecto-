@@ -1,13 +1,19 @@
-import { estadoActual, hayChoque } from '../lib/agenda'
+import { aFecha, codigoLibre, estadoActual, hayChoque, membresiaVigente, reservaEn, yaEmpezo } from '../lib/agenda'
 import { agregarMensaje } from '../lib/chat'
+import { checkIn, cobrar, deshacerCobro, liberarDia, marcarNoLlego, moverPorLluvia, movibles } from '../lib/cobros'
 import { confirmarMarcador, cuposLibres, proponerMarcador, responderPostulacion } from '../lib/equipos'
+import { diaRelativo, dinero } from '../lib/formato'
+import { META_CUPON } from '../lib/perfil'
 import type {
-  AccionAuditada, Asistencia, Cancha, Conversacion, DatosEditables, EntidadAuditada, EventoAuditoria, Fichaje, ID, Lado, Mensaje, MetodoAnticipo, Perfil, Postulacion, Promocion, Reserva, Reta, Rol, Tarifa,
+  AccionAuditada, Asistencia, Cancha, Conversacion, DatosEditables, EntidadAuditada, EventoAuditoria, Fecha, Fichaje, Hora, ID, Instante, Lado, Membresia, Mensaje, MetodoAnticipo, MetodoCobro, Perfil, Postulacion, Promocion, Reserva, Reta, Rol,
 } from '../types/app'
 
 export interface Datos {
   /** Una cuenta de demostración por rol. */
   perfiles: Record<Rol, Perfil>
+  membresias: Membresia[]
+  /** Último aviso de regreso a cada cliente. */
+  avisos: Record<string, Instante>
   canchas: Cancha[]
   reservas: Reserva[]
   retas: Reta[]
@@ -17,12 +23,18 @@ export interface Datos {
   auditoria: EventoAuditoria[]
 }
 
+/** Lo que el canchero ajusta en la pestaña Precios. */
+export type Precios = Pick<Cancha, 'tarifa' | 'anticipoPct' | 'datosTransferencia'>
+
 export type Cambio =
   | { tipo: 'editar_perfil'; datos: DatosEditables }
   | { tipo: 'crear_reserva'; reserva: Reserva }
   | { tipo: 'estado_reserva'; id: ID; estado: 'confirmada' | 'cancelada' }
   | { tipo: 'enviar_anticipo'; id: ID; metodo?: MetodoAnticipo; comprobante?: { nombre: string; url: string } }
-  | { tipo: 'pago_reserva'; id: ID; pagada: boolean }
+  | { tipo: 'cobrar'; id: ID; fecha: Fecha; metodo: MetodoCobro }
+  | { tipo: 'deshacer_cobro' | 'check_in' | 'liberar_dia'; id: ID; fecha: Fecha }
+  | { tipo: 'no_llego'; id: ID; fecha: Fecha; valor: boolean }
+  | { tipo: 'terminar_fijo'; id: ID; desde: Fecha }
   | { tipo: 'crear_reta'; reta: Reta }
   | { tipo: 'aceptar_reta'; id: ID; rival: string }
   | { tipo: 'soltar_reta'; id: ID }
@@ -35,8 +47,11 @@ export type Cambio =
   | { tipo: 'adherirse'; id: ID; postulacion: Postulacion }
   | { tipo: 'retirar_postulacion'; id: ID; jugadorId: ID }
   | { tipo: 'responder_postulacion'; id: ID; jugadorId: ID; aceptar: boolean }
+  | { tipo: 'mover_lluvia'; id: ID; fecha: Fecha; destino: { id: ID; fecha: Fecha; inicio: Hora } }
+  | { tipo: 'aviso_cliente'; clave: string; nombre: string }
+  | { tipo: 'crear_promo'; promo: Promocion }
   | { tipo: 'promo_activa'; id: ID; activa: boolean }
-  | { tipo: 'tarifa'; canchaId: ID; tarifa: Tarifa }
+  | { tipo: 'precios'; canchaId: ID; precios: Precios }
   | { tipo: 'cancha_activa'; canchaId: ID; activa: boolean }
   /** `asistencia` cambia la lista del partido; null me quita de ella. */
   | { tipo: 'mensaje'; conversacionId: ID; mensaje: Mensaje; asistencia?: Asistencia | null }
@@ -92,11 +107,40 @@ export function reductor(d: Datos, a: Accion): Datos {
         a.metodo ? `${quien(a.id)} envió el anticipo por ${a.metodo}` : `${quien(a.id)} pidió confirmar su reserva`,
       )
     }
-    case 'pago_reserva':
+    case 'cobrar':
+    case 'deshacer_cobro':
+    case 'check_in':
+    case 'no_llego':
+    case 'liberar_dia': {
+      const r = d.reservas.find((x) => x.id === a.id)
+      const nueva =
+        !r ? undefined
+        : a.tipo === 'cobrar' ? cobrar(r, a.fecha, a.metodo, a.ahora)
+        : a.tipo === 'deshacer_cobro' ? deshacerCobro(r, a.fecha)
+        : a.tipo === 'check_in' ? checkIn(r, a.fecha, a.ahora)
+        : a.tipo === 'no_llego' ? marcarNoLlego(r, a.fecha, a.valor, a.ahora)
+        : liberarDia(r, a.fecha)
+      if (!r || !nueva || nueva === r) return d
+      const nombre = r.contacto.nombre
+      const cobro = nueva.dias?.[a.fecha]?.cobro
+      const resumen =
+        a.tipo === 'cobrar' ? `Cobró ${dinero(cobro?.monto ?? 0)} a ${nombre} en ${a.metodo}`
+        : a.tipo === 'deshacer_cobro' ? `Deshizo el cobro de ${nombre}`
+        : a.tipo === 'check_in' ? `Marcó la llegada de ${nombre}`
+        : a.tipo === 'no_llego' ? `${a.valor ? 'Marcó' : 'Quitó'} que ${nombre} no llegó`
+        : `Liberó una semana del turno fijo de ${nombre}`
+      const jugador = d.perfiles.jugador
+      // Cada partido jugado cuenta para el 10+1.
+      const perfiles = a.tipo === 'check_in' && r.jugadorId === jugador.id
+        ? { ...d.perfiles, jugador: { ...jugador, partidosJugados: jugador.partidosJugados + 1, cupon: Math.min(META_CUPON, jugador.cupon + 1) } }
+        : d.perfiles
       return auditar(
-        { ...d, reservas: editar(d.reservas, a.id, { pago: a.pagada ? 'pagada' : 'sin_pagar' }) },
-        'registrar_pago', 'reserva', a.id, `${a.pagada ? 'Registró' : 'Quitó'} el pago de ${quien(a.id)}`,
+        { ...d, perfiles, reservas: d.reservas.map((x) => (x.id === a.id ? nueva : x)) },
+        a.tipo === 'cobrar' || a.tipo === 'deshacer_cobro' ? 'registrar_pago' : a.tipo === 'liberar_dia' ? 'cancelar' : 'actualizar', 'reserva', a.id, resumen,
       )
+    }
+    case 'terminar_fijo':
+      return auditar({ ...d, reservas: editar(d.reservas, a.id, { hasta: a.desde }) }, 'cancelar', 'reserva', a.id, `Terminó el turno fijo de ${quien(a.id)}`)
     case 'crear_reta':
       return auditar({ ...d, retas: [a.reta, ...d.retas] }, 'crear', 'reta', a.reta.id, `${a.reta.equipoLocal} publicó una reta`)
     case 'aceptar_reta':
@@ -141,11 +185,40 @@ export function reductor(d: Datos, a: Accion): Datos {
     }
     case 'crear_fichaje':
       return auditar({ ...d, fichajes: [a.fichaje, ...d.fichajes] }, 'crear', 'fichaje', a.fichaje.id, `${a.fichaje.titulo} publicó un fichaje`)
+    case 'mover_lluvia': {
+      const r = d.reservas.find((x) => x.id === a.id)
+      const { destino } = a
+      const turno = r && movibles([r], a.fecha, 0)[0]
+      if (!r || !turno || yaEmpezo(destino.fecha, destino.inicio, a.ahora)) return d
+      const [vieja, nueva] = moverPorLluvia(r, a.fecha, { ...destino, codigo: codigoLibre(d.reservas, r.canchaId, destino.fecha, a.ahora) }, a.ahora)
+      const resto = d.reservas.map((x) => (x.id === r.id ? vieja : x))
+      if (hayChoque(resto, nueva, a.ahora)) return d
+      const cuando = `${diaRelativo(destino.fecha, aFecha(a.ahora))}, ${destino.inicio}`
+      const texto = `Por la lluvia movimos tu turno: ${cuando}. Tu nuevo código es ${nueva.codigo}.`
+      const conversaciones = d.conversaciones.map((c) => {
+        // El jugador se entera por el chat y el partido de su equipo cambia de fecha.
+        if (c.tipo === 'canchero') return r.jugadorId === d.perfiles.jugador.id ? agregarMensaje(c, { id: `lluvia-${nueva.id}`, autorId: a.actor.actorId, texto, enviadoEn: a.ahora.toISOString() }, 'anfitrion') : c
+        return c.partido?.reservaId === r.id ? ({ ...c, partido: { ...c.partido, fecha: destino.fecha, hora: destino.inicio, reservaId: nueva.id } } as Conversacion) : c
+      })
+      return auditar({ ...d, conversaciones, reservas: [...resto, nueva] }, 'actualizar', 'reserva', r.id, `Movió por lluvia el turno de ${r.contacto.nombre} a ${destino.fecha}, ${destino.inicio}`)
+    }
+    case 'aviso_cliente':
+      return auditar({ ...d, avisos: { ...d.avisos, [a.clave]: a.ahora.toISOString() } }, 'actualizar', 'cliente', a.clave, `Mandó aviso de regreso a ${a.nombre}`)
+    case 'crear_promo': {
+      const p = a.promo
+      const libre = !reservaEn(d.reservas, p.canchaId, p.fecha, p.inicio, a.ahora) && !yaEmpezo(p.fecha, p.inicio, a.ahora)
+      if (!libre) return d
+      // Una sola oferta por horario: la nueva reemplaza a la anterior.
+      const otras = d.promociones.filter((x) => !(x.canchaId === p.canchaId && x.fecha === p.fecha && x.inicio === p.inicio))
+      return auditar({ ...d, promociones: [p, ...otras] }, 'crear', 'promocion', p.id, `Lanzó una oferta de −${p.descuentoPct}% en ${cancha(p.canchaId)}`)
+    }
     case 'promo_activa':
       return auditar({ ...d, promociones: editar(d.promociones, a.id, { activa: a.activa }) }, a.activa ? 'activar' : 'pausar', 'promocion', a.id, `${a.activa ? 'Activó' : 'Pausó'} una promoción`)
-    case 'tarifa':
-      return auditar({ ...d, canchas: editar(d.canchas, a.canchaId, { tarifa: a.tarifa }) }, 'actualizar', 'cancha', a.canchaId, `Cambió los precios de ${cancha(a.canchaId)}`)
+    case 'precios':
+      return auditar({ ...d, canchas: editar(d.canchas, a.canchaId, a.precios) }, 'actualizar', 'cancha', a.canchaId, `Cambió los precios de ${cancha(a.canchaId)}`)
     case 'cancha_activa':
+      // Con la membresía suspendida o vencida la cancha no se puede abrir.
+      if (a.activa && !membresiaVigente(d.membresias, a.canchaId, a.ahora)) return d
       return auditar({ ...d, canchas: editar(d.canchas, a.canchaId, { activa: a.activa }) }, a.activa ? 'activar' : 'pausar', 'cancha', a.canchaId, `${a.activa ? 'Abrió' : 'Cerró'} ${cancha(a.canchaId)}`)
     case 'mensaje':
       return { ...d, conversaciones: d.conversaciones.map((c) => (c.id === a.conversacionId ? agregarMensaje(c, a.mensaje, a.actor.actorRol, a.asistencia) : c)) }

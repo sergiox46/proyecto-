@@ -27,7 +27,7 @@ export function useApartar() {
     const total = totalTurno(cancha, fecha, inicio, promo)
     const reserva: Reserva = {
       id: crypto.randomUUID(), canchaId, fecha, inicio, duracionMin: cancha.duracionTurnoMin, jugadorId: perfil.id,
-      contacto: { nombre: perfil.nombre, telefono: perfil.telefono }, estado: 'hold_5m', pago: 'sin_pagar', origen: 'app',
+      contacto: { nombre: perfil.nombre, telefono: perfil.telefono }, estado: 'hold_5m', origen: 'app',
       total, anticipo: { monto: anticipoDe(total, cancha.anticipoPct) }, codigo: codigoLibre(reservas, canchaId, fecha, momento),
       promocionId: promo?.id, fijaSemanal: false,
       venceEn: new Date(+momento + MINUTOS_APARTADO * 60_000).toISOString(), creadaEn: momento.toISOString(),

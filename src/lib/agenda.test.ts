@@ -13,7 +13,7 @@ const cancha: Cancha = {
 }
 const reserva = (extra: Partial<Reserva> = {}): Reserva => ({
   id: 'r1', canchaId: 'c1', fecha: '2026-03-04', inicio: '19:00', duracionMin: 90, contacto: { nombre: 'A', telefono: '1' },
-  estado: 'confirmada', pago: 'sin_pagar', origen: 'app', total: 45, anticipo: { monto: 0 }, fijaSemanal: false, creadaEn: ahora.toISOString(), ...extra,
+  estado: 'confirmada', origen: 'app', total: 45, anticipo: { monto: 0 }, fijaSemanal: false, creadaEn: ahora.toISOString(), ...extra,
 })
 
 describe('disponibilidad', () => {

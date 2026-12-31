@@ -1,6 +1,6 @@
 import { aFecha, sumarDias, yaEmpezo } from '../lib/agenda'
 import type {
-  Cancha, Conversacion, EventoAuditoria, Fecha, Fichaje, Hora, Perfil, Promocion, Reserva, Reta, Rol,
+  Cancha, Conversacion, EventoAuditoria, Fecha, Fichaje, Hora, Membresia, Perfil, Promocion, Reserva, Reta, Rol,
 } from '../types/app'
 
 /** Datos de demostración. Se reemplazan por el backend sin tocar las pantallas. */
@@ -22,7 +22,7 @@ const perfiles: Record<Rol, Perfil> = {
   },
   anfitrion: {
     id: 'u-canchero', rol: 'anfitrion', nombre: 'Sergio', telefono: '5555 0101', zona: 'San Marcos',
-    complejo: 'Complejo San Marcos', canchaIds: ['c-1', 'c-2', 'c-3'], creadoEn: hace(120_000),
+    complejo: 'Complejo San Marcos', creadoEn: hace(120_000),
     nivel: 6, partidosJugados: 12, partidosGanados: 5, racha: 0, cupon: 2, equipos: [{ id: 'e-3', nombre: 'Veteranos del Complejo', capitan: false }], titulos: [],
   },
   admin: { id: 'u-admin', rol: 'admin', nombre: 'Sergio', telefono: '5555 0101', zona: 'San Marcos', creadoEn: hace(200_000),
@@ -30,32 +30,50 @@ const perfiles: Record<Rol, Perfil> = {
 }
 
 const turnos: Hora[] = ['16:00', '17:30', '19:00', '20:30', '22:00']
-const comun = { anfitrionId: 'u-canchero', zona: 'San Marcos', duracionTurnoMin: 90, turnos, activa: true, datosTransferencia: 'Banco de ejemplo · cuenta 0000 0000' }
+const comun = { zona: 'San Marcos', duracionTurnoMin: 90, turnos, activa: true, datosTransferencia: 'Banco de ejemplo · cuenta 0000 0000' }
 
 const canchas: Cancha[] = [
-  { ...comun, id: 'c-1', nombre: 'Cancha Sintética El Campito', formato: 'futbol7', superficie: 'sintetica', techada: false, distanciaKm: 0.8, anticipoPct: 30,
+  { ...comun, id: 'c-1', anfitrionId: 'u-canchero', nombre: 'Cancha Sintética El Campito', formato: 'futbol7', superficie: 'sintetica', techada: false, distanciaKm: 0.8, anticipoPct: 30,
     tarifa: { base: 24, noche: 30, nocheDesde: '18:00', recargoFinDeSemana: 0 } },
-  { ...comun, id: 'c-2', nombre: 'Cancha 2', formato: 'futbol7', superficie: 'sintetica', techada: false, distanciaKm: 1.2, anticipoPct: 50,
+  { ...comun, id: 'c-2', anfitrionId: 'u-marta', nombre: 'Cancha 2', formato: 'futbol7', superficie: 'sintetica', techada: false, distanciaKm: 1.2, anticipoPct: 50,
     tarifa: { base: 22, noche: 28, nocheDesde: '18:00', recargoFinDeSemana: 4 } },
-  { ...comun, id: 'c-3', nombre: 'La Techada', formato: 'futbol5', superficie: 'losa', techada: true, distanciaKm: 2.1, anticipoPct: 0,
+  { ...comun, id: 'c-3', anfitrionId: 'u-raul', nombre: 'La Techada', formato: 'futbol5', superficie: 'losa', techada: true, distanciaKm: 2.1, anticipoPct: 0,
     tarifa: { base: 16, noche: 20, nocheDesde: '18:00', recargoFinDeSemana: 4 } },
 ]
 
-const base = { duracionMin: 90, pago: 'sin_pagar' as const, fijaSemanal: false, anticipo: { monto: 0 }, creadaEn: hace(60) }
+const membresias: Membresia[] = [
+  { id: 'k-1', cancheroId: 'u-canchero', canchaId: 'c-1', estado: 'activa', venceEn: hace(-24 * 60 * 45) },
+  { id: 'k-2', cancheroId: 'u-marta', canchaId: 'c-2', estado: 'activa', venceEn: hace(-24 * 60 * 5) },
+  { id: 'k-3', cancheroId: 'u-raul', canchaId: 'c-3', estado: 'activa', venceEn: hace(-24 * 60 * 80) },
+]
+
+const base = { duracionMin: 90, fijaSemanal: false, anticipo: { monto: 0 }, creadaEn: hace(60) }
+
+const haceUnaSemana = sumarDias(proximo('20:30'), -7)
 
 const reservas: Reserva[] = [
   { ...base, id: 'r-0', canchaId: 'c-2', fecha: sumarDias(hoy, -6), inicio: '19:00', jugadorId: 'u-sergio', contacto: { nombre: 'Sergio', telefono: '5555 0101' },
-    estado: 'confirmada', pago: 'pagada', origen: 'app', total: 42, codigo: '7301' },
+    estado: 'confirmada', origen: 'app', total: 42, codigo: '7301', dias: { [sumarDias(hoy, -6)]: { llegoEn: hace(8640), cobro: { monto: 42, metodo: 'efectivo', en: hace(8640) } } } },
+  { ...base, id: 'r-6', canchaId: 'c-1', fecha: sumarDias(hoy, -1), inicio: '19:00', contacto: { nombre: 'Los Compadres', telefono: '5555 0190' },
+    estado: 'confirmada', origen: 'de_palabra', total: 45, codigo: '3316', dias: { [sumarDias(hoy, -1)]: { llegoEn: hace(1440) } } },
+  { ...base, id: 'r-7', canchaId: 'c-1', fecha: sumarDias(hoy, -1), inicio: '20:30', contacto: { nombre: 'Taller Medina', telefono: '5555 0147' },
+    estado: 'confirmada', origen: 'app', total: 45, codigo: '6402', anticipo: { monto: 13.5, metodo: 'tarjeta' },
+    dias: { [sumarDias(hoy, -1)]: { llegoEn: hace(1440), cobro: { monto: 31.5, metodo: 'transferencia', en: hace(1440) } } } },
+  { ...base, id: 'r-8', canchaId: 'c-1', fecha: sumarDias(hoy, -3), inicio: '22:00', contacto: { nombre: 'Primos Ortega', telefono: '5555 0129' },
+    estado: 'confirmada', origen: 'de_palabra', total: 45, codigo: '7745', dias: { [sumarDias(hoy, -3)]: { noLlego: true } } },
+  { ...base, id: 'r-9', canchaId: 'c-1', fecha: sumarDias(hoy, -26), inicio: '19:00', contacto: { nombre: 'Barbería Central', telefono: '5555 0158' },
+    estado: 'confirmada', origen: 'app', total: 45, codigo: '1190', dias: { [sumarDias(hoy, -26)]: { llegoEn: hace(37_440), cobro: { monto: 45, metodo: 'efectivo', en: hace(37_440) } } } },
   { ...base, id: 'r-1', canchaId: 'c-1', fecha: proximo('17:30'), inicio: '17:30', contacto: { nombre: 'Marta Ruiz', telefono: '5555 0134' },
     estado: 'pendiente_comprobante', origen: 'app', total: 36, codigo: '4182', anticipo: { monto: 10.8, metodo: 'transferencia' } },
-  { ...base, id: 'r-2', canchaId: 'c-1', fecha: proximo('20:30'), inicio: '20:30', contacto: { nombre: 'Los de la Oficina', telefono: '5555 0162' },
-    estado: 'confirmada', pago: 'pagada', origen: 'manual', total: 45, codigo: '2059', fijaSemanal: true },
+  { ...base, id: 'r-2', canchaId: 'c-1', fecha: haceUnaSemana, inicio: '20:30', contacto: { nombre: 'Los de la Oficina', telefono: '5555 0162' },
+    estado: 'confirmada', origen: 'de_palabra', total: 45, codigo: '2059', fijaSemanal: true,
+    dias: { [haceUnaSemana]: { llegoEn: hace(10_080), cobro: { monto: 45, metodo: 'efectivo', en: hace(10_080) } } } },
   { ...base, id: 'r-3', canchaId: 'c-2', fecha: proximo('20:30'), inicio: '20:30', contacto: { nombre: 'Deportivo San Marcos', telefono: '5555 0178' },
     estado: 'confirmada', origen: 'app', total: 42, codigo: '9637' },
   { ...base, id: 'r-5', canchaId: 'c-1', fecha: sumarDias(hoy, 2), inicio: '20:30', jugadorId: 'u-sergio', contacto: { nombre: 'Sergio', telefono: '5555 0101' },
     estado: 'confirmada', origen: 'app', total: 45, codigo: '5820', anticipo: { monto: 13.5, metodo: 'tarjeta' } },
   { ...base, id: 'r-4', canchaId: 'c-3', fecha: sumarDias(hoy, 1), inicio: '16:00', contacto: { nombre: 'Mantenimiento', telefono: '' },
-    estado: 'bloqueada', origen: 'manual', total: 0, nota: 'Cambio de luminarias' },
+    estado: 'bloqueada', origen: 'de_palabra', total: 0, nota: 'Cambio de luminarias' },
 ]
 
 const retas: Reta[] = [
@@ -112,4 +130,4 @@ const auditoria: EventoAuditoria[] = [
   { id: 'a-1', actorId: 'u-canchero', actorRol: 'anfitrion', accion: 'registrar_pago', entidad: 'reserva', entidadId: 'r-2', resumen: 'Registró el pago de Los de la Oficina', ocurridoEn: hace(58) },
 ]
 
-export const DEMO = { perfiles, canchas, reservas, retas, fichajes, promociones, conversaciones, auditoria }
+export const DEMO = { perfiles, membresias, avisos: {}, canchas, reservas, retas, fichajes, promociones, conversaciones, auditoria }

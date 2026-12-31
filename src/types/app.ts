@@ -65,7 +65,6 @@ export interface PerfilJugador extends PerfilBase {
 export interface PerfilAnfitrion extends PerfilBase {
   rol: 'anfitrion'
   complejo: string
-  canchaIds: ID[]
 }
 
 export interface PerfilAdmin extends PerfilBase {
@@ -75,6 +74,15 @@ export interface PerfilAdmin extends PerfilBase {
 export type Perfil = PerfilJugador | PerfilAnfitrion | PerfilAdmin
 
 // ── Canchas ─────────────────────────────────────────────────────────────────
+
+/** Cada membresía permite una sola cancha activa. */
+export interface Membresia {
+  id: ID
+  cancheroId: ID
+  canchaId: ID
+  estado: 'activa' | 'suspendida'
+  venceEn: Instante
+}
 
 export type Formato = 'futbol5' | 'futbol7' | 'futbol11'
 export type Superficie = 'sintetica' | 'natural' | 'losa'
@@ -131,8 +139,25 @@ export interface Anticipo {
   metodo?: MetodoAnticipo
   comprobante?: { nombre: string; url: string }
 }
-export type EstadoPago = 'sin_pagar' | 'pagada'
-export type OrigenReserva = 'app' | 'manual'
+export type MetodoCobro = 'efectivo' | 'transferencia' | 'tarjeta'
+
+/** Lo que el canchero cobra en la cancha, aparte del anticipo. */
+export interface Cobro {
+  monto: number
+  metodo: MetodoCobro
+  en: Instante
+}
+
+/** Lo que pasó un día concreto. Un turno fijo lleva uno por semana. */
+export interface DiaTurno {
+  cobro?: Cobro
+  llegoEn?: Instante
+  noLlego?: boolean
+  /** Esa semana no se juega y el horario queda libre. */
+  libre?: boolean
+}
+/** "de_palabra": la carga el canchero para quien llamó o llegó en persona. No lleva anticipo. */
+export type OrigenReserva = 'app' | 'de_palabra'
 
 export interface Reserva {
   id: ID
@@ -144,7 +169,6 @@ export interface Reserva {
   jugadorId?: ID
   contacto: { nombre: string; telefono: string }
   estado: EstadoReserva
-  pago: EstadoPago
   origen: OrigenReserva
   total: number
   anticipo: Anticipo
@@ -153,9 +177,14 @@ export interface Reserva {
   promocionId?: ID
   /** Turno fijo: ocupa el mismo día y hora todas las semanas desde `fecha`. */
   fijaSemanal: boolean
+  /** Un turno fijo termina este día: desde aquí el horario queda libre. */
+  hasta?: Fecha
+  dias?: Record<Fecha, DiaTurno>
   /** Un apartado (hold_5m) que pasa de este momento libera el horario. */
   venceEn?: Instante
   nota?: string
+  /** Reserva original que la lluvia obligó a mover. */
+  reprogramadaDe?: ID
   creadaEn: Instante
 }
 
@@ -240,11 +269,13 @@ export type Fichaje = Refuerzo | Disponible
 
 // ── Promociones ─────────────────────────────────────────────────────────────
 
+export type Descuento = 25 | 50 | 75
+
 export interface Promocion {
   id: ID
   canchaId: ID
   titulo: string
-  descuentoPct: 25 | 50 | 75
+  descuentoPct: Descuento
   fecha: Fecha
   inicio: Hora
   activa: boolean
@@ -304,7 +335,7 @@ export type Conversacion =
 
 // ── Auditoría ───────────────────────────────────────────────────────────────
 
-export type EntidadAuditada = 'perfil' | 'cancha' | 'reserva' | 'reta' | 'fichaje' | 'promocion'
+export type EntidadAuditada = 'perfil' | 'cancha' | 'reserva' | 'reta' | 'fichaje' | 'promocion' | 'cliente' | 'membresia' | 'panel' | 'solicitud'
 
 export type AccionAuditada =
   | 'crear'

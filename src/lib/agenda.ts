@@ -1,4 +1,4 @@
-import type { Cancha, Fecha, Hora, Promocion, Reserva } from '../types/app'
+import type { Cancha, Fecha, Hora, Membresia, Promocion, Reserva } from '../types/app'
 
 export function aFecha(d: Date): Fecha {
   const dos = (n: number) => String(n).padStart(2, '0')
@@ -40,9 +40,12 @@ export function ocupaHorario(r: Reserva, ahora: Date): boolean {
   return ['hold_5m', 'pendiente_comprobante', 'confirmada', 'bloqueada'].includes(estado)
 }
 
-function caeEn(r: Reserva, fecha: Fecha): boolean {
+const mismoDiaSemana = (a: Fecha, b: Fecha) => deFecha(a).getDay() === deFecha(b).getDay()
+
+export function caeEn(r: Reserva, fecha: Fecha): boolean {
+  if (r.dias?.[fecha]?.libre || (r.hasta && fecha >= r.hasta)) return false
   if (r.fecha === fecha) return true
-  return r.fijaSemanal && fecha > r.fecha && deFecha(r.fecha).getDay() === deFecha(fecha).getDay()
+  return r.fijaSemanal && fecha > r.fecha && mismoDiaSemana(r.fecha, fecha)
 }
 
 export function reservaEn(reservas: Reserva[], canchaId: string, fecha: Fecha, inicio: Hora, ahora: Date): Reserva | undefined {
@@ -56,7 +59,9 @@ export function hayChoque(reservas: Reserva[], nueva: Reserva, ahora: Date): boo
       r.canchaId === nueva.canchaId &&
       r.inicio === nueva.inicio &&
       ocupaHorario(r, ahora) &&
-      (caeEn(r, nueva.fecha) || caeEn(nueva, r.fecha)),
+      (r.fijaSemanal && nueva.fijaSemanal
+        ? mismoDiaSemana(r.fecha, nueva.fecha) && (!r.hasta || (r.hasta > nueva.fecha && r.hasta > r.fecha))
+        : nueva.fijaSemanal ? caeEn(nueva, r.fecha) : caeEn(r, nueva.fecha)),
   )
 }
 
@@ -87,7 +92,7 @@ export function yaTermino(r: Pick<Reserva, 'fecha' | 'inicio' | 'duracionMin'>, 
 /** El último turno que jugó, para repetirlo con un toque. */
 export function ultimoTurno(reservas: Reserva[], jugadorId: string, ahora: Date): Reserva | undefined {
   return reservas
-    .filter((r) => r.jugadorId === jugadorId && r.estado === 'confirmada' && yaTermino(r, ahora))
+    .filter((r) => r.jugadorId === jugadorId && r.estado === 'confirmada' && !r.dias?.[r.fecha]?.noLlego && yaTermino(r, ahora))
     .sort((a, b) => `${b.fecha}${b.inicio}`.localeCompare(`${a.fecha}${a.inicio}`))[0]
 }
 
@@ -116,7 +121,6 @@ export function codigoLibre(reservas: Reserva[], canchaId: string, fecha: Fecha,
   return codigo
 }
 
-/** Lo que falta pagar en la cancha. El anticipo solo descuenta si se envió. */
-export function saldo(r: Reserva): number {
-  return r.pago === 'pagada' ? 0 : r.total - (r.anticipo.metodo ? r.anticipo.monto : 0)
+export function membresiaVigente(membresias: Membresia[], canchaId: string, ahora: Date): boolean {
+  return membresias.some((m) => m.canchaId === canchaId && m.estado === 'activa' && new Date(m.venceEn) > ahora)
 }

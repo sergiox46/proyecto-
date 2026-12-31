@@ -5,8 +5,9 @@ import { BarraTiempo, Reloj } from '../components/Contador'
 import { Coperacha } from '../components/Coperacha'
 import { Hoja } from '../components/Hoja'
 import { Boton, Vacio } from '../components/ui'
-import { estadoActual, horaFin, saldo, yaEmpezo } from '../lib/agenda'
+import { estadoActual, horaFin, yaEmpezo } from '../lib/agenda'
 import { problemaDe, TIPOS_COMPROBANTE } from '../lib/archivo'
+import { saldo } from '../lib/cobros'
 import { diaRelativo, dinero } from '../lib/formato'
 import { cerrar } from '../lib/ruta'
 import { useApartar } from '../state/apartar'
@@ -78,7 +79,7 @@ export function Apartado({ id }: { id?: string }) {
       {(estado === 'pendiente_comprobante' || estado === 'confirmada') && (
         <p className="text-sm text-tenue">
           {estado === 'pendiente_comprobante' && (r.anticipo.metodo ? 'El canchero revisa tu comprobante. ' : 'El canchero tiene que aceptar tu turno. ')}
-          {r.pago === 'pagada' ? 'Ya está pagada por completo.' : `En la cancha pagas ${dinero(saldo(r))}.`}
+          {saldo(r) === 0 ? 'Ya está pagada por completo.' : `En la cancha pagas ${dinero(saldo(r))}.`}
         </p>
       )}
 

@@ -28,6 +28,13 @@
 - "Confirmo" y "Llego 10 min tarde" cuentan al jugador una sola vez en la asistencia. "Falta 1" solo avisa en el hilo: publicar la vacante se hace en Fichajes.
 - El código de una reta aparece al aceptarla, no antes.
 - Un comprobante subido en el chat también se envía al canchero si hay un turno apartado esperando anticipo.
+- El canchero ve una sola cancha, la de su membresía. Suspendida o vencida, no la puede abrir.
+- Cobro, llegada, "no llegó" y cancelación se guardan por día (`Reserva.dias`): en un turno fijo cada semana va por separado.
+- El código de check-in sirve desde una hora antes del turno hasta que termina, igual que en la base.
+- Mover por lluvia marca la reserva original y crea otra con lo ya pagado y un código nuevo. De un turno fijo mueve solo esa semana. Si el jugador usa la app, recibe un mensaje en el chat.
+- Quien no llegó no debe el resto; su anticipo cuenta como cobrado.
+- Una oferta por horario: la nueva reemplaza a la anterior.
+- "Por recuperar" reúne a quien faltó a su último turno o lleva 14 días sin jugar, y no tiene otro turno. El aviso sale por el menú de compartir del teléfono.
 - El rol viene de la cuenta y nadie lo cambia desde la app; en la base lo asigna el creador (`cambiar_rol`). El color y el panel dependen de ese rol.
 - Perfil: solo se editan nombre, foto, zona y edad. Nivel, marcas, cupón, equipos y títulos son de solo lectura.
 - Una reta suma a "Ganados" y a la racha cuando los dos equipos validan el acta. Empate o derrota cortan la racha.

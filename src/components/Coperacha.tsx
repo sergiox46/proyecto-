@@ -1,6 +1,7 @@
 import { Minus, Plus, Share2 } from 'lucide-react'
 import { useState } from 'react'
 import { coperacha } from '../lib/agenda'
+import { compartir } from '../lib/compartir'
 import { dinero } from '../lib/formato'
 import { useApp } from '../state/app'
 import type { Formato } from '../types/app'
@@ -17,18 +18,9 @@ export function Coperacha({ total, anticipo, formato, resumen }: { total: number
   const cada = coperacha(monto, n)
   const boton = 'grid size-12 place-items-center rounded-full border border-linea disabled:opacity-40'
 
-  const compartir = async () => {
+  const alCompartir = async () => {
     const texto = `${resumen}. Coperacha: ${dinero(cada)} cada uno (${n} jugadores).`
-    try {
-      if (navigator.share) await navigator.share({ text: texto })
-      else {
-        await navigator.clipboard.writeText(texto)
-        avisar('Mensaje copiado. Pégalo en el grupo.')
-      }
-    } catch (e) {
-      // Cerrar el menú de compartir no es un error.
-      if ((e as Error).name !== 'AbortError') avisar('No se pudo compartir desde este navegador.')
-    }
+    await compartir(texto, avisar)
   }
 
   return (
@@ -43,7 +35,7 @@ export function Coperacha({ total, anticipo, formato, resumen }: { total: number
         </div>
         <output aria-live="polite" className="text-right leading-tight"><b className="titular block text-2xl text-acento tabular-nums">{dinero(cada)}</b><span className="text-xs text-tenue">cada uno</span></output>
       </div>
-      <Boton estilo="suave" icono={Share2} className="w-full" onClick={compartir}>Compartir con el grupo</Boton>
+      <Boton estilo="suave" icono={Share2} className="w-full" onClick={alCompartir}>Compartir con el grupo</Boton>
     </section>
   )
 }
