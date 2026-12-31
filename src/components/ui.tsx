@@ -37,7 +37,7 @@ export function Pastilla({ activa, icono: Icono, children, ...resto }: { activa?
       whileTap={{ scale: 0.95 }}
       className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap ${
         activa ? 'border-acento bg-acento/15 text-acento' : 'border-linea bg-tarjeta text-texto'
-      }`}
+      } disabled:opacity-40`}
       {...resto}
     >
       {Icono && <Icono size={15} aria-hidden className={activa ? '' : 'text-tenue'} />}
@@ -69,7 +69,7 @@ export function Vacio({ children }: { children: ReactNode }) {
 /** Fila que se desplaza de lado y llega hasta el borde de la pantalla. */
 export function Carril({ children, etiqueta }: { children: ReactNode; etiqueta: string }) {
   return (
-    <div role="group" aria-label={etiqueta} className="sin-barra -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5">
+    <div role="group" aria-label={etiqueta} className="sin-barra relative -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5">
       {children}
     </div>
   )

@@ -39,7 +39,7 @@ export function Hoja({ titulo, children }: { titulo: string; children: ReactNode
         className="relative flex max-h-[90%] flex-col rounded-t-3xl border-t border-linea bg-tarjeta outline-none"
         initial={{ y: '100%' }}
         animate={{ y: 0 }}
-        exit={{ y: '100%' }}
+        exit={{ y: '100%', transition: { duration: 0.2, ease: 'easeIn' } }}
         transition={{ type: 'spring', stiffness: 420, damping: 40 }}
       >
         <div className="flex items-center justify-between gap-3 py-3 pr-2 pl-4">

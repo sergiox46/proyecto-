@@ -82,6 +82,10 @@ export interface Cancha {
   distanciaKm: number
   tarifa: Tarifa
   duracionTurnoMin: number
+  /** Parte del total que se paga para confirmar. 0 = sin anticipo. */
+  anticipoPct: number
+  /** Datos que ve el jugador si paga por transferencia. */
+  datosTransferencia: string
   /** Hora de inicio de cada turno del día. */
   turnos: Hora[]
   activa: boolean
@@ -89,8 +93,26 @@ export interface Cancha {
 
 // ── Reservas ────────────────────────────────────────────────────────────────
 
-/** "bloqueada" es un horario cerrado por el canchero (lluvia, torneo, mantenimiento). */
-export type EstadoReserva = 'pendiente' | 'confirmada' | 'cancelada' | 'vencida' | 'bloqueada'
+/**
+ * Mismos estados que reservation_status en supabase/schema.sql, más dos de la app:
+ * "vencida" (apartado de 5 minutos que se agotó) y "bloqueada" (horario cerrado por el canchero).
+ */
+export type EstadoReserva =
+  | 'hold_5m'
+  | 'pendiente_comprobante'
+  | 'confirmada'
+  | 'reprogramada_lluvia'
+  | 'no_llego'
+  | 'cancelada'
+  | 'vencida'
+  | 'bloqueada'
+export type MetodoAnticipo = 'tarjeta' | 'transferencia'
+
+export interface Anticipo {
+  monto: number
+  metodo?: MetodoAnticipo
+  comprobante?: { nombre: string; url: string }
+}
 export type EstadoPago = 'sin_pagar' | 'pagada'
 export type OrigenReserva = 'app' | 'manual'
 
@@ -107,10 +129,13 @@ export interface Reserva {
   pago: EstadoPago
   origen: OrigenReserva
   total: number
+  anticipo: Anticipo
+  /** Cuatro dígitos para el check-in. Los horarios cerrados no llevan. */
+  codigo?: string
   promocionId?: ID
   /** Turno fijo: ocupa el mismo día y hora todas las semanas desde `fecha`. */
   fijaSemanal: boolean
-  /** Una pendiente que pasa de este momento libera el horario. */
+  /** Un apartado (hold_5m) que pasa de este momento libera el horario. */
   venceEn?: Instante
   nota?: string
   creadaEn: Instante
@@ -119,7 +144,7 @@ export interface Reserva {
 // ── Retas ───────────────────────────────────────────────────────────────────
 
 export type EstadoReta = 'busca_rival' | 'aceptada' | 'jugada' | 'cancelada'
-export type NivelReta = 'libre' | 'intermedio' | 'competitivo'
+export type CategoriaReta = 'infantil' | 'juvenil' | 'libre'
 
 export interface Reta {
   id: ID
@@ -127,7 +152,7 @@ export interface Reta {
   equipoRival?: string
   creadorId: ID
   formato: Formato
-  nivel: NivelReta
+  categoria: CategoriaReta
   fecha: Fecha
   hora: Hora
   canchaId?: ID
@@ -161,7 +186,7 @@ export interface Promocion {
   id: ID
   canchaId: ID
   titulo: string
-  descuentoPct: number
+  descuentoPct: 25 | 50 | 75
   fecha: Fecha
   inicio: Hora
   activa: boolean

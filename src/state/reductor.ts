@@ -1,6 +1,6 @@
-import { hayChoque } from '../lib/agenda'
+import { estadoActual, hayChoque } from '../lib/agenda'
 import type {
-  AccionAuditada, Cancha, Conversacion, EntidadAuditada, EventoAuditoria, Fichaje, ID, Mensaje, Promocion, Reserva, Reta, Tarifa,
+  AccionAuditada, Cancha, Conversacion, EntidadAuditada, EventoAuditoria, Fichaje, ID, Mensaje, MetodoAnticipo, Promocion, Reserva, Reta, Tarifa,
 } from '../types/app'
 
 export interface Datos {
@@ -16,6 +16,7 @@ export interface Datos {
 export type Cambio =
   | { tipo: 'crear_reserva'; reserva: Reserva }
   | { tipo: 'estado_reserva'; id: ID; estado: 'confirmada' | 'cancelada' }
+  | { tipo: 'enviar_anticipo'; id: ID; metodo?: MetodoAnticipo; comprobante?: { nombre: string; url: string } }
   | { tipo: 'pago_reserva'; id: ID; pagada: boolean }
   | { tipo: 'crear_reta'; reta: Reta }
   | { tipo: 'aceptar_reta'; id: ID; rival: string }
@@ -50,7 +51,7 @@ export function reductor(d: Datos, a: Accion): Datos {
       // Última barrera local contra la doble reserva. La garantía real va en el servidor.
       if (hayChoque(d.reservas, a.reserva, a.ahora)) return d
       const r = a.reserva
-      const verbo = r.estado === 'bloqueada' ? 'Bloqueó' : 'Reservó'
+      const verbo = r.estado === 'bloqueada' ? 'Bloqueó' : r.estado === 'hold_5m' ? 'Apartó' : 'Reservó'
       return auditar({ ...d, reservas: [...d.reservas, r] }, 'crear', 'reserva', r.id, `${verbo} ${cancha(r.canchaId)} a las ${r.inicio}`)
     }
     case 'estado_reserva':
@@ -59,6 +60,17 @@ export function reductor(d: Datos, a: Accion): Datos {
         a.estado === 'confirmada' ? 'confirmar' : 'cancelar', 'reserva', a.id,
         `${a.estado === 'confirmada' ? 'Confirmó' : 'Canceló'} la reserva de ${quien(a.id)}`,
       )
+    case 'enviar_anticipo': {
+      const r = d.reservas.find((x) => x.id === a.id)
+      if (!r || estadoActual(r, a.ahora) !== 'hold_5m') return d
+      // La tarjeta confirma al instante; la transferencia espera a que el canchero revise.
+      const estado = a.metodo === 'tarjeta' ? 'confirmada' : 'pendiente_comprobante'
+      return auditar(
+        { ...d, reservas: editar(d.reservas, a.id, { estado, venceEn: undefined, anticipo: { ...r.anticipo, metodo: a.metodo, comprobante: a.comprobante } }) },
+        a.metodo ? 'registrar_pago' : 'actualizar', 'reserva', a.id,
+        a.metodo ? `${quien(a.id)} envió el anticipo por ${a.metodo}` : `${quien(a.id)} pidió confirmar su reserva`,
+      )
+    }
     case 'pago_reserva':
       return auditar(
         { ...d, reservas: editar(d.reservas, a.id, { pago: a.pagada ? 'pagada' : 'sin_pagar' }) },

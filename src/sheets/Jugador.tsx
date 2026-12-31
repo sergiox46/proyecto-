@@ -1,53 +1,70 @@
-import { MessageCircle } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { MessageCircle, Swords } from 'lucide-react'
+import { useState } from 'react'
 import { Dias } from '../components/Dias'
 import { Hoja } from '../components/Hoja'
-import { Boton, Campo, ENTRADA, Opciones, Tarjeta, Vacio } from '../components/ui'
+import { TarjetaReta } from '../components/TarjetaReta'
+import { Boton, Carril, Opciones, Pastilla, Tarjeta, Vacio } from '../components/ui'
 import { MI_EQUIPO } from '../data/demo'
 import { proximosDias, sumarDias, yaEmpezo } from '../lib/agenda'
-import { diaRelativo, FORMATO, NIVEL, POSICION } from '../lib/formato'
-import { cerrar } from '../lib/ruta'
+import { CATEGORIA, diaRelativo, FORMATO, nombreCorto, POSICION } from '../lib/formato'
+import { cerrar, reemplazar } from '../lib/ruta'
 import { useApp } from '../state/app'
-import type { Formato, NivelReta, Posicion, TipoFichaje } from '../types/app'
+import type { CategoriaReta, Formato, Posicion, TipoFichaje } from '../types/app'
 
 const pares = <K extends string>(o: Record<K, string>) => Object.entries(o) as [K, string][]
 
+export function Retas() {
+  const { retas, ahora } = useApp()
+  const [categoria, setCategoria] = useState<CategoriaReta | null>(null)
+  const lista = retas.filter((r) => ['busca_rival', 'aceptada'].includes(r.estado) && !yaEmpezo(r.fecha, r.hora, ahora) && (!categoria || r.categoria === categoria))
+  return (
+    <Hoja titulo="Retas">
+      <Boton icono={Swords} className="min-h-13 w-full text-base" onClick={() => reemplazar('reservas/reta')}>PUBLICAR RETA</Boton>
+      <Carril etiqueta="Categoría">
+        {pares(CATEGORIA).map(([v, t]) => <Pastilla key={v} activa={categoria === v} onClick={() => setCategoria(categoria === v ? null : v)}>{t}</Pastilla>)}
+      </Carril>
+      <div className="space-y-3">
+        {lista.length === 0 && <Vacio>Nadie busca rival aquí. Publica tú la primera reta.</Vacio>}
+        {lista.map((r) => <TarjetaReta key={r.id} reta={r} enHoja />)}
+      </div>
+    </Hoja>
+  )
+}
+
+/** Todo con toques: el equipo es el tuyo y la hora sale de los turnos habituales. */
 export function PublicarReta() {
   const { perfil, canchas, ahora, hoy, hacer, avisar } = useApp()
-  const [equipo, setEquipo] = useState(MI_EQUIPO)
+  const abiertas = canchas.filter((c) => c.activa)
+  const horas = [...new Set(abiertas.flatMap((c) => c.turnos))].sort()
   const [formato, setFormato] = useState<Formato>('futbol7')
-  const [nivel, setNivel] = useState<NivelReta>('libre')
+  const [categoria, setCategoria] = useState<CategoriaReta>('libre')
   const [dia, setDia] = useState(sumarDias(hoy, 1))
   const [hora, setHora] = useState('20:30')
-  const [canchaId, setCancha] = useState('')
-  const pasada = Boolean(hora) && yaEmpezo(dia, hora, ahora)
+  const [canchaId, setCancha] = useState<string>()
+  const lista = horas.includes(hora) && !yaEmpezo(dia, hora, ahora)
 
-  const publicar = (e: FormEvent) => {
-    e.preventDefault()
-    if (pasada) return
-    hacer({ tipo: 'crear_reta', reta: { id: crypto.randomUUID(), equipoLocal: equipo.trim(), creadorId: perfil.id, formato, nivel, fecha: dia, hora, canchaId: canchaId || undefined, estado: 'busca_rival' } })
+  const publicar = () => {
+    hacer({ tipo: 'crear_reta', reta: { id: crypto.randomUUID(), equipoLocal: MI_EQUIPO, creadorId: perfil.id, formato, categoria, fecha: dia, hora, canchaId, estado: 'busca_rival' } })
     avisar('Reta publicada')
     cerrar()
   }
   return (
     <Hoja titulo="Publicar reta">
-      <form onSubmit={publicar} className="space-y-5">
-        <Campo etiqueta="Tu equipo"><input required pattern=".*\S.*" value={equipo} onChange={(e) => setEquipo(e.target.value)} className={ENTRADA} /></Campo>
-        <Opciones etiqueta="Formato" valor={formato} opciones={pares(FORMATO)} alCambiar={setFormato} />
-        <Opciones etiqueta="Nivel" valor={nivel} opciones={pares(NIVEL)} alCambiar={setNivel} />
-        <Dias dias={proximosDias(hoy, 7)} valor={dia} alCambiar={setDia} />
-        <div className="grid grid-cols-2 gap-3">
-          <Campo etiqueta="Hora"><input required type="time" value={hora} onChange={(e) => setHora(e.target.value)} className={ENTRADA} /></Campo>
-          <Campo etiqueta="Cancha">
-            <select value={canchaId} onChange={(e) => setCancha(e.target.value)} className={ENTRADA}>
-              <option value="">Por definir</option>
-              {canchas.filter((c) => c.activa).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-            </select>
-          </Campo>
-        </div>
-        <Boton type="submit" disabled={pasada} className="min-h-13 w-full text-base">{pasada ? 'Esa hora ya pasó' : 'Publicar reta'}</Boton>
+      <p className="text-tenue">Juega <span className="font-semibold text-texto">{MI_EQUIPO}</span></p>
+      <Opciones etiqueta="Formato" valor={formato} opciones={pares(FORMATO)} alCambiar={setFormato} />
+      <Opciones etiqueta="Categoría" valor={categoria} opciones={pares(CATEGORIA)} alCambiar={setCategoria} />
+      <Dias dias={proximosDias(hoy, 7)} valor={dia} alCambiar={setDia} />
+      <Carril etiqueta="Hora">
+        {horas.map((h) => <Pastilla key={h} activa={h === hora} disabled={yaEmpezo(dia, h, ahora)} onClick={() => setHora(h)}>{h}</Pastilla>)}
+      </Carril>
+      <Carril etiqueta="Cancha">
+        <Pastilla activa={!canchaId} onClick={() => setCancha(undefined)}>Por definir</Pastilla>
+        {abiertas.map((c) => <Pastilla key={c.id} activa={c.id === canchaId} onClick={() => setCancha(c.id)}>{nombreCorto(c.nombre)}</Pastilla>)}
+      </Carril>
+      <div className="space-y-2">
+        <Boton disabled={!lista} className="min-h-13 w-full text-base" onClick={publicar}>{lista ? 'PUBLICAR RETA' : 'Elige una hora que no haya pasado'}</Boton>
         <p className="text-center text-sm text-tenue">Publicar la reta no reserva la cancha.</p>
-      </form>
+      </div>
     </Hoja>
   )
 }
@@ -100,11 +117,9 @@ export function PedirRefuerzo({ retaId }: { retaId?: string }) {
   return (
     <Hoja titulo="Pedir refuerzo">
       <p className="text-tenue">Para {reta.equipoLocal}, {diaRelativo(reta.fecha, hoy).toLowerCase()} a las {reta.hora}.</p>
-      <Campo etiqueta="Qué posición te falta">
-        <select value={posicion} onChange={(e) => setPosicion(e.target.value as Posicion)} className={ENTRADA}>
-          {pares(POSICION).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-        </select>
-      </Campo>
+      <div role="group" aria-label="Qué posición te falta" className="grid grid-cols-2 gap-2">
+        {pares(POSICION).map(([v, t]) => <Pastilla key={v} activa={v === posicion} className="flex min-h-12 items-center justify-center rounded-xl border border-linea aria-pressed:border-acento aria-pressed:bg-acento/15 aria-pressed:text-acento" onClick={() => setPosicion(v)}>{t}</Pastilla>)}
+      </div>
       <Boton className="min-h-13 w-full text-base" onClick={() => {
         hacer({ tipo: 'crear_fichaje', fichaje: { id: crypto.randomUUID(), tipo: 'refuerzo', autorId: perfil.id, titulo: MI_EQUIPO, posicion, zona: perfil.zona, detalle: `${diaRelativo(reta.fecha, hoy)}, ${reta.hora}`, retaId: reta.id, estado: 'abierto', creadoEn: new Date().toISOString() } })
         avisar('Refuerzo publicado en Fichajes')

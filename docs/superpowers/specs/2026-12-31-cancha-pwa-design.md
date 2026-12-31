@@ -14,10 +14,14 @@
 
 **Decisiones propias, por revisar**
 - La pestaña Reservas cambia según el rol: inicio, agenda o panel.
-- Turnos de 90 minutos; una solicitud sin confirmar se libera a los 30.
-- El pago se hace en la cancha y el canchero lo registra.
-- Las acciones directas van arriba del radar, no al final como en el mockup, para que se vean sin desplazarse.
+- Turnos de 90 minutos.
+- Reservar es un toque: aparta el horario 5 minutos y el jugador elige cómo pagar el anticipo. Un solo apartado por jugador a la vez.
+- Tarjeta confirma al instante (simulado); transferencia espera a que el canchero revise el comprobante. Sin anticipo, el canchero acepta el turno.
+- El resto se paga en la cancha y el canchero lo registra.
+- "Repetir mi turno" toma el último partido jugado y busca la próxima fecha con el mismo día y hora.
+- La coperacha redondea hacia arriba al centavo para que nunca falte.
+- Los estados de reserva son los de `supabase/schema.sql`.
 - Iconos Lucide en lugar de emojis; la foto de la cancha es una ilustración SVG.
 - Modo lite automático sin conexión o con señal lenta (este último dato solo lo dan navegadores Chromium).
 
-**Fuera de esta etapa:** servidor, cuentas y permisos reales, garantía de no doble reserva entre teléfonos, chat en vivo, geolocalización, IA en "Flash IA", cobro en línea y cola de envíos sin conexión.
+**Fuera de esta etapa:** servidor, cuentas y permisos reales, garantía de no doble reserva entre teléfonos, chat en vivo, geolocalización, IA en "Flash IA", cobro real con tarjeta, almacenamiento de comprobantes, canje del 10+1 y cola de envíos sin conexión.

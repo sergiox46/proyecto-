@@ -8,7 +8,6 @@ import type {
 const ahora = new Date()
 const hoy = aFecha(ahora)
 const hace = (min: number) => new Date(ahora.getTime() - min * 60_000).toISOString()
-const dentroDe = (min: number) => new Date(ahora.getTime() + min * 60_000).toISOString()
 /** Hoy si el horario todavía no pasó; si no, mañana. */
 const proximo = (hora: Hora): Fecha => (yaEmpezo(hoy, hora, ahora) ? sumarDias(hoy, 1) : hoy)
 
@@ -27,33 +26,35 @@ export const PERFILES: Record<Rol, Perfil> = {
 export const MI_EQUIPO = 'Atlético La Esquina'
 
 const turnos: Hora[] = ['16:00', '17:30', '19:00', '20:30', '22:00']
-const comun = { anfitrionId: 'u-canchero', zona: 'San Marcos', duracionTurnoMin: 90, turnos, activa: true }
+const comun = { anfitrionId: 'u-canchero', zona: 'San Marcos', duracionTurnoMin: 90, turnos, activa: true, datosTransferencia: 'Banco de ejemplo · cuenta 0000 0000' }
 
 const canchas: Cancha[] = [
-  { ...comun, id: 'c-1', nombre: 'Cancha Sintética El Campito', formato: 'futbol7', superficie: 'sintetica', techada: false, distanciaKm: 0.8,
+  { ...comun, id: 'c-1', nombre: 'Cancha Sintética El Campito', formato: 'futbol7', superficie: 'sintetica', techada: false, distanciaKm: 0.8, anticipoPct: 30,
     tarifa: { base: 24, noche: 30, nocheDesde: '18:00', recargoFinDeSemana: 0 } },
-  { ...comun, id: 'c-2', nombre: 'Cancha 2', formato: 'futbol7', superficie: 'sintetica', techada: false, distanciaKm: 1.2,
+  { ...comun, id: 'c-2', nombre: 'Cancha 2', formato: 'futbol7', superficie: 'sintetica', techada: false, distanciaKm: 1.2, anticipoPct: 50,
     tarifa: { base: 22, noche: 28, nocheDesde: '18:00', recargoFinDeSemana: 4 } },
-  { ...comun, id: 'c-3', nombre: 'La Techada', formato: 'futbol5', superficie: 'losa', techada: true, distanciaKm: 2.1,
+  { ...comun, id: 'c-3', nombre: 'La Techada', formato: 'futbol5', superficie: 'losa', techada: true, distanciaKm: 2.1, anticipoPct: 0,
     tarifa: { base: 16, noche: 20, nocheDesde: '18:00', recargoFinDeSemana: 4 } },
 ]
 
-const base = { duracionMin: 90, pago: 'sin_pagar' as const, fijaSemanal: false, creadaEn: hace(60) }
+const base = { duracionMin: 90, pago: 'sin_pagar' as const, fijaSemanal: false, anticipo: { monto: 0 }, creadaEn: hace(60) }
 
 const reservas: Reserva[] = [
+  { ...base, id: 'r-0', canchaId: 'c-2', fecha: sumarDias(hoy, -6), inicio: '19:00', jugadorId: 'u-sergio', contacto: { nombre: 'Sergio', telefono: '5555 0101' },
+    estado: 'confirmada', pago: 'pagada', origen: 'app', total: 42, codigo: '7301' },
   { ...base, id: 'r-1', canchaId: 'c-1', fecha: proximo('17:30'), inicio: '17:30', contacto: { nombre: 'Marta Ruiz', telefono: '5555 0134' },
-    estado: 'pendiente', origen: 'app', total: 36, venceEn: dentroDe(30) },
+    estado: 'pendiente_comprobante', origen: 'app', total: 36, codigo: '4182', anticipo: { monto: 10.8, metodo: 'transferencia' } },
   { ...base, id: 'r-2', canchaId: 'c-1', fecha: proximo('20:30'), inicio: '20:30', contacto: { nombre: 'Los de la Oficina', telefono: '5555 0162' },
-    estado: 'confirmada', pago: 'pagada', origen: 'manual', total: 45, fijaSemanal: true },
+    estado: 'confirmada', pago: 'pagada', origen: 'manual', total: 45, codigo: '2059', fijaSemanal: true },
   { ...base, id: 'r-3', canchaId: 'c-2', fecha: proximo('20:30'), inicio: '20:30', contacto: { nombre: 'Deportivo San Marcos', telefono: '5555 0178' },
-    estado: 'confirmada', origen: 'app', total: 42 },
+    estado: 'confirmada', origen: 'app', total: 42, codigo: '9637' },
   { ...base, id: 'r-4', canchaId: 'c-3', fecha: sumarDias(hoy, 1), inicio: '16:00', contacto: { nombre: 'Mantenimiento', telefono: '' },
     estado: 'bloqueada', origen: 'manual', total: 0, nota: 'Cambio de luminarias' },
 ]
 
 const retas: Reta[] = [
-  { id: 't-1', equipoLocal: 'Deportivo San Marcos', creadorId: 'u-2', formato: 'futbol7', nivel: 'libre', fecha: proximo('20:30'), hora: '20:30', canchaId: 'c-2', estado: 'busca_rival' },
-  { id: 't-2', equipoLocal: 'Real Barrio Norte', creadorId: 'u-3', formato: 'futbol5', nivel: 'intermedio', fecha: sumarDias(hoy, 2), hora: '19:00', canchaId: 'c-3', estado: 'busca_rival' },
+  { id: 't-1', equipoLocal: 'Deportivo San Marcos', creadorId: 'u-2', formato: 'futbol7', categoria: 'libre', fecha: proximo('20:30'), hora: '20:30', canchaId: 'c-2', estado: 'busca_rival' },
+  { id: 't-2', equipoLocal: 'Real Barrio Norte', creadorId: 'u-3', formato: 'futbol5', categoria: 'juvenil', fecha: sumarDias(hoy, 2), hora: '19:00', canchaId: 'c-3', estado: 'busca_rival' },
 ]
 
 const fichajes: Fichaje[] = [
@@ -64,6 +65,8 @@ const fichajes: Fichaje[] = [
 
 const promociones: Promocion[] = [
   { id: 'p-1', canchaId: 'c-1', titulo: 'Oferta relámpago', descuentoPct: 50, fecha: proximo('19:00'), inicio: '19:00', activa: true },
+  { id: 'p-2', canchaId: 'c-3', titulo: 'Oferta relámpago', descuentoPct: 75, fecha: proximo('17:30'), inicio: '17:30', activa: true },
+  { id: 'p-3', canchaId: 'c-2', titulo: 'Oferta relámpago', descuentoPct: 25, fecha: proximo('22:00'), inicio: '22:00', activa: true },
 ]
 
 const conversaciones: Conversacion[] = [

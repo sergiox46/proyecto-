@@ -35,7 +35,7 @@ export function PanelCreador() {
               <p className="font-semibold">{p.titulo} −{p.descuentoPct}%</p>
               <p className="text-sm text-tenue tabular-nums">{canchas.find((c) => c.id === p.canchaId)?.nombre} · {diaRelativo(p.fecha, hoy)}, {p.inicio}</p>
             </div>
-            <Interruptor activo={p.activa} etiqueta={`Promoción ${p.titulo}`} alCambiar={(activa) => hacer({ tipo: 'promo_activa', id: p.id, activa })} />
+            <Interruptor activo={p.activa} etiqueta={`Promoción de ${p.descuentoPct}%`} alCambiar={(activa) => hacer({ tipo: 'promo_activa', id: p.id, activa })} />
           </Tarjeta>
         ))}
       </Seccion>

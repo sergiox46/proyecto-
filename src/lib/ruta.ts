@@ -35,6 +35,12 @@ export function ir(ruta: string): void {
 }
 
 /** Vuelve a la pestaña. Si se entró directo por enlace no hay historial propio, así que reemplaza. */
+/** Cambia de hoja sin dejar la anterior en el historial: atrás vuelve a la pestaña. */
+export function reemplazar(ruta: string): void {
+  history.replaceState(history.state, '', `#/${ruta}`)
+  window.dispatchEvent(new Event(EVENTO))
+}
+
 let volviendo = false
 window.addEventListener('popstate', () => (volviendo = false))
 

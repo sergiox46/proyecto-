@@ -9,7 +9,8 @@ import { InicioJugador } from './screens/InicioJugador'
 import { PanelCreador } from './screens/PanelCreador'
 import { Perfil } from './screens/Perfil'
 import { DetalleTurno, NuevoTurno, Precios } from './sheets/Canchero'
-import { Fichajes, PedirRefuerzo, PublicarReta } from './sheets/Jugador'
+import { Apartado } from './sheets/Apartado'
+import { Fichajes, PedirRefuerzo, PublicarReta, Retas } from './sheets/Jugador'
 import { Reservar } from './sheets/Reservar'
 import { useApp } from './state/app'
 import type { Rol } from './types/app'
@@ -20,7 +21,8 @@ function hojaDe({ pestana, vista, id }: Ruta, rol: Rol): ReactNode {
   if (pestana !== 'reservas') return null
   if (rol === 'jugador') {
     if (vista === 'reservar') return <Reservar canchaId={id} />
-    if (vista === 'promo') return <Reservar promoId={id} />
+    if (vista === 'apartado') return <Apartado id={id} />
+    if (vista === 'retas') return <Retas />
     if (vista === 'reta') return <PublicarReta />
     if (vista === 'fichajes') return <Fichajes />
     if (vista === 'refuerzo') return <PedirRefuerzo retaId={id} />
