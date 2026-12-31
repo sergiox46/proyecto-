@@ -4,7 +4,7 @@ project_id = "cancha"
 [functions.entrar]
 verify_jwt = false
 
-[functions.enviar-sms]
+[functions.enviar-whatsapp]
 verify_jwt = false
 
 [functions.panel]

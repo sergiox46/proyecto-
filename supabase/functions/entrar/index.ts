@@ -19,6 +19,7 @@ Deno.serve(atender(async (d, pedido) => {
   if (!intento.permitido) throw new Aviso(429, 'bloqueado', { espera: intento.espera })
 
   let bien = false
+  // Para Auth, un código a un teléfono es de tipo "sms" aunque llegue por WhatsApp.
   try {
     const r = await fetch(`${SERVIDOR}/auth/v1/${conContrasena ? 'token?grant_type=password' : 'verify'}`, {
       method: 'POST',

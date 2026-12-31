@@ -109,7 +109,7 @@ export const CATALOGO = {
   'acceso.google': { tipo: 'si_no', seccion: 'acceso', etiqueta: 'Entrar con Google', inicial: true, ayuda: 'Al apagarlo se quita el botón. Quien ya entró sigue dentro.' },
   'acceso.facebook': { tipo: 'si_no', seccion: 'acceso', etiqueta: 'Entrar con Facebook', inicial: true },
   'acceso.correo': { tipo: 'si_no', seccion: 'acceso', etiqueta: 'Entrar con correo', inicial: true },
-  'acceso.telefono': { tipo: 'si_no', seccion: 'acceso', etiqueta: 'Entrar con teléfono', inicial: true, ayuda: 'Cada código se manda por SMS y tiene costo.' },
+  'acceso.telefono': { tipo: 'si_no', seccion: 'acceso', etiqueta: 'Entrar con WhatsApp', inicial: true, ayuda: 'Cada código se manda por WhatsApp y tiene costo.' },
 
   'seguridad.quorum': { tipo: 'numero', seccion: 'seguridad', etiqueta: 'Votos mínimos para aprobar', inicial: 2, min: 2, max: 10, critica: true, ayuda: 'Además siempre hace falta la mayoría. Si hay menos admins que votos pedidos, tienen que aprobar todos.' },
   'seguridad.sesion_min': { tipo: 'numero', seccion: 'seguridad', etiqueta: 'Cerrar el panel sin uso', inicial: 5, min: 1, max: 30, unidad: 'min', critica: true, ayuda: 'También se cierra siempre al salir, cambiar de pestaña o minimizar.' },

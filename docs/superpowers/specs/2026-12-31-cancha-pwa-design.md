@@ -71,7 +71,7 @@
 **Inicio de sesión:**
 
 - Es la primera pantalla después del arranque. Sin sesión no se descarga la app: ni barra, ni canchas, ni sus datos. No hay modo invitado.
-- Cuatro formas: Google, Facebook, correo (código o contraseña) y teléfono (código por SMS). `app_config` dice cuáles salen; se cambian sin voto y siempre queda una.
+- Cuatro formas: Google, Facebook, correo (código o contraseña) y teléfono (código por WhatsApp). `app_config` dice cuáles salen; se cambian sin voto y siempre queda una.
 - Antes de entrar solo se puede leer eso de la base. Nada más está abierto sin sesión.
 - El perfil lo crea la base la primera vez: jugador, nivel 1, 0 XP, racha 0. Del proveedor solo se toman nombre, foto y teléfono; el rol nunca.
 - Si falta nombre, zona o teléfono se piden en un solo paso. "Jugador" es el nombre provisional y cuenta como faltante.

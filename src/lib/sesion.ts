@@ -119,7 +119,7 @@ const MENSAJES: Record<string, string> = {
   over_email_send_rate_limit: 'Pediste muchos correos seguidos. Espera unos minutos.',
   over_sms_send_rate_limit: 'Pediste muchos mensajes seguidos. Espera unos minutos.',
   over_request_rate_limit: 'Demasiados intentos seguidos. Espera unos minutos.',
-  sms_send_failed: 'No se pudo mandar el mensaje. Revisa el número o usa otra forma de entrar.',
+  sms_send_failed: 'No se pudo mandar el WhatsApp. Revisa el número o usa otra forma de entrar.',
   access_denied: 'No se completó el acceso. Inténtalo otra vez o usa otra forma de entrar.',
   provider_email_needs_verification: 'Confirma tu correo con el enlace que te mandamos y vuelve a entrar.',
   user_banned: 'Esta cuenta está suspendida. Escribe al administrador.',

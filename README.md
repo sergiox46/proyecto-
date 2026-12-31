@@ -32,7 +32,7 @@ El diseño y lo pendiente están en `docs/superpowers/specs/`.
 - `src/screens/` y `src/sheets/`: pantallas y paneles
 - `public/manifest.webmanifest`: instalación en el teléfono
 - `public/_headers`, `public/.htaccess` y `vercel.json`: cabeceras de seguridad para cada hosting; las tres deben coincidir
-- `supabase/functions/`: `entrar` (contraseña y código con límite de intentos), `enviar-sms` y `panel` (PIN y huella)
+- `supabase/functions/`: `entrar` (contraseña y código con límite de intentos), `enviar-whatsapp` y `panel` (PIN y huella)
 
 ## Base de datos
 
@@ -47,7 +47,7 @@ Las reservas y las membresías solo se cambian con funciones RPC. Un admin tiene
 3. En Supabase, **Authentication > URL Configuration**: *Site URL* con la dirección de la app y, en *Redirect URLs*, esa dirección terminada en `/`. Para desarrollo agrega `http://localhost:5173/`.
 4. En **Authentication > Sign In / Providers** enciende lo que vayas a usar:
    - **Google** y **Facebook**: su Client ID y Secret. En la consola de cada uno registra como dirección de vuelta `https://<proyecto>.supabase.co/auth/v1/callback`.
-   - **Phone**: enciéndelo; los mensajes salen por Twilio desde la función `enviar-sms`. Cada mensaje cuesta: revisa los límites de envío antes de abrir al público.
+   - **Phone**: enciéndelo. Los códigos salen por WhatsApp, nunca por SMS, desde la función `enviar-whatsapp`. Supabase pide un proveedor de SMS para encenderlo: pon cualquiera con datos de relleno, porque el hook lo reemplaza. Preparar WhatsApp está en `SECURITY_CHECKLIST.md`.
 5. En **Authentication > Email Templates**, pon `{{ .Token }}` en *Magic link or OTP* y en *Confirm sign up* para que el correo traiga el código. Antes configura un servidor SMTP propio: en el plan gratis Supabase no deja cambiar las plantillas sin él, y sin la plantilla el correo trae un enlace y no el código.
 6. Publica las Edge Functions y activa los hooks en el orden de `SECURITY_CHECKLIST.md`. Sin la función `entrar`, la app no puede entrar con contraseña ni con código.
 

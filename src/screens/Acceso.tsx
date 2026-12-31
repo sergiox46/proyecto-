@@ -1,4 +1,4 @@
-import { ArrowLeft, Mail, Smartphone, WifiOff } from 'lucide-react'
+import { ArrowLeft, Mail, MessageCircle, WifiOff } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { CampoTelefono, usarTelefono } from '../components/CampoTelefono'
 import { ConEmoji } from '../components/Emoji'
@@ -40,7 +40,7 @@ const METODO: Record<Metodo, { texto: string; icono: ReactNode }> = {
   google: { texto: 'Continuar con Google', icono: <IconoGoogle /> },
   facebook: { texto: 'Continuar con Facebook', icono: <IconoFacebook /> },
   correo: { texto: 'Entrar con Correo electrónico', icono: <Mail size={24} aria-hidden className="shrink-0 text-acento" /> },
-  telefono: { texto: 'Entrar con Teléfono', icono: <Smartphone size={24} aria-hidden className="shrink-0 text-acento" /> },
+  telefono: { texto: 'Entrar con WhatsApp', icono: <MessageCircle size={24} aria-hidden className="shrink-0 text-acento" /> },
 }
 
 /** Primera pantalla sin sesión. No monta nada de la app: ni barra, ni canchas, ni sus datos. */
@@ -243,11 +243,11 @@ function PorTelefono({ ocupado, pedirCodigo, setError, error, enLinea }: Comun &
   }
   return (
     <form onSubmit={enviar} noValidate className="space-y-5">
-      <h1 className="titular text-2xl">Tu teléfono</h1>
+      <h1 className="titular text-2xl">Tu WhatsApp</h1>
       <CampoTelefono valor={tel} alCambiar={setTel} autoFocus />
       <Mensaje texto={error} enLinea={enLinea} />
       <Boton type="submit" disabled={Boolean(ocupado)} className={GRANDE}>{ocupado ? 'Un momento…' : 'MANDARME EL CÓDIGO'}</Boton>
-      <p className="text-center text-sm text-tenue">Te llega por mensaje de texto (SMS).</p>
+      <p className="text-center text-sm text-tenue">Te llega por WhatsApp. El número debe tener WhatsApp activo.</p>
     </form>
   )
 }
@@ -273,7 +273,7 @@ function Codigo({ pendiente, ocupado, intentar, pedirCodigo, volver, error, enLi
     <form onSubmit={enviar} noValidate className="space-y-5">
       <div className="space-y-2">
         <h1 className="titular text-2xl">Escribe el código</h1>
-        <p className="break-words text-tenue">Lo mandamos a <b className="text-texto">{'correo' in destino ? destino.correo : destino.telefono}</b>{'correo' in destino && '. Si no lo ves, busca en correo no deseado'}.</p>
+        <p className="break-words text-tenue">Lo mandamos {'correo' in destino ? 'a' : 'por WhatsApp al'} <b className="text-texto">{'correo' in destino ? destino.correo : destino.telefono}</b>{'correo' in destino && '. Si no lo ves, busca en correo no deseado'}.</p>
       </div>
       <Campo etiqueta="Código">
         <input inputMode="numeric" autoComplete="one-time-code" autoFocus value={codigo} maxLength={12} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, '').slice(0, 10))} className={`${ENTRADA} h-16! text-center text-3xl! font-bold tracking-[0.25em] tabular-nums`} />

@@ -10,9 +10,9 @@ El orden importa: si activas `hook_entrada` antes de publicar la función `entra
 - [ ] `verificar.sql` no devuelve ninguna fila.
 - [ ] **Security Advisor** de Supabase sin errores.
 - [ ] Secretos de las funciones puestos (sección 7).
-- [ ] Funciones publicadas: `supabase functions deploy entrar`, `enviar-sms` y `panel`. `config.toml` ya trae `verify_jwt = false`: cada una comprueba por su cuenta quién llama.
+- [ ] Funciones publicadas: `supabase functions deploy entrar`, `enviar-whatsapp` y `panel`. `config.toml` ya trae `verify_jwt = false`: cada una comprueba por su cuenta quién llama.
 - [ ] **Authentication > Hooks**: *Customize Access Token* → función SQL `public.hook_entrada`.
-- [ ] **Authentication > Hooks**: *Send SMS* → HTTPS, `https://<proyecto>.supabase.co/functions/v1/enviar-sms`. Copia su secreto en `SEND_SMS_HOOK_SECRET`.
+- [ ] **Authentication > Hooks**: *Send SMS* → HTTPS, `https://<proyecto>.supabase.co/functions/v1/enviar-whatsapp`. Copia su secreto en `SEND_SMS_HOOK_SECRET`.
 - [ ] Solo en plan Team o Enterprise: *Password Verification* → `public.hook_clave`.
 - [ ] PIN de cada admin, desde el editor SQL: `select private.fijar_pin('usuario', '······');`. No sirve el PIN de prueba. Bórralo del historial del editor.
 - [ ] Primera entrada de cada admin al panel desde su propio teléfono, para registrar su huella. Hazla enseguida: la primera huella que llegue con el PIN correcto es la que queda.
@@ -20,10 +20,12 @@ El orden importa: si activas `hook_entrada` antes de publicar la función `entra
 ## 2. Supabase Auth
 
 - [ ] *Confirm email* encendido y *Anonymous sign-ins* apagado.
-- [ ] SMTP propio y plantillas con `{{ .Token }}`. En el plan gratis, sin SMTP propio no se pueden cambiar las plantillas y el código no llega.
 - [ ] *Site URL* y *Redirect URLs* con la dirección exacta de la app, sin comodines (`*`). Quita `localhost` en producción.
+- [ ] WhatsApp, en Meta for Developers: app con el producto WhatsApp, negocio verificado, número propio para enviar y forma de pago.
+- [ ] Plantilla `codigo_acceso` en español (`es`), categoría **Autenticación**, botón **Copiar código**, aprobada por Meta.
+- [ ] *Phone* encendido en Supabase. El proveedor de SMS que pide puede llevar datos de relleno. **Sin el hook *Send SMS* activo, ningún código sale.**
 - [ ] Google y Facebook: dirección de vuelta `https://<proyecto>.supabase.co/auth/v1/callback` y ninguna más.
-- [ ] **Rate Limits** revisados: SMS por hora, códigos, verificaciones y renovaciones. El tope de SMS de todo el proyecto es lo que protege tu gasto.
+- [ ] **Rate Limits** revisados: mensajes a teléfonos por hora (Supabase los llama SMS), códigos, verificaciones y renovaciones. El tope de mensajes de todo el proyecto es lo que protege tu gasto.
 - [ ] *Enable IP address forwarding* encendido. Sin esto, los límites por conexión cuentan a todos los que entran como si fueran uno solo.
 - [ ] CAPTCHA: si lo enciendes, la app debe mandar su respuesta, y eso todavía no está hecho.
 - [ ] *Leaked password protection* encendido (plan Pro) y contraseña mínima de 8.
@@ -31,8 +33,8 @@ El orden importa: si activas `hook_entrada` antes de publicar la función `entra
 | Intentos | Límite | Bloqueo |
 |---|---|---|
 | Contraseña, por cuenta | 5 en 15 min | 15 min, se duplica hasta 1 h |
-| Código por correo o SMS, por cuenta | 5 en 15 min | 15 min, se duplica hasta 1 h |
-| Envío de SMS, por número | 5 por hora | 1 h |
+| Código por correo o WhatsApp, por cuenta | 5 en 15 min | 15 min, se duplica hasta 1 h |
+| Envío de WhatsApp, por número | 5 por hora | 1 h |
 | Por conexión (IP), todas las cuentas | 60 en 15 min | 15 min |
 | PIN del panel, por cuenta | `seguridad.intentos_pin` (5) | `seguridad.espera_pin`, se duplica hasta 1 h |
 | Canje de QR | 5 en 15 min | 15 min |
@@ -142,7 +144,7 @@ Las de `public` solo reenvían; la lógica con permisos altos (`SECURITY DEFINER
 | Función | Comprueba |
 |---|---|
 | `entrar` | Origen en `ORIGENES`, 5 intentos por cuenta, conexión real de la persona |
-| `enviar-sms` | Firma de Supabase (Standard Webhooks), 5 SMS por número cada hora |
+| `enviar-whatsapp` | Firma de Supabase (Standard Webhooks), 5 mensajes por número cada hora |
 | `panel` | Origen, sesión vigente en Auth, PIN, reto de un solo uso, firma de WebAuthn con verificación de la persona |
 
 - [ ] El bucket `comprobantes` es **privado**, máximo 5 MB, solo `image/jpeg`, `image/png`, `image/webp` y `application/pdf`. Lo crea `seguridad.sql`.
@@ -180,8 +182,10 @@ Van en `public/_headers` (Netlify, Cloudflare Pages), `public/.htaccess` (Hostin
 | `VITE_DEMO` | **No debe existir en producción**: abre la versión de prueba | No |
 | `ORIGENES` | Edge Functions: las mismas direcciones que `VITE_APP_URL` | No |
 | `SEND_SMS_HOOK_SECRET` | Edge Functions | **Sí** |
-| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | Edge Functions | **Sí** |
-| `TWILIO_PHONE_NUMBER` | Edge Functions | No |
+| `WHATSAPP_TOKEN` | Edge Functions: token permanente de un usuario del sistema, solo con permiso `whatsapp_business_messaging` | **Sí** |
+| `WHATSAPP_PHONE_NUMBER_ID` | Edge Functions: identificador del número que envía (no es el número) | No |
+| `WHATSAPP_PLANTILLA`, `WHATSAPP_IDIOMA` | Edge Functions: nombre e idioma de la plantilla. Sin ellas, `codigo_acceso` y `es` | No |
+| `WHATSAPP_API_VERSION` | Edge Functions, opcional: versión de la API de Meta. Sin ella, `v24.0`; Meta retira las viejas | No |
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEYS`, `SUPABASE_PUBLISHABLE_KEYS` | Las pone Supabase | **Sí** la segunda |
 
 - [ ] La compilación se detiene si una variable `VITE_` trae una clave secreta. Pruébalo una vez.
@@ -204,5 +208,6 @@ Van en `public/_headers` (Netlify, Cloudflare Pages), `public/.htaccess` (Hostin
 - No hay tabla de mensajes de chat. Cuando se cree, necesita sus políticas y el mismo trigger `a_limpiar`.
 - Sin plan Team o Enterprise, alguien puede probar contraseñas directo contra Auth. No obtiene sesión, pero ahí solo lo frenan los límites por conexión de Supabase.
 - Bloquear por cuenta permite que alguien moleste a otra persona fallando a propósito. Esa persona puede entrar con código, Google o Facebook.
+- Si un número no tiene WhatsApp, Meta acepta el envío y el código no llega. La app avisa que el número debe tener WhatsApp y deja usar otra forma de entrar.
 - Quien pierda su teléfono de admin necesita `private.fijar_pin` otra vez: borra la huella anterior.
 - Las funciones se probaron contra un Auth simulado y una base Postgres real, no contra un proyecto de Supabase.

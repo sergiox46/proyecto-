@@ -5,7 +5,7 @@
 -- Al terminar, ejecuta verificar.sql: tiene que salir vacío.
 --
 --   1. RLS en todas las tablas y nada abierto por defecto.
---   2. Límite de intentos: contraseña, códigos, SMS, PIN y canje de QR.
+--   2. Límite de intentos: contraseña, códigos, envíos por WhatsApp, PIN y canje de QR.
 --   3. Panel de administración: PIN con bcrypt, WebAuthn y sesión corta en el servidor.
 --   4. Reservas y planes: solo con funciones.
 --   5. Textos limpios.
@@ -87,7 +87,7 @@ language sql security definer set search_path = '' as $$
   delete from private.intentos where accion = p_accion and sujeto = private.huella(p_sujeto)
 $$;
 
--- La usan las Edge Functions "entrar" y "enviar-sms" antes de cada intento.
+-- La usan las Edge Functions "entrar" y "enviar-whatsapp" antes de cada intento. La acción 'sms' cuenta los envíos a un teléfono.
 create or replace function private.acceso_tomar(p_accion text, p_sujeto text, p_ip text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare v jsonb;
