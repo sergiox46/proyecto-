@@ -32,6 +32,8 @@ interface PerfilBase {
 export interface PerfilJugador extends PerfilBase {
   rol: 'jugador'
   posicion: Posicion
+  /** Categoría por edad. */
+  categoria: CategoriaReta
   nivel: number
   equipoIds: ID[]
   partidosJugados: number
@@ -155,30 +157,70 @@ export interface Reta {
   categoria: CategoriaReta
   fecha: Fecha
   hora: Hora
-  canchaId?: ID
+  canchaId: ID
   estado: EstadoReta
+  acta?: Acta
+}
+
+export type Lado = 'local' | 'rival'
+
+/** Un equipo propone el marcador y el otro lo confirma. Corregirlo devuelve el turno al primero. */
+export interface Acta {
+  golesLocal: number
+  golesRival: number
+  propuestoPor: Lado
+  /** Hubo al menos una corrección. */
+  corregida: boolean
+  validadaEn?: Instante
 }
 
 // ── Fichajes ────────────────────────────────────────────────────────────────
 
-/** Un jugador que busca equipo, un equipo que busca jugador o un refuerzo para un solo partido. */
-export type TipoFichaje = 'jugador_busca_equipo' | 'equipo_busca_jugador' | 'refuerzo'
-export type EstadoFichaje = 'abierto' | 'en_conversacion' | 'cerrado'
+/** "refuerzo": un equipo pide gente para un partido. "disponible": un jugador se ofrece. */
+export type TipoFichaje = 'refuerzo' | 'disponible'
+export type EstadoFichaje = 'abierto' | 'cerrado'
+/** Suplente: entra si falta alguien. Agente libre: juega con quien lo necesite. */
+export type Condicion = 'suplente' | 'agente_libre'
 
-export interface Fichaje {
+export interface Postulacion {
+  jugadorId: ID
+  nombre: string
+  posicion: Posicion
+  condicion: Condicion
+  estado: 'pendiente' | 'aceptada' | 'rechazada'
+}
+
+interface FichajeBase {
   id: ID
-  tipo: TipoFichaje
   autorId: ID
-  /** Nombre del jugador o del equipo que publica. */
+  /** Nombre del equipo o del jugador que publica. */
   titulo: string
-  posicion?: Posicion
+  categoria: CategoriaReta
   zona: string
-  detalle: string
-  /** Solo en refuerzos: la reta que se va a jugar. */
-  retaId?: ID
   estado: EstadoFichaje
   creadoEn: Instante
 }
+
+export interface Refuerzo extends FichajeBase {
+  tipo: 'refuerzo'
+  cupos: 1 | 2
+  /** Sin posición: sirve cualquiera. */
+  posicion?: Posicion
+  fecha: Fecha
+  hora: Hora
+  canchaId: ID
+  postulaciones: Postulacion[]
+}
+
+export interface Disponible extends FichajeBase {
+  tipo: 'disponible'
+  posicion: Posicion
+  condicion: Condicion
+  nivel: number
+  invitado: boolean
+}
+
+export type Fichaje = Refuerzo | Disponible
 
 // ── Promociones ─────────────────────────────────────────────────────────────
 

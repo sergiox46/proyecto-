@@ -1,6 +1,7 @@
 import { estadoActual, hayChoque } from '../lib/agenda'
+import { confirmarMarcador, cuposLibres, proponerMarcador, responderPostulacion } from '../lib/equipos'
 import type {
-  AccionAuditada, Cancha, Conversacion, EntidadAuditada, EventoAuditoria, Fichaje, ID, Mensaje, MetodoAnticipo, Promocion, Reserva, Reta, Tarifa,
+  AccionAuditada, Cancha, Conversacion, EntidadAuditada, EventoAuditoria, Fichaje, ID, Lado, Mensaje, MetodoAnticipo, Postulacion, Promocion, Reserva, Reta, Tarifa,
 } from '../types/app'
 
 export interface Datos {
@@ -21,8 +22,15 @@ export type Cambio =
   | { tipo: 'crear_reta'; reta: Reta }
   | { tipo: 'aceptar_reta'; id: ID; rival: string }
   | { tipo: 'soltar_reta'; id: ID }
+  | { tipo: 'cancelar_reta'; id: ID }
+  | { tipo: 'proponer_marcador'; id: ID; lado: Lado; golesLocal: number; golesRival: number }
+  | { tipo: 'confirmar_marcador'; id: ID; lado: Lado }
   | { tipo: 'crear_fichaje'; fichaje: Fichaje }
-  | { tipo: 'contactar_fichaje'; id: ID }
+  | { tipo: 'cerrar_fichaje'; id: ID }
+  | { tipo: 'invitar'; id: ID }
+  | { tipo: 'adherirse'; id: ID; postulacion: Postulacion }
+  | { tipo: 'retirar_postulacion'; id: ID; jugadorId: ID }
+  | { tipo: 'responder_postulacion'; id: ID; jugadorId: ID; aceptar: boolean }
   | { tipo: 'promo_activa'; id: ID; activa: boolean }
   | { tipo: 'tarifa'; canchaId: ID; tarifa: Tarifa }
   | { tipo: 'cancha_activa'; canchaId: ID; activa: boolean }
@@ -82,10 +90,44 @@ export function reductor(d: Datos, a: Accion): Datos {
       return auditar({ ...d, retas: editar(d.retas, a.id, { estado: 'aceptada', equipoRival: a.rival }) }, 'aceptar', 'reta', a.id, `${a.rival} aceptó una reta`)
     case 'soltar_reta':
       return auditar({ ...d, retas: editar(d.retas, a.id, { estado: 'busca_rival', equipoRival: undefined }) }, 'cancelar', 'reta', a.id, 'La reta volvió a buscar rival')
+    case 'cancelar_reta':
+      return auditar({ ...d, retas: editar(d.retas, a.id, { estado: 'cancelada' }) }, 'cancelar', 'reta', a.id, 'Canceló una reta')
+    case 'proponer_marcador':
+    case 'confirmar_marcador': {
+      const r = d.retas.find((x) => x.id === a.id)
+      if (!r) return d
+      const nueva = a.tipo === 'proponer_marcador' ? proponerMarcador(r, a.lado, a.golesLocal, a.golesRival, a.ahora) : confirmarMarcador(r, a.lado, a.ahora)
+      if (nueva === r || !nueva.acta) return d
+      const equipo = a.lado === 'local' ? r.equipoLocal : r.equipoRival
+      const marcador = `${nueva.acta.golesLocal}-${nueva.acta.golesRival}`
+      return auditar(
+        { ...d, retas: d.retas.map((x) => (x.id === a.id ? nueva : x)) },
+        a.tipo === 'proponer_marcador' ? 'actualizar' : 'confirmar', 'reta', a.id,
+        `${equipo} ${a.tipo === 'proponer_marcador' ? 'envió' : 'confirmó'} el marcador ${marcador}`,
+      )
+    }
+    case 'cerrar_fichaje':
+      return auditar({ ...d, fichajes: editar(d.fichajes, a.id, { estado: 'cerrado' }) }, 'cancelar', 'fichaje', a.id, 'Retiró un aviso de fichajes')
+    case 'invitar':
+      return auditar({ ...d, fichajes: d.fichajes.map((f) => (f.id === a.id && f.tipo === 'disponible' ? { ...f, invitado: true } : f)) }, 'actualizar', 'fichaje', a.id, 'Invitó a un jugador disponible')
+    case 'adherirse':
+    case 'retirar_postulacion':
+    case 'responder_postulacion': {
+      const f = d.fichajes.find((x) => x.id === a.id)
+      if (f?.tipo !== 'refuerzo') return d
+      if (a.tipo === 'adherirse' && (f.estado !== 'abierto' || cuposLibres(f) === 0 || f.postulaciones.some((p) => p.jugadorId === a.postulacion.jugadorId))) return d
+      const nuevo =
+        a.tipo === 'adherirse' ? { ...f, postulaciones: [...f.postulaciones, a.postulacion] }
+        : a.tipo === 'retirar_postulacion' ? { ...f, estado: cuposLibres(f) === 0 ? ('abierto' as const) : f.estado, postulaciones: f.postulaciones.filter((p) => p.jugadorId !== a.jugadorId) }
+        : responderPostulacion(f, a.jugadorId, a.aceptar)
+      const resumen =
+        a.tipo === 'adherirse' ? `${a.postulacion.nombre} quiere reforzar a ${f.titulo}`
+        : a.tipo === 'retirar_postulacion' ? `Un jugador ya no refuerza a ${f.titulo}`
+        : `${f.titulo} ${a.aceptar ? 'aceptó' : 'rechazó'} un refuerzo`
+      return auditar({ ...d, fichajes: d.fichajes.map((x) => (x.id === a.id ? nuevo : x)) }, 'actualizar', 'fichaje', a.id, resumen)
+    }
     case 'crear_fichaje':
       return auditar({ ...d, fichajes: [a.fichaje, ...d.fichajes] }, 'crear', 'fichaje', a.fichaje.id, `${a.fichaje.titulo} publicó un fichaje`)
-    case 'contactar_fichaje':
-      return auditar({ ...d, fichajes: editar(d.fichajes, a.id, { estado: 'en_conversacion' }) }, 'actualizar', 'fichaje', a.id, 'Mostró interés en un fichaje')
     case 'promo_activa':
       return auditar({ ...d, promociones: editar(d.promociones, a.id, { activa: a.activa }) }, a.activa ? 'activar' : 'pausar', 'promocion', a.id, `${a.activa ? 'Activó' : 'Pausó'} una promoción`)
     case 'tarifa':

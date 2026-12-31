@@ -10,24 +10,25 @@ import { PanelCreador } from './screens/PanelCreador'
 import { Perfil } from './screens/Perfil'
 import { DetalleTurno, NuevoTurno, Precios } from './sheets/Canchero'
 import { Apartado } from './sheets/Apartado'
-import { Fichajes, PedirRefuerzo, PublicarReta, Retas } from './sheets/Jugador'
+import { Fichajes, PedirRefuerzo } from './sheets/Fichajes'
+import { PublicarReto, Retas } from './sheets/Retas'
 import { Reservar } from './sheets/Reservar'
 import { useApp } from './state/app'
-import type { Rol } from './types/app'
+import type { Perfil as TipoPerfil, Rol } from './types/app'
 
 const INICIO: Record<Rol, () => ReactNode> = { jugador: InicioJugador, anfitrion: AgendaCanchero, admin: PanelCreador }
 
-function hojaDe({ pestana, vista, id }: Ruta, rol: Rol): ReactNode {
+function hojaDe({ pestana, vista, id }: Ruta, perfil: TipoPerfil): ReactNode {
   if (pestana !== 'reservas') return null
-  if (rol === 'jugador') {
+  if (perfil.rol === 'jugador') {
     if (vista === 'reservar') return <Reservar canchaId={id} />
     if (vista === 'apartado') return <Apartado id={id} />
-    if (vista === 'retas') return <Retas />
-    if (vista === 'reta') return <PublicarReta />
-    if (vista === 'fichajes') return <Fichajes />
-    if (vista === 'refuerzo') return <PedirRefuerzo retaId={id} />
+    if (vista === 'retas') return <Retas inicial={id} />
+    if (vista === 'reta') return <PublicarReto />
+    if (vista === 'fichajes') return <Fichajes perfil={perfil} inicial={id} />
+    if (vista === 'refuerzo') return <PedirRefuerzo perfil={perfil} />
   }
-  if (rol === 'anfitrion') {
+  if (perfil.rol === 'anfitrion') {
     if (vista === 'turno') return <DetalleTurno id={id} />
     if (vista === 'nueva') return <NuevoTurno clave={id} />
     if (vista === 'canchas') return <Precios />
@@ -43,8 +44,8 @@ const desplazar = {
 
 export function App() {
   const ruta = useRuta()
-  const { rol, lite, enLinea, conversaciones, aviso } = useApp()
-  const hoja = hojaDe(ruta, rol)
+  const { rol, perfil, lite, enLinea, conversaciones, aviso } = useApp()
+  const hoja = hojaDe(ruta, perfil)
   const hilo = ruta.pestana === 'chat' ? conversaciones.find((c) => c.id === ruta.vista) : undefined
   const Inicio = INICIO[rol]
 

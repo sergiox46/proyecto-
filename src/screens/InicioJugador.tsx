@@ -3,9 +3,11 @@ import { ChevronRight, MapPin, Repeat, Sparkles, Swords, Timer, Users, X, Zap, t
 import { useRef, useState } from 'react'
 import { ArteCancha } from '../components/ArteCancha'
 import { Reloj } from '../components/Contador'
-import { TarjetaReta } from '../components/TarjetaReta'
+import { AceptarReto, TarjetaReta } from '../components/TarjetaReta'
 import { Boton, Pastilla, Seccion, Tarjeta, Vacio } from '../components/ui'
 import { estadoActual, horaFin, precioHora, proximaRepeticion, reservaEn, turnosLibres, ultimoTurno, yaEmpezo, yaTermino } from '../lib/agenda'
+import { MI_EQUIPO } from '../data/demo'
+import { cuposLibres, faseDe, ladoDe } from '../lib/equipos'
 import { guardar, leer } from '../lib/almacen'
 import { diaRelativo, dinero, FORMATO, nombreCorto, saludo } from '../lib/formato'
 import { ir } from '../lib/ruta'
@@ -14,7 +16,7 @@ import { useApp } from '../state/app'
 import type { Promocion, Reserva } from '../types/app'
 
 export function InicioJugador() {
-  const { perfil, canchas, reservas, retas, promociones, ahora, hoy, avisar } = useApp()
+  const { perfil, canchas, reservas, retas, fichajes, promociones, ahora, hoy, avisar } = useApp()
   const { apartar, vigente } = useApartar()
   const ofertasRef = useRef<HTMLElement>(null)
 
@@ -27,6 +29,14 @@ export function InicioJugador() {
     .filter((p) => p.activa && !yaEmpezo(p.fecha, p.inicio, ahora) && abiertas.some((c) => c.id === p.canchaId) && !reservaEn(reservas, p.canchaId, p.fecha, p.inicio, ahora))
     .sort((a, b) => `${a.fecha}${a.inicio}`.localeCompare(`${b.fecha}${b.inicio}`))
   const buscanRival = retas.filter((r) => r.estado === 'busca_rival' && r.creadorId !== perfil.id && !yaEmpezo(r.fecha, r.hora, ahora))
+
+  const actas = retas.filter((r) => {
+    const lado = ladoDe(r, MI_EQUIPO)
+    return lado && ['me_toca', 'sin_marcador'].includes(faseDe(r, lado, ahora))
+  }).length
+  const refuerzos = fichajes.filter((f) => f.tipo === 'refuerzo' && f.estado === 'abierto' && cuposLibres(f) > 0 && !yaEmpezo(f.fecha, f.hora, ahora))
+  const porResponder = refuerzos.reduce((n, f) => n + (f.tipo === 'refuerzo' && f.autorId === perfil.id ? f.postulaciones.filter((p) => p.estado === 'pendiente').length : 0), 0)
+  const vacantes = refuerzos.filter((f) => f.autorId !== perfil.id).length
 
   const ultimo = ultimoTurno(reservas, perfil.id, ahora)
   const canchaUltimo = canchas.find((c) => c.id === ultimo?.canchaId)
@@ -85,13 +95,13 @@ export function InicioJugador() {
           pie={ultimo && fechaRepetir && canchaUltimo ? `${diaRelativo(fechaRepetir, hoy)}, ${ultimo.inicio} · ${nombreCorto(canchaUltimo.nombre)}` : 'Después de tu primer partido'}
           onClick={repetir}
         />
-        <Accion icono={Swords} texto="RETAS" pie={buscanRival.length ? `${buscanRival.length} ${buscanRival.length === 1 ? 'busca' : 'buscan'} rival` : 'Publica la primera'} onClick={() => ir('reservas/retas')} />
-        <Accion icono={Users} texto="FICHAJES" pie="Equipos y jugadores" onClick={() => ir('reservas/fichajes')} />
+        <Accion icono={Swords} texto="RETAS" aviso={actas > 0} pie={actas ? `${actas} ${actas === 1 ? 'marcador' : 'marcadores'} por validar` : buscanRival.length ? `${buscanRival.length} ${buscanRival.length === 1 ? 'busca' : 'buscan'} rival` : 'Publica la primera'} onClick={() => ir(actas ? 'reservas/retas/mias' : 'reservas/retas')} />
+        <Accion icono={Users} texto="FICHAJES" aviso={porResponder > 0} pie={porResponder ? `${porResponder} ${porResponder === 1 ? 'jugador quiere' : 'jugadores quieren'} entrar` : vacantes ? `${vacantes} ${vacantes === 1 ? 'vacante' : 'vacantes'}` : 'Equipos y jugadores'} onClick={() => ir(porResponder ? 'reservas/fichajes/mios' : 'reservas/fichajes')} />
       </div>
 
       {mias.length > 0 && <Seccion titulo="Tus reservas">{mias.map((r) => <MiReserva key={r.id} reserva={r} />)}</Seccion>}
 
-      {buscanRival[0] && <Seccion titulo="Buscan rival"><TarjetaReta reta={buscanRival[0]} /></Seccion>}
+      {buscanRival[0] && <Seccion titulo="Buscan rival"><TarjetaReta reta={buscanRival[0]}><AceptarReto reta={buscanRival[0]} /></TarjetaReta></Seccion>}
 
       <Seccion titulo="Canchas cerca de ti">
         <ul className="divide-y divide-linea rounded-2xl border border-linea bg-tarjeta">
@@ -144,7 +154,7 @@ function FlashIA({ alVerOfertas }: { alVerOfertas: () => void }) {
   )
 }
 
-function Accion({ icono: Icono, texto, pie, principal, disabled, onClick }: { icono: LucideIcon; texto: string; pie: string; principal?: boolean; disabled?: boolean; onClick: () => void }) {
+function Accion({ icono: Icono, texto, pie, principal, aviso, disabled, onClick }: { icono: LucideIcon; texto: string; pie: string; principal?: boolean; aviso?: boolean; disabled?: boolean; onClick: () => void }) {
   return (
     <motion.button
       type="button" disabled={disabled} whileTap={disabled ? undefined : { scale: 0.96 }} onClick={onClick}
@@ -153,7 +163,7 @@ function Accion({ icono: Icono, texto, pie, principal, disabled, onClick }: { ic
       <Icono size={24} aria-hidden className={principal ? '' : 'text-acento'} />
       <span>
         <span className="block text-sm leading-tight font-bold">{texto}</span>
-        <span className={`mt-0.5 block text-xs ${principal ? '' : 'text-tenue'}`}>{pie}</span>
+        <span className={`mt-0.5 block text-xs ${principal ? '' : aviso ? 'text-acento' : 'text-tenue'}`}>{pie}</span>
       </span>
     </motion.button>
   )

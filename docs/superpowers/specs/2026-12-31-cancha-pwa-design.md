@@ -20,8 +20,14 @@
 - El resto se paga en la cancha y el canchero lo registra.
 - "Repetir mi turno" toma el último partido jugado y busca la próxima fecha con el mismo día y hora.
 - La coperacha redondea hacia arriba al centavo para que nunca falte.
+- Retas y Fichajes son módulos separados: uno es equipo contra equipo, el otro es gente para un equipo. Ninguna lista mezcla los dos.
+- Acta de la reta: un capitán envía el marcador y el otro lo confirma o lo corrige; corregir devuelve el turno al primero. Solo es oficial cuando validan los dos.
+- Refuerzos de 1 o 2 cupos: el jugador se apunta como suplente o agente libre y el capitán acepta. Al llenarse, la vacante se cierra.
+- A vacantes Infantil y Juvenil solo se une quien es de esa categoría; Libre está abierta a todos.
 - Los estados de reserva son los de `supabase/schema.sql`.
 - Iconos Lucide en lugar de emojis; la foto de la cancha es una ilustración SVG.
 - Modo lite automático sin conexión o con señal lenta (este último dato solo lo dan navegadores Chromium).
+
+**Pendiente en la base:** `match_challenges` no guarda marcador ni validaciones, y `player_fittings` no tiene cupos, horario ni postulaciones. Falta decidir qué pasa si los capitanes no se ponen de acuerdo.
 
 **Fuera de esta etapa:** servidor, cuentas y permisos reales, garantía de no doble reserva entre teléfonos, chat en vivo, geolocalización, IA en "Flash IA", cobro real con tarjeta, almacenamiento de comprobantes, canje del 10+1 y cola de envíos sin conexión.

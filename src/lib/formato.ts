@@ -1,10 +1,14 @@
-import type { Fecha, Formato, CategoriaReta, Posicion, Rol } from '../types/app'
+import type { Condicion, Fecha, Formato, CategoriaReta, Posicion, Rol } from '../types/app'
 import { sumarDias } from './agenda'
 
 export const FORMATO: Record<Formato, string> = { futbol5: 'Fútbol 5', futbol7: 'Fútbol 7', futbol11: 'Fútbol 11' }
 export const CATEGORIA: Record<CategoriaReta, string> = { infantil: 'Infantil', juvenil: 'Juvenil', libre: 'Libre' }
 export const POSICION: Record<Posicion, string> = { portero: 'Portero', defensa: 'Defensa', medio: 'Mediocampista', delantero: 'Delantero' }
+export const CONDICION: Record<Condicion, string> = { suplente: 'Suplente', agente_libre: 'Agente libre' }
 export const ROL: Record<Rol, string> = { jugador: 'Jugador', anfitrion: 'Canchero', admin: 'Creador' }
+
+/** Las opciones de un selector, en orden. */
+export const pares = <K extends string>(o: Record<K, string>) => Object.entries(o) as [K, string][]
 
 /** Nombre corto para botones. */
 export const nombreCorto = (n: string) => n.replace('Cancha Sintética ', '')

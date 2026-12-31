@@ -80,7 +80,7 @@ export function totalTurno(cancha: Cancha, fecha: Fecha, inicio: Hora, promo?: P
   return Math.round(bruto * (1 - (promo?.descuentoPct ?? 0) / 100) * 100) / 100
 }
 
-export function yaTermino(r: Reserva, ahora: Date): boolean {
+export function yaTermino(r: Pick<Reserva, 'fecha' | 'inicio' | 'duracionMin'>, ahora: Date): boolean {
   return +new Date(`${r.fecha}T${r.inicio}:00`) + r.duracionMin * 60_000 <= +ahora
 }
 

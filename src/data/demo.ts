@@ -14,7 +14,7 @@ const proximo = (hora: Hora): Fecha => (yaEmpezo(hoy, hora, ahora) ? sumarDias(h
 export const PERFILES: Record<Rol, Perfil> = {
   jugador: {
     id: 'u-sergio', rol: 'jugador', nombre: 'Sergio', telefono: '5555 0101', zona: 'San Marcos', posicion: 'medio',
-    nivel: 14, equipoIds: ['e-1'], partidosJugados: 38, creadoEn: hace(90_000),
+    categoria: 'libre', nivel: 14, equipoIds: ['e-1'], partidosJugados: 38, creadoEn: hace(90_000),
   },
   anfitrion: {
     id: 'u-canchero', rol: 'anfitrion', nombre: 'Sergio', telefono: '5555 0101', zona: 'San Marcos',
@@ -55,12 +55,22 @@ const reservas: Reserva[] = [
 const retas: Reta[] = [
   { id: 't-1', equipoLocal: 'Deportivo San Marcos', creadorId: 'u-2', formato: 'futbol7', categoria: 'libre', fecha: proximo('20:30'), hora: '20:30', canchaId: 'c-2', estado: 'busca_rival' },
   { id: 't-2', equipoLocal: 'Real Barrio Norte', creadorId: 'u-3', formato: 'futbol5', categoria: 'juvenil', fecha: sumarDias(hoy, 2), hora: '19:00', canchaId: 'c-3', estado: 'busca_rival' },
+  { id: 't-5', equipoLocal: 'Semillas FC', creadorId: 'u-7', formato: 'futbol7', categoria: 'infantil', fecha: sumarDias(hoy, 3), hora: '16:00', canchaId: 'c-1', estado: 'busca_rival' },
+  { id: 't-3', equipoLocal: 'Real Barrio Norte', equipoRival: MI_EQUIPO, creadorId: 'u-3', formato: 'futbol7', categoria: 'libre', fecha: sumarDias(hoy, -1), hora: '19:00', canchaId: 'c-1', estado: 'aceptada',
+    acta: { golesLocal: 2, golesRival: 3, propuestoPor: 'local', corregida: false } },
+  { id: 't-4', equipoLocal: MI_EQUIPO, equipoRival: 'Los Primos FC', creadorId: 'u-sergio', formato: 'futbol7', categoria: 'libre', fecha: sumarDias(hoy, -2), hora: '20:30', canchaId: 'c-2', estado: 'aceptada' },
 ]
 
 const fichajes: Fichaje[] = [
-  { id: 'f-1', tipo: 'equipo_busca_jugador', autorId: 'u-2', titulo: 'Deportivo San Marcos', posicion: 'portero', zona: 'San Marcos', detalle: 'Entrenan los martes por la noche', estado: 'abierto', creadoEn: hace(300) },
-  { id: 'f-2', tipo: 'jugador_busca_equipo', autorId: 'u-4', titulo: 'Dani Paredes', posicion: 'delantero', zona: 'San Marcos', detalle: 'Libre entre semana desde las 19:00', estado: 'abierto', creadoEn: hace(700) },
-  { id: 'f-3', tipo: 'equipo_busca_jugador', autorId: 'u-3', titulo: 'Real Barrio Norte', posicion: 'defensa', zona: 'Barrio Norte', detalle: 'Liga de fútbol 5 los sábados', estado: 'abierto', creadoEn: hace(1500) },
+  { id: 'f-1', tipo: 'refuerzo', autorId: 'u-2', titulo: 'Deportivo San Marcos', categoria: 'libre', cupos: 1, posicion: 'portero', zona: 'San Marcos', fecha: proximo('20:30'), hora: '20:30', canchaId: 'c-2', postulaciones: [], estado: 'abierto', creadoEn: hace(300) },
+  { id: 'f-2', tipo: 'refuerzo', autorId: 'u-3', titulo: 'Real Barrio Norte', categoria: 'juvenil', cupos: 2, posicion: 'defensa', zona: 'Barrio Norte', fecha: sumarDias(hoy, 2), hora: '19:00', canchaId: 'c-3', postulaciones: [], estado: 'abierto', creadoEn: hace(1500) },
+  { id: 'f-3', tipo: 'refuerzo', autorId: 'u-8', titulo: 'Los Primos FC', categoria: 'libre', cupos: 2, zona: 'San Marcos', fecha: sumarDias(hoy, 1), hora: '22:00', canchaId: 'c-1', postulaciones: [], estado: 'abierto', creadoEn: hace(400) },
+  { id: 'f-4', tipo: 'refuerzo', autorId: 'u-sergio', titulo: MI_EQUIPO, categoria: 'libre', cupos: 1, posicion: 'delantero', zona: 'San Marcos', fecha: sumarDias(hoy, 1), hora: '20:30', canchaId: 'c-1', estado: 'abierto', creadoEn: hace(200), postulaciones: [
+    { jugadorId: 'u-4', nombre: 'Dani Paredes', posicion: 'delantero', condicion: 'agente_libre', estado: 'pendiente' },
+    { jugadorId: 'u-9', nombre: 'Leo Campos', posicion: 'medio', condicion: 'suplente', estado: 'pendiente' },
+  ] },
+  { id: 'f-5', tipo: 'disponible', autorId: 'u-4', titulo: 'Dani Paredes', categoria: 'libre', posicion: 'delantero', condicion: 'agente_libre', nivel: 11, invitado: false, zona: 'San Marcos', estado: 'abierto', creadoEn: hace(700) },
+  { id: 'f-6', tipo: 'disponible', autorId: 'u-10', titulo: 'Majo Rivas', categoria: 'libre', posicion: 'portero', condicion: 'suplente', nivel: 9, invitado: false, zona: 'Barrio Norte', estado: 'abierto', creadoEn: hace(800) },
 ]
 
 const promociones: Promocion[] = [

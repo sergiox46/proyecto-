@@ -1,5 +1,6 @@
 import { CreditCard, FileCheck2, Landmark, Upload } from 'lucide-react'
 import { useState, type ChangeEvent } from 'react'
+import { BotonDosToques } from '../components/BotonDosToques'
 import { BarraTiempo, Reloj } from '../components/Contador'
 import { Coperacha } from '../components/Coperacha'
 import { Hoja } from '../components/Hoja'
@@ -23,7 +24,6 @@ export function Apartado({ id }: { id?: string }) {
   const { apartar } = useApartar()
   const r = reservas.find((x) => x.id === id)
   const cancha = canchas.find((c) => c.id === r?.canchaId)
-  const [seguro, setSeguro] = useState(false)
   if (!r || !cancha) return <Hoja titulo="Turno"><Vacio>Este turno ya no existe.</Vacio></Hoja>
 
   const estado = estadoActual(r, ahora)
@@ -84,9 +84,9 @@ export function Apartado({ id }: { id?: string }) {
       {activa && <Coperacha total={r.total} anticipo={r.anticipo.monto} formato={cancha.formato} resumen={`${cancha.nombre}, ${cuando}`} />}
 
       {activa && !yaEmpezo(r.fecha, r.inicio, ahora) && (
-        <Boton estilo="peligro" className="w-full" onClick={() => (estado === 'hold_5m' || seguro ? cancelar() : setSeguro(true))}>
-          {estado === 'hold_5m' ? 'Soltar turno' : seguro ? 'Toca otra vez para cancelar' : 'Cancelar reserva'}
-        </Boton>
+        estado === 'hold_5m'
+          ? <Boton estilo="peligro" className="w-full" onClick={cancelar}>Soltar turno</Boton>
+          : <BotonDosToques texto="Cancelar reserva" seguro="Toca otra vez para cancelar" alConfirmar={cancelar} />
       )}
     </Hoja>
   )
