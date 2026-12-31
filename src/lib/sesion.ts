@@ -26,9 +26,25 @@ export const NOMBRE_PROVEEDOR: Record<Proveedor, string> = { google: 'Google', f
 /** A dónde se mandó un código. */
 export type Destino = { correo: string } | { telefono: string }
 
+/** Respuesta del servidor a un PIN. `espera` en segundos. */
+export type RespuestaPin = { bien: true; nueva: boolean } | { bien: false; motivo: 'incorrecto' | 'bloqueado' | 'sin_pin' | 'sin_permiso'; quedan?: number; espera?: number }
+
+/** La doble barrera del panel, comprobada en el servidor. */
+export interface PuertaPanel {
+  pin(pin: string): Promise<RespuestaPin>
+  /** Pide la huella para el PIN que se acaba de aceptar. Falla si se cancela o no coincide. */
+  huella(): Promise<boolean>
+  /** Alarga la sesión del panel. `false` si ya venció. */
+  latido(): Promise<boolean>
+  /** La borra en el servidor. Se puede llamar al salir de la página. */
+  cerrar(): void
+}
+
 /** Lo que la pantalla de acceso necesita del servidor de cuentas. Hay una versión real y una de prueba. */
 export interface Puerto {
   simulado: boolean
+  /** Vacío con cuentas simuladas: ahí el panel se comprueba en el teléfono. */
+  panel?: PuertaPanel
   /** Métodos encendidos en `app_config`. */
   metodos(): Promise<Metodo[]>
   /** El id de quien tiene la sesión abierta, o null. Lanza un error si no lo pudo comprobar. */
@@ -108,6 +124,7 @@ const MENSAJES: Record<string, string> = {
   provider_email_needs_verification: 'Confirma tu correo con el enlace que te mandamos y vuelve a entrar.',
   user_banned: 'Esta cuenta está suspendida. Escribe al administrador.',
   captcha_failed: 'No pudimos comprobar que eres una persona. Inténtalo otra vez.',
+  origen: 'Abre la app desde su dirección oficial para entrar.',
   signup_disabled: 'Por ahora no se aceptan cuentas nuevas.',
 }
 const APAGADO = 'Esa forma de entrar no está disponible ahora. Usa otra.'
@@ -117,7 +134,9 @@ for (const k of ['flow_state_expired', 'flow_state_not_found', 'bad_code_verifie
 
 export const SIN_SENAL = 'No hay señal suficiente. Muévete un poco o conéctate a otra red e inténtalo otra vez.'
 
-type Fallo = { code?: string; name?: string; status?: number; message?: string }
+type Fallo = { code?: string; name?: string; status?: number; message?: string; espera?: number; quedan?: number }
+
+export const esperaEnPalabras = (s: number) => (s >= 60 ? `${Math.ceil(s / 60)} min` : `${s} s`)
 
 /** Falló la red, no la cuenta. */
 export function esDeRed(e: unknown): boolean {
@@ -126,11 +145,12 @@ export function esDeRed(e: unknown): boolean {
 }
 
 export function mensajeDe(e: unknown, enLinea = true): string {
-  const { code, message = '', status } = (e ?? {}) as Fallo
+  const { code, message = '', status, espera: bloqueo, quedan } = (e ?? {}) as Fallo
   if (!enLinea || esDeRed(e)) return SIN_SENAL
   const espera = /after (\d+) seconds?/.exec(message)?.[1]
   if (espera) return `Espera ${espera} segundos para pedir otro código.`
-  if (code && Object.hasOwn(MENSAJES, code)) return MENSAJES[code]
+  if (bloqueo) return `Demasiados intentos. Espera ${esperaEnPalabras(bloqueo)}${code === 'invalid_credentials' ? ' o entra con un código' : ''}.`
+  if (code && Object.hasOwn(MENSAJES, code)) return MENSAJES[code] + (quedan && quedan < 3 ? ` ${quedan === 1 ? 'Queda 1 intento' : `Quedan ${quedan} intentos`}.` : '')
   if (status === 429) return MENSAJES.over_request_rate_limit
   return 'Algo falló de nuestro lado. Inténtalo otra vez en un momento.'
 }

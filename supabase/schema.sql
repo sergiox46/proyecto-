@@ -416,7 +416,9 @@ declare
   v_minutos numeric;
   v_descuento smallint;
 begin
-  select * into v_pitch from public.pitches where id = new.pitch_id;
+  -- El candado pone en fila a quienes reservan la misma cancha a la vez. La restricción
+  -- reservations_sin_doble_reserva queda como última palabra.
+  select * into v_pitch from public.pitches where id = new.pitch_id for no key update;
   if not found or not v_pitch.activa or not private.membresia_vigente(v_pitch.membresia_id) then
     raise exception 'La cancha no está disponible' using errcode = 'P0001';
   end if;

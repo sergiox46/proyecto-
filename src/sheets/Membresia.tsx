@@ -30,11 +30,11 @@ export function AdquirirMembresia({ canchaId }: { canchaId?: string }) {
     hacer({ tipo: 'comprar_membresia', id: crypto.randomUUID(), canchaId: cancha.id, metodo: como, codigo: codigoCorto(), comprobante: como === 'transferencia' && archivo ? { nombre: archivo.name, url: URL.createObjectURL(archivo) } : undefined })
     avisar(como === 'tarjeta' ? 'Pago listo. Activa tu membresía.' : 'Listo. Falta que el canchero valide el pago.')
   }
-  const elegir = (e: ChangeEvent<HTMLInputElement>) => {
+  const elegir = async (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]
     e.target.value = ''
     if (!f) return
-    const problema = problemaDe(f)
+    const problema = await problemaDe(f)
     if (problema) return avisar(problema)
     setArchivo(f)
   }

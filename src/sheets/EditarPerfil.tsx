@@ -4,7 +4,7 @@ import { Avatar } from '../components/Avatar'
 import { Hoja } from '../components/Hoja'
 import { CampoTelefono, usarTelefono } from '../components/CampoTelefono'
 import { Boton, Campo, ENTRADA } from '../components/ui'
-import { problemaDe } from '../lib/archivo'
+import { problemaDe, TIPOS_FOTO } from '../lib/archivo'
 import { EDAD, leerFormulario } from '../lib/perfil'
 import { cerrar } from '../lib/ruta'
 import { mensajeDe } from '../lib/sesion'
@@ -25,7 +25,7 @@ export function EditarPerfil() {
     const f = e.target.files?.[0]
     e.target.value = ''
     if (!f) return
-    const problema = f.type.startsWith('image/') ? problemaDe(f) : 'Elige una foto.'
+    const problema = f.type.startsWith('image/') ? await problemaDe(f) : 'Elige una foto.'
     if (problema) return avisar(problema)
     try {
       // Hay formatos que el navegador acepta pero no sabe mostrar.
@@ -64,7 +64,7 @@ export function EditarPerfil() {
           <div className="flex flex-wrap gap-2">
             <label className="relative flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-linea bg-relieve px-4 text-sm font-semibold focus-within:border-acento">
               <Camera size={17} aria-hidden /> {avatarUrl ? 'Cambiar foto' : 'Subir foto'}
-              <input type="file" accept="image/*" onChange={elegirFoto} className="sr-only" />
+              <input type="file" accept={TIPOS_FOTO} onChange={elegirFoto} className="sr-only" />
             </label>
             {avatarUrl && <Boton estilo="peligro" onClick={() => setAvatar(undefined)}>Quitar</Boton>}
           </div>

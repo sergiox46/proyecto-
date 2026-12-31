@@ -1,0 +1,11 @@
+project_id = "cancha"
+
+# Cada función comprueba por su cuenta quién llama: las claves nuevas no son un JWT y verify_jwt las rechaza.
+[functions.entrar]
+verify_jwt = false
+
+[functions.enviar-sms]
+verify_jwt = false
+
+[functions.panel]
+verify_jwt = false

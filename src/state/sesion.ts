@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import { reemplazar } from '../lib/ruta'
+import { alNavegar, reemplazar } from '../lib/ruta'
+import { limpiarTodo } from '../lib/texto'
 import { esDeRed, faltan, leerVuelta, mensajeDe, METODOS, sinVuelta, type Cuenta, type DatosCuenta, type Metodo, type Puerto } from '../lib/sesion'
 
 export type Sesion =
@@ -207,9 +208,31 @@ window.addEventListener('online', () => {
   puerto.sesion().then((actual) => (actual === id ? leerCuenta(id, mio) : actual === null ? alCambiarSesion(null) : undefined), () => {})
 })
 
+/** En cada cambio de pantalla y al volver a la app se comprueba que la sesión siga abierta. */
+let revisadaEn = Date.now()
+function revisarSesion() {
+  if (!puerto || !listo || estado.fase !== 'dentro' || document.hidden) return
+  const { id } = estado.cuenta
+  const deNuevo = !puerto.simulado && navigator.onLine && Date.now() - revisadaEn > 5 * 60_000
+  if (deNuevo) revisadaEn = Date.now()
+  puerto.sesion().then(
+    (actual) => {
+      if (estado.fase !== 'dentro' || estado.cuenta.id !== id) return
+      if (actual !== id) return actual === null ? alCambiarSesion(null) : void abrirCuenta(actual)
+      // Cada pocos minutos se vuelve a leer el perfil: pudo cambiar el rol o cerrarse la cuenta.
+      if (deNuevo) void leerCuenta(id, ++turno)
+    },
+    // Sin señal se sigue con lo guardado; el servidor rechaza cualquier pedido con una sesión vencida.
+    () => {},
+  )
+}
+alNavegar(revisarSesion)
+document.addEventListener('visibilitychange', revisarSesion)
+
 // ── Acciones ────────────────────────────────────────────────────────────────
 
-export async function guardarDatos(d: DatosCuenta): Promise<void> {
+export async function guardarDatos(datos: DatosCuenta): Promise<void> {
+  const d = limpiarTodo(datos)
   if (estado.fase !== 'datos' && estado.fase !== 'dentro') return
   const { cuenta } = estado
   await elPuerto().guardarPerfil(cuenta.id, d)

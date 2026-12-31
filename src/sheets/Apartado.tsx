@@ -131,11 +131,11 @@ function Anticipo({ reserva: r, cancha }: { reserva: Reserva; cancha: Cancha }) 
     )
   }
 
-  const elegir = (e: ChangeEvent<HTMLInputElement>) => {
+  const elegir = async (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]
     e.target.value = ''
     if (!f) return
-    const problema = problemaDe(f)
+    const problema = await problemaDe(f)
     if (problema) return avisar(problema)
     setArchivo(f)
   }

@@ -1,3 +1,4 @@
+import { limpiarTodo } from '../lib/texto'
 import { aFecha, anticipoDe, codigoLibre, estadoActual, hayChoque, membresiaVigente, reservaEn, sumarDias, vigente, yaEmpezo } from '../lib/agenda'
 import { agregarMensaje } from '../lib/chat'
 import { anticipoPct, CATALOGO, definicion, igual, limpiar, mostrar, problemaConfig, problemaConjunto, rellenar, type ClaveConfig, type Config, type ValorConfig } from '../lib/config'
@@ -156,7 +157,9 @@ function aplicar(d: Datos, s: Solicitud, a: { actor: Actor; ahora: Date }): Dato
   }
 }
 
-export function reductor(d: Datos, a: Accion): Datos {
+/** Por aquí pasa todo lo que se escribe en la app, así que aquí se limpia. */
+export function reductor(d: Datos, accion: Accion): Datos {
+  const a = limpiarTodo(accion)
   const auditar = (siguiente: Datos, accion: AccionAuditada, entidad: EntidadAuditada, entidadId: ID, resumen: string): Datos => ({
     ...siguiente,
     auditoria: [

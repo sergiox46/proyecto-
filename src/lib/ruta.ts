@@ -17,7 +17,8 @@ function interpretar(hash: string): Ruta {
   return { pestana: PESTANAS.find((x) => x === p) ?? 'reservas', vista: vista || undefined, id: id || undefined }
 }
 
-const suscribir = (f: () => void) => {
+/** Avisa de cada cambio de pantalla. */
+export const alNavegar = (f: () => void) => {
   for (const e of ['popstate', 'hashchange', EVENTO]) window.addEventListener(e, f)
   return () => {
     for (const e of ['popstate', 'hashchange', EVENTO]) window.removeEventListener(e, f)
@@ -25,7 +26,7 @@ const suscribir = (f: () => void) => {
 }
 
 export function useRuta(): Ruta {
-  return interpretar(useSyncExternalStore(suscribir, () => location.hash))
+  return interpretar(useSyncExternalStore(alNavegar, () => location.hash))
 }
 
 export function ir(ruta: string): void {

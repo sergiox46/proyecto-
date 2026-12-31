@@ -11,11 +11,11 @@ export function SubirComprobante({ c }: { c: Conversacion }) {
   const { config, hacer, avisar } = useApp()
   const { vigente } = useApartar()
   const enviar = useEnviar(c)
-  const elegir = (e: ChangeEvent<HTMLInputElement>) => {
+  const elegir = async (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]
     e.target.value = ''
     if (!f) return
-    const problema = problemaDe(f)
+    const problema = await problemaDe(f)
     if (problema) return avisar(problema)
     const url = URL.createObjectURL(f)
     enviar('Comprobante de pago', { adjunto: { nombre: f.name, url, esImagen: f.type.startsWith('image/') } })

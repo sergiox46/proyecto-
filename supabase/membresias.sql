@@ -129,7 +129,9 @@ create or replace trigger auditar after insert or update or delete on public.mem
 -- mismo de la fila, así que ninguna función puede olvidarse de anotarlo.
 alter table public.audit_logs drop constraint if exists audit_logs_accion_check;
 alter table public.audit_logs add constraint audit_logs_accion_check check (accion in ('INSERT', 'UPDATE', 'DELETE',
-  'MEMBRESIA_ACTIVADA', 'MEMBRESIA_REVOCADA', 'MEMBRESIA_RESTAURADA', 'MEMBRESIA_REACTIVADA', 'TOKEN_SUMADO', 'TOKENS_CANJEADOS', 'TOKENS_DEVUELTOS'));
+  'MEMBRESIA_ACTIVADA', 'MEMBRESIA_REVOCADA', 'MEMBRESIA_RESTAURADA', 'MEMBRESIA_REACTIVADA', 'TOKEN_SUMADO', 'TOKENS_CANJEADOS', 'TOKENS_DEVUELTOS',
+  -- Las escribe seguridad.sql.
+  'PANEL_ABIERTO', 'PANEL_CERRADO', 'PANEL_PIN_FALLIDO', 'PANEL_BLOQUEADO'));
 
 create or replace function private.auditar_membresia() returns trigger
 language plpgsql security definer set search_path = '' as $$
