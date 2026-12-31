@@ -123,7 +123,7 @@ Las de `public` solo reenvían; la lógica con permisos altos (`SECURITY DEFINER
 | `perfil_completo` | con sesión | El propio completo; los demás, solo admins con el panel abierto |
 | `proponer_membresia` | con sesión | Cambio de estado de un plan por votación |
 | `proponer_rol` | con sesión | Cambio de rol por votación |
-| `reactivar_membresia` | con sesión | Admin con el panel abierto |
+| `reactivar_membresia` | con sesión | Canchero de esa cancha o admin |
 | `registrar_venta_membresia` | con sesión | Venta en caja: canchero de esa cancha o admin |
 | `renovar_plan` | con sesión | Fecha del plan del canchero: admin con el panel abierto |
 | `reprogramar_por_lluvia` | con sesión | Solo el canchero de esa cancha o admin |
