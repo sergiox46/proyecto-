@@ -1,3 +1,4 @@
+import { Avatar } from '../components/Avatar'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronRight, MapPin, Repeat, Sparkles, Swords, Timer, Users, X, Zap, type LucideIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -53,12 +54,12 @@ export function InicioJugador() {
   return (
     <div className="space-y-6">
       <header className="flex items-center gap-3">
-        <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full border border-acento/50 bg-relieve text-lg font-bold text-acento">{perfil.nombre[0]}</span>
+        <Avatar nombre={perfil.nombre} url={perfil.avatarUrl} className="size-12 border text-lg" />
         <div className="min-w-0">
           <h1 className="titular text-xl">¡{saludo(ahora)}, {perfil.nombre}!</h1>
           <p className="flex items-center gap-1 text-sm text-tenue">
             <MapPin size={14} aria-hidden className="shrink-0 text-acento" />
-            {perfil.zona} · {conLugar === 0 ? 'sin canchas libres hoy' : conLugar === 1 ? '1 cancha disponible hoy' : `${conLugar} canchas disponibles hoy`}
+            {perfil.zona && `${perfil.zona} · `}{conLugar === 0 ? 'sin canchas libres hoy' : conLugar === 1 ? '1 cancha disponible hoy' : `${conLugar} canchas disponibles hoy`}
           </p>
         </div>
       </header>

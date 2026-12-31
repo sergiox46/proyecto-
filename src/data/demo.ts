@@ -11,19 +11,23 @@ const hace = (min: number) => new Date(ahora.getTime() - min * 60_000).toISOStri
 /** Hoy si el horario todavía no pasó; si no, mañana. */
 const proximo = (hora: Hora): Fecha => (yaEmpezo(hoy, hora, ahora) ? sumarDias(hoy, 1) : hoy)
 
-export const PERFILES: Record<Rol, Perfil> = {
+export const MI_EQUIPO = 'Atlético La Esquina'
+
+const perfiles: Record<Rol, Perfil> = {
   jugador: {
     id: 'u-sergio', rol: 'jugador', nombre: 'Sergio', telefono: '5555 0101', zona: 'San Marcos', posicion: 'medio',
-    categoria: 'libre', nivel: 14, equipoIds: ['e-1'], partidosJugados: 38, creadoEn: hace(90_000),
+    categoria: 'libre', nivel: 14, partidosJugados: 38, partidosGanados: 23, racha: 3, cupon: 7, creadoEn: hace(90_000),
+    equipos: [{ id: 'e-1', nombre: MI_EQUIPO, capitan: true }, { id: 'e-2', nombre: 'Los del Jueves', capitan: false }],
+    titulos: [{ id: 'g-1', nombre: 'Campeón Copa San Marcos', anio: 2025 }, { id: 'g-2', nombre: 'Goleador del torneo nocturno', anio: 2024 }],
   },
   anfitrion: {
     id: 'u-canchero', rol: 'anfitrion', nombre: 'Sergio', telefono: '5555 0101', zona: 'San Marcos',
     complejo: 'Complejo San Marcos', canchaIds: ['c-1', 'c-2', 'c-3'], creadoEn: hace(120_000),
+    nivel: 6, partidosJugados: 12, partidosGanados: 5, racha: 0, cupon: 2, equipos: [{ id: 'e-3', nombre: 'Veteranos del Complejo', capitan: false }], titulos: [],
   },
-  admin: { id: 'u-admin', rol: 'admin', nombre: 'Sergio', telefono: '5555 0101', zona: 'San Marcos', creadoEn: hace(200_000) },
+  admin: { id: 'u-admin', rol: 'admin', nombre: 'Sergio', telefono: '5555 0101', zona: 'San Marcos', creadoEn: hace(200_000),
+    nivel: 3, partidosJugados: 5, partidosGanados: 2, racha: 1, cupon: 0, equipos: [], titulos: [] },
 }
-
-export const MI_EQUIPO = 'Atlético La Esquina'
 
 const turnos: Hora[] = ['16:00', '17:30', '19:00', '20:30', '22:00']
 const comun = { anfitrionId: 'u-canchero', zona: 'San Marcos', duracionTurnoMin: 90, turnos, activa: true, datosTransferencia: 'Banco de ejemplo · cuenta 0000 0000' }
@@ -108,4 +112,4 @@ const auditoria: EventoAuditoria[] = [
   { id: 'a-1', actorId: 'u-canchero', actorRol: 'anfitrion', accion: 'registrar_pago', entidad: 'reserva', entidadId: 'r-2', resumen: 'Registró el pago de Los de la Oficina', ocurridoEn: hace(58) },
 ]
 
-export const DEMO = { canchas, reservas, retas, fichajes, promociones, conversaciones, auditoria }
+export const DEMO = { perfiles, canchas, reservas, retas, fichajes, promociones, conversaciones, auditoria }

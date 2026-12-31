@@ -13,7 +13,8 @@ npm run preview  # prueba la versión final, incluida la apertura sin conexión
 ## Estado
 
 Es un esqueleto navegable con datos de demostración (`src/data/demo.ts`): no hay servidor ni cuentas y los cambios se pierden al recargar.
-El rol se cambia desde Perfil. El diseño y lo pendiente están en `docs/superpowers/specs/`.
+Todos entran como jugador y la app no permite cambiar de rol. Con `npm run dev`, o al compilar con `VITE_DEMO=1`, `#/demo/canchero`, `#/demo/creador` y `#/demo/jugador` abren las cuentas de prueba. No publiques una versión compilada así.
+El diseño y lo pendiente están en `docs/superpowers/specs/`.
 
 ## Estructura
 

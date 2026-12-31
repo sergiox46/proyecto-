@@ -2,10 +2,12 @@ import { estadoActual, hayChoque } from '../lib/agenda'
 import { agregarMensaje } from '../lib/chat'
 import { confirmarMarcador, cuposLibres, proponerMarcador, responderPostulacion } from '../lib/equipos'
 import type {
-  AccionAuditada, Asistencia, Cancha, Conversacion, EntidadAuditada, EventoAuditoria, Fichaje, ID, Lado, Mensaje, MetodoAnticipo, Postulacion, Promocion, Reserva, Reta, Tarifa,
+  AccionAuditada, Asistencia, Cancha, Conversacion, DatosEditables, EntidadAuditada, EventoAuditoria, Fichaje, ID, Lado, Mensaje, MetodoAnticipo, Perfil, Postulacion, Promocion, Reserva, Reta, Rol, Tarifa,
 } from '../types/app'
 
 export interface Datos {
+  /** Una cuenta de demostración por rol. */
+  perfiles: Record<Rol, Perfil>
   canchas: Cancha[]
   reservas: Reserva[]
   retas: Reta[]
@@ -16,6 +18,7 @@ export interface Datos {
 }
 
 export type Cambio =
+  | { tipo: 'editar_perfil'; datos: DatosEditables }
   | { tipo: 'crear_reserva'; reserva: Reserva }
   | { tipo: 'estado_reserva'; id: ID; estado: 'confirmada' | 'cancelada' }
   | { tipo: 'enviar_anticipo'; id: ID; metodo?: MetodoAnticipo; comprobante?: { nombre: string; url: string } }
@@ -58,6 +61,13 @@ export function reductor(d: Datos, a: Accion): Datos {
   const cancha = (id: ID) => d.canchas.find((c) => c.id === id)?.nombre ?? ''
 
   switch (a.tipo) {
+    case 'editar_perfil': {
+      const { actorId, actorRol } = a.actor
+      // Campo por campo: nada más del perfil se puede cambiar por aquí, y menos el rol.
+      const { nombre, avatarUrl, zona, edad } = a.datos
+      const perfiles = { ...d.perfiles, [actorRol]: { ...d.perfiles[actorRol], nombre, avatarUrl, zona, edad } }
+      return auditar({ ...d, perfiles }, 'actualizar', 'perfil', actorId, 'Actualizó su perfil')
+    }
     case 'crear_reserva': {
       // Última barrera local contra la doble reserva. La garantía real va en el servidor.
       if (hayChoque(d.reservas, a.reserva, a.ahora)) return d

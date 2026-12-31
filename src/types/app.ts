@@ -24,19 +24,42 @@ interface PerfilBase {
   id: ID
   nombre: string
   telefono: string
-  zona: string
   avatarUrl?: string
+  zona?: string
+  /** Solo la ve su dueño. */
+  edad?: number
+  nivel: number
+  partidosJugados: number
+  partidosGanados: number
+  /** Victorias seguidas. */
+  racha: number
+  /** Partidos hacia el 10+1, de 0 a 10. */
+  cupon: number
+  equipos: EquipoPerfil[]
+  titulos: Titulo[]
   creadoEn: Instante
 }
+
+export interface EquipoPerfil {
+  id: ID
+  nombre: string
+  capitan: boolean
+}
+
+export interface Titulo {
+  id: ID
+  nombre: string
+  anio: number
+}
+
+/** Lo único que cada quien puede cambiar de su perfil. El rol lo asigna el creador. */
+export type DatosEditables = Pick<PerfilBase, 'nombre' | 'avatarUrl' | 'zona' | 'edad'>
 
 export interface PerfilJugador extends PerfilBase {
   rol: 'jugador'
   posicion: Posicion
   /** Categoría por edad. */
   categoria: CategoriaReta
-  nivel: number
-  equipoIds: ID[]
-  partidosJugados: number
 }
 
 export interface PerfilAnfitrion extends PerfilBase {
@@ -50,13 +73,6 @@ export interface PerfilAdmin extends PerfilBase {
 }
 
 export type Perfil = PerfilJugador | PerfilAnfitrion | PerfilAdmin
-
-export interface Equipo {
-  id: ID
-  nombre: string
-  capitanId: ID
-  jugadorIds: ID[]
-}
 
 // ── Canchas ─────────────────────────────────────────────────────────────────
 
@@ -196,7 +212,7 @@ interface FichajeBase {
   /** Nombre del equipo o del jugador que publica. */
   titulo: string
   categoria: CategoriaReta
-  zona: string
+  zona?: string
   estado: EstadoFichaje
   creadoEn: Instante
 }

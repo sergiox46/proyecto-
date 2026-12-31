@@ -1,50 +1,109 @@
+import { CalendarCheck, ChevronRight, Flame, LayoutDashboard, Pencil, Shield, Trophy, type LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Avatar } from '../components/Avatar'
 import { Opciones, Seccion, Tarjeta } from '../components/ui'
-import { MI_EQUIPO } from '../data/demo'
-import { POSICION, ROL } from '../lib/formato'
+import { ROL } from '../lib/formato'
+import { marcas, META_CUPON } from '../lib/perfil'
+import { ir } from '../lib/ruta'
 import { useApp, type PreferenciaLite } from '../state/app'
-import type { Perfil as TipoPerfil, Rol } from '../types/app'
+import type { Rol } from '../types/app'
 
-const ROLES = (Object.entries(ROL) as [Rol, string][])
 const LITE: [PreferenciaLite, string][] = [['auto', 'Automático'], ['siempre', 'Siempre'], ['nunca', 'Nunca']]
-
-function datosDe(p: TipoPerfil): [string, string | number][] {
-  if (p.rol === 'jugador') return [['Nivel', p.nivel], ['Posición', POSICION[p.posicion]], ['Partidos jugados', p.partidosJugados], ['Equipo', `${MI_EQUIPO} (capitán)`]]
-  if (p.rol === 'anfitrion') return [['Complejo', p.complejo], ['Canchas', p.canchaIds.length]]
-  return [['Acceso', 'Promociones y auditoría']]
+const PANEL: Partial<Record<Rol, { texto: string; pie: string; icono: LucideIcon }>> = {
+  anfitrion: { texto: 'IR A MI AGENDA', pie: 'Reservas, pagos y precios', icono: CalendarCheck },
+  admin: { texto: 'ABRIR PANEL DEL CREADOR', pie: 'Promociones y auditoría', icono: LayoutDashboard },
 }
 
 export function Perfil() {
-  const { perfil, rol, cambiarRol, preferenciaLite, cambiarLite, lite } = useApp()
+  const { perfil: p, retas, preferenciaLite, cambiarLite, lite } = useApp()
+  const { ganados, racha } = marcas(p, retas)
+  const panel = PANEL[p.rol]
+  const opcionales = [p.zona, p.edad && `${p.edad} años`].filter(Boolean).join(' · ')
+
   return (
-    <div className="space-y-7">
+    <div className="space-y-6">
       <header className="flex items-center gap-4">
-        <span aria-hidden className="grid size-16 shrink-0 place-items-center rounded-full border-2 border-acento bg-relieve text-2xl font-bold text-acento">{perfil.nombre[0]}</span>
-        <div>
-          <h1 className="titular text-2xl">{perfil.nombre}</h1>
-          <p className="text-acento">{ROL[rol]} · <span className="text-tenue">{perfil.zona}</span></p>
+        <Avatar nombre={p.nombre} url={p.avatarUrl} className="size-20 border-2 text-3xl" />
+        <div className="min-w-0 flex-1">
+          <h1 className="titular text-2xl leading-tight break-words">{p.nombre}</h1>
+          <p className="font-semibold text-acento">{ROL[p.rol]}</p>
+          {opcionales && <p className="text-sm text-tenue">{opcionales}</p>}
         </div>
+        <button type="button" aria-label="Editar perfil" onClick={() => ir('perfil/editar')} className="grid size-11 shrink-0 place-items-center self-start rounded-full border border-linea text-tenue">
+          <Pencil size={18} aria-hidden />
+        </button>
       </header>
 
-      <Tarjeta className="py-1!">
-        <dl className="divide-y divide-linea">
-          {datosDe(perfil).map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-4 py-3">
-              <dt className="text-tenue">{k}</dt>
-              <dd className="text-right font-medium">{v}</dd>
-            </div>
-          ))}
-        </dl>
-      </Tarjeta>
+      {panel && (
+        <button type="button" onClick={() => ir('reservas')} className="flex min-h-16 w-full items-center gap-3 rounded-2xl bg-acento px-4 text-left text-fondo">
+          <panel.icono size={24} aria-hidden className="shrink-0" />
+          <span className="min-w-0 flex-1"><b className="block">{panel.texto}</b><span className="block text-sm">{panel.pie}</span></span>
+          <ChevronRight size={20} aria-hidden className="shrink-0" />
+        </button>
+      )}
 
-      <Seccion titulo="Ver la app como">
-        <Opciones etiqueta="Rol" valor={rol} opciones={ROLES} alCambiar={cambiarRol} />
-        <p className="text-sm text-tenue">Es una demostración: cambia el color y la pestaña Reservas. Los datos son de ejemplo y se reinician al recargar.</p>
+      <dl className="grid grid-cols-3 divide-x divide-linea rounded-2xl border border-linea bg-tarjeta py-4 text-center">
+        <Marca nombre="Nivel">{p.nivel}</Marca>
+        <Marca nombre="Ganados">{ganados}</Marca>
+        <Marca nombre="Racha activa"><Flame size={22} aria-hidden className={racha ? 'text-acento' : 'text-tenue'} />{racha}</Marca>
+      </dl>
+
+      <Cupon hechos={p.cupon} />
+
+      <Seccion titulo="Mis equipos">
+        <Lista icono={Shield} vacio="Todavía no estás en ningún equipo." filas={p.equipos.map((e) => ({ id: e.id, texto: e.nombre, dato: e.capitan ? 'Capitán' : 'Jugador' }))} />
       </Seccion>
 
-      <Seccion titulo="Modo lite" extra={<span className={`text-sm ${lite ? 'text-acento' : 'text-tenue'}`}>{lite ? 'Encendido ahora' : 'Apagado ahora'}</span>}>
+      <Seccion titulo="Títulos de gloria">
+        <Lista icono={Trophy} vacio="Tu primer título aparecerá aquí." filas={p.titulos.map((t) => ({ id: t.id, texto: t.nombre, dato: String(t.anio) }))} />
+      </Seccion>
+
+      <Seccion titulo="Modo lite" extra={<span className={`text-sm ${lite ? 'text-acento' : 'text-tenue'}`}>{lite ? 'Encendido' : 'Apagado'}</span>}>
         <Opciones etiqueta="Modo lite" valor={preferenciaLite} opciones={LITE} alCambiar={cambiarLite} />
-        <p className="text-sm text-tenue">Quita ilustraciones y animaciones. En automático se enciende sin conexión o, si el navegador lo informa, con señal lenta.</p>
+        <p className="text-sm text-tenue">Quita ilustraciones y animaciones para gastar menos datos.</p>
       </Seccion>
     </div>
+  )
+}
+
+function Marca({ nombre, children }: { nombre: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col-reverse px-1">
+      <dt className="text-sm text-tenue">{nombre}</dt>
+      <dd className="titular flex items-center justify-center gap-1 text-3xl tabular-nums">{children}</dd>
+    </div>
+  )
+}
+
+function Cupon({ hechos }: { hechos: number }) {
+  const faltan = META_CUPON - hechos
+  return (
+    <Tarjeta destacada className="space-y-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="titular text-lg">Cupón 10+1</h2>
+        <p className="titular text-acento tabular-nums">{hechos}/{META_CUPON}</p>
+      </div>
+      <div aria-hidden className="grid grid-cols-10 gap-1.5">
+        {Array.from({ length: META_CUPON }, (_, i) => <span key={i} className={`h-2.5 rounded-full ${i < hechos ? 'bg-acento' : 'bg-linea'}`} />)}
+      </div>
+      <p className="text-sm text-tenue">
+        {faltan === 0 ? '¡Cupón completo! El próximo partido va gratis.' : `Te ${faltan === 1 ? 'falta 1 partido' : `faltan ${faltan} partidos`} para jugar uno gratis.`}
+      </p>
+    </Tarjeta>
+  )
+}
+
+function Lista({ icono: Icono, filas, vacio }: { icono: LucideIcon; filas: { id: string; texto: string; dato: string }[]; vacio: string }) {
+  if (!filas.length) return <p className="text-sm text-tenue">{vacio}</p>
+  return (
+    <ul className="divide-y divide-linea rounded-2xl border border-linea bg-tarjeta px-4">
+      {filas.map((f) => (
+        <li key={f.id} className="flex items-center gap-3 py-3">
+          <Icono size={18} aria-hidden className="shrink-0 text-acento" />
+          <span className="min-w-0 flex-1 font-medium break-words">{f.texto}</span>
+          <span className="shrink-0 text-sm text-tenue tabular-nums">{f.dato}</span>
+        </li>
+      ))}
+    </ul>
   )
 }

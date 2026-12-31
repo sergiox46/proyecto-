@@ -28,10 +28,14 @@
 - "Confirmo" y "Llego 10 min tarde" cuentan al jugador una sola vez en la asistencia. "Falta 1" solo avisa en el hilo: publicar la vacante se hace en Fichajes.
 - El código de una reta aparece al aceptarla, no antes.
 - Un comprobante subido en el chat también se envía al canchero si hay un turno apartado esperando anticipo.
+- El rol viene de la cuenta y nadie lo cambia desde la app; en la base lo asigna el creador (`cambiar_rol`). El color y el panel dependen de ese rol.
+- Perfil: solo se editan nombre, foto, zona y edad. Nivel, marcas, cupón, equipos y títulos son de solo lectura.
+- Una reta suma a "Ganados" y a la racha cuando los dos equipos validan el acta. Empate o derrota cortan la racha.
+- La edad es opcional y solo la ve su dueño.
 - Los estados de reserva son los de `supabase/schema.sql`.
 - Iconos Lucide en lugar de emojis; la foto de la cancha es una ilustración SVG.
 - Modo lite automático sin conexión o con señal lenta (este último dato solo lo dan navegadores Chromium).
 
-**Pendiente en la base:** no hay tablas de chat, mensajes ni asistencia. `match_challenges` no guarda marcador ni validaciones, y `player_fittings` no tiene cupos, horario ni postulaciones. Falta decidir qué pasa si los capitanes no se ponen de acuerdo.
+**Pendiente en la base:** no hay tablas de chat, mensajes, asistencia ni títulos. `match_challenges` no guarda marcador ni validaciones, y `player_fittings` no tiene cupos, horario ni postulaciones. Falta decidir qué pasa si los capitanes no se ponen de acuerdo.
 
 **Fuera de esta etapa:** servidor, cuentas y permisos reales, garantía de no doble reserva entre teléfonos, chat en vivo, geolocalización, IA en "Flash IA", cobro real con tarjeta, almacenamiento de comprobantes, canje del 10+1 y cola de envíos sin conexión.

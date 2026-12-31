@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
-import { DEMO, PERFILES } from '../data/demo'
+import { DEMO } from '../data/demo'
 import { aFecha } from '../lib/agenda'
 import { leer, guardar } from '../lib/almacen'
+import { useCuenta } from '../lib/cuenta'
 import { useRed } from '../lib/red'
 import type { Fecha, Perfil, Rol } from '../types/app'
 import { reductor, type Cambio, type Datos } from './reductor'
@@ -11,7 +12,6 @@ export type PreferenciaLite = 'auto' | 'siempre' | 'nunca'
 interface App extends Datos {
   rol: Rol
   perfil: Perfil
-  cambiarRol: (r: Rol) => void
   preferenciaLite: PreferenciaLite
   cambiarLite: (p: PreferenciaLite) => void
   /** Modo lite en efecto: por preferencia, por señal lenta o por estar sin conexión. */
@@ -27,12 +27,11 @@ interface App extends Datos {
 }
 
 const Contexto = createContext<App | null>(null)
-const ROLES: readonly Rol[] = ['jugador', 'anfitrion', 'admin']
 const LITES: readonly PreferenciaLite[] = ['auto', 'siempre', 'nunca']
 
 export function ProveedorApp({ children }: { children: ReactNode }) {
   const [datos, despachar] = useReducer(reductor, DEMO)
-  const [rol, setRol] = useState<Rol>(() => leer('rol', ROLES, 'jugador'))
+  const rol = useCuenta()
   const [preferenciaLite, setLite] = useState<PreferenciaLite>(() => leer('lite', LITES, 'auto'))
   const { enLinea, lenta } = useRed()
   const [ahora, setAhora] = useState(() => new Date())
@@ -40,7 +39,7 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
   const [aviso, setAviso] = useState<App['aviso']>(null)
   const reloj = useRef<number>(undefined)
   const lite = preferenciaLite === 'siempre' || (preferenciaLite === 'auto' && (lenta || !enLinea))
-  const perfil = PERFILES[rol]
+  const perfil = datos.perfiles[rol]
 
   // Los horarios pasados y las pendientes vencidas se actualizan solos.
   useEffect(() => {
@@ -63,7 +62,6 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.dataset.rol = rol
-    guardar('rol', rol)
   }, [rol])
   useEffect(() => {
     document.documentElement.toggleAttribute('data-lite', lite)
@@ -83,7 +81,7 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
 
   const valor = useMemo<App>(
     () => ({
-      ...datos, rol, perfil, cambiarRol: setRol, preferenciaLite, cambiarLite: setLite, lite, enLinea,
+      ...datos, rol, perfil, preferenciaLite, cambiarLite: setLite, lite, enLinea,
       ahora, hoy: aFecha(ahora), refrescarHora, hacer, aviso, avisar,
     }),
     [datos, rol, perfil, preferenciaLite, lite, enLinea, ahora, refrescarHora, hacer, aviso, avisar],

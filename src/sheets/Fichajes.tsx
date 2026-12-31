@@ -126,7 +126,7 @@ function Jugadores({ perfil, lista }: { perfil: PerfilJugador; lista: Disponible
             <div className="min-w-0 flex-1">
               <h3 className="font-semibold">{f.titulo}</h3>
               <p className="text-sm text-acento">{POSICION[f.posicion]} · {CONDICION[f.condicion]}</p>
-              <p className="text-sm text-tenue">Nivel {f.nivel} · {f.zona}</p>
+              <p className="text-sm text-tenue">Nivel {f.nivel}{f.zona && ` · ${f.zona}`}</p>
             </div>
             <Boton estilo="suave" disabled={f.invitado} onClick={() => { hacer({ tipo: 'invitar', id: f.id }); avisar(`Invitaste a ${f.titulo}`) }}>{f.invitado ? 'Invitado' : 'INVITAR'}</Boton>
           </Tarjeta>

@@ -10,6 +10,7 @@ import { PanelCreador } from './screens/PanelCreador'
 import { Perfil } from './screens/Perfil'
 import { DetalleTurno, NuevoTurno, Precios } from './sheets/Canchero'
 import { Apartado } from './sheets/Apartado'
+import { EditarPerfil } from './sheets/EditarPerfil'
 import { Fichajes, PedirRefuerzo } from './sheets/Fichajes'
 import { PublicarReto, Retas } from './sheets/Retas'
 import { Reservar } from './sheets/Reservar'
@@ -20,6 +21,7 @@ import type { Perfil as TipoPerfil, Rol } from './types/app'
 const INICIO: Record<Rol, () => ReactNode> = { jugador: InicioJugador, anfitrion: AgendaCanchero, admin: PanelCreador }
 
 function hojaDe({ pestana, vista, id }: Ruta, perfil: TipoPerfil): ReactNode {
+  if (pestana === 'perfil' && vista === 'editar') return <EditarPerfil />
   if (pestana !== 'reservas') return null
   if (perfil.rol === 'jugador') {
     if (vista === 'reservar') return <Reservar canchaId={id} />
