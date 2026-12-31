@@ -42,6 +42,7 @@
 - Suspender cierra la cancha a reservas nuevas; las ya hechas siguen.
 - Flash IA son reglas fijas que leen los datos y devuelven texto, sin acceso a cambios.
 - La bitácora solo crece. En la app se guarda en memoria; en la base, `audit_logs` rechaza editar y borrar.
+- La configuración vive en `app_config` (`supabase/config.sql`). Un valor normal lo cambia un admin o el creador al momento; uno crítico pasa por votación con la misma regla de mayoría. Cada cambio queda en `app_config_history`, que no se puede editar ni borrar. Jugadores y cancheros leen marca, precios y reglas; flash, roles y seguridad solo los ven admins y creador.
 - El rol viene de la cuenta y nadie lo cambia desde la app; en la base lo asigna el creador (`cambiar_rol`). El color y el panel dependen de ese rol.
 - Perfil: solo se editan nombre, foto, zona y edad. Nivel, marcas, cupón, equipos y títulos son de solo lectura.
 - Una reta suma a "Ganados" y a la racha cuando los dos equipos validan el acta. Empate o derrota cortan la racha.

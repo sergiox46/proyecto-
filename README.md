@@ -25,3 +25,7 @@ El diseño y lo pendiente están en `docs/superpowers/specs/`.
 - `src/state/`: estado de la app; cada cambio pasa por `reductor.ts`, que registra la auditoría
 - `src/screens/` y `src/sheets/`: pantallas y paneles
 - `public/manifest.webmanifest`: instalación en el teléfono
+
+## Base de datos
+
+En el editor SQL de Supabase, en este orden: `supabase/schema.sql`, `supabase/rls.sql` y `supabase/config.sql`. Los dos últimos se pueden repetir; después de repetir `rls.sql`, repite también `config.sql`.
