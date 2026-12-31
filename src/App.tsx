@@ -1,12 +1,10 @@
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
 import { WifiOff } from 'lucide-react'
-import { useRef, type ReactNode } from 'react'
+import { lazy, Suspense, useRef, type ReactNode } from 'react'
 import { BarraInferior } from './components/BarraInferior'
 import { PESTANAS, useRuta, type Ruta } from './lib/ruta'
 import { HiloChat, ListaChats } from './screens/Chat'
 import { InicioJugador } from './screens/InicioJugador'
-import { PanelCreador } from './screens/PanelCreador'
-import { PanelCanchero } from './screens/PanelCanchero'
 import { Perfil } from './screens/Perfil'
 import { DetalleTurno, MoverPorLluvia, ReservaDePalabra, ValidarCodigo } from './sheets/Canchero'
 import { Clientes, Ofertas, Pagos, Precios } from './sheets/CancheroNegocio'
@@ -19,7 +17,11 @@ import { useApp } from './state/app'
 import { useChats } from './state/chats'
 import type { Perfil as TipoPerfil, Rol } from './types/app'
 
-const INICIO: Record<Rol, () => ReactNode> = { jugador: InicioJugador, anfitrion: PanelCanchero, admin: PanelCreador }
+/** Se descargan aparte: el jugador no los necesita. */
+const PanelCanchero = lazy(() => import('./screens/PanelCanchero').then((m) => ({ default: m.PanelCanchero })))
+const AccesoCreador = lazy(() => import('./screens/AccesoCreador'))
+
+const INICIO: Record<Rol, () => ReactNode> = { jugador: InicioJugador, anfitrion: () => <Suspense><PanelCanchero /></Suspense>, admin: () => <Suspense><AccesoCreador /></Suspense> }
 
 function hojaDe({ pestana, vista, id }: Ruta, perfil: TipoPerfil): ReactNode {
   if (pestana === 'perfil' && vista === 'editar') return <EditarPerfil />

@@ -11,7 +11,7 @@ import type { Rol } from '../types/app'
 const LITE: [PreferenciaLite, string][] = [['auto', 'Automático'], ['siempre', 'Siempre'], ['nunca', 'Nunca']]
 const PANEL: Partial<Record<Rol, { texto: string; pie: string; icono: LucideIcon }>> = {
   anfitrion: { texto: 'IR A MI AGENDA', pie: 'Reservas, pagos y precios', icono: CalendarCheck },
-  admin: { texto: 'ABRIR PANEL DEL CREADOR', pie: 'Promociones y auditoría', icono: LayoutDashboard },
+  admin: { texto: 'ABRIR PANEL DEL CREADOR', pie: 'Métricas, equipo y bitácora', icono: LayoutDashboard },
 }
 
 export function Perfil() {

@@ -3,15 +3,18 @@ import { agregarMensaje } from '../lib/chat'
 import { checkIn, cobrar, deshacerCobro, liberarDia, marcarNoLlego, moverPorLluvia, movibles } from '../lib/cobros'
 import { confirmarMarcador, cuposLibres, proponerMarcador, responderPostulacion } from '../lib/equipos'
 import { diaRelativo, dinero } from '../lib/formato'
+import { propuestaPara, SOLICITUD, votar } from '../lib/gobierno'
 import { META_CUPON } from '../lib/perfil'
 import type {
-  AccionAuditada, Asistencia, Cancha, Conversacion, DatosEditables, EntidadAuditada, EventoAuditoria, Fecha, Fichaje, Hora, ID, Instante, Lado, Membresia, Mensaje, MetodoAnticipo, MetodoCobro, Perfil, Postulacion, Promocion, Reserva, Reta, Rol,
+  AccionAuditada, Asistencia, Cancha, Conversacion, DatosEditables, EntidadAuditada, EventoAuditoria, Fecha, Fichaje, Hora, ID, Instante, Lado, Membresia, Mensaje, MetodoAnticipo, MetodoCobro, Perfil, Personal, Postulacion, Promocion, Reserva, Reta, Rol, Solicitud, TipoSolicitud, Voto,
 } from '../types/app'
 
 export interface Datos {
   /** Una cuenta de demostración por rol. */
   perfiles: Record<Rol, Perfil>
   membresias: Membresia[]
+  personal: Personal[]
+  solicitudes: Solicitud[]
   /** Último aviso de regreso a cada cliente. */
   avisos: Record<string, Instante>
   canchas: Cancha[]
@@ -47,6 +50,10 @@ export type Cambio =
   | { tipo: 'adherirse'; id: ID; postulacion: Postulacion }
   | { tipo: 'retirar_postulacion'; id: ID; jugadorId: ID }
   | { tipo: 'responder_postulacion'; id: ID; jugadorId: ID; aceptar: boolean }
+  | { tipo: 'acceso'; entro: boolean; resumen: string }
+  | { tipo: 'proponer'; id: ID; que: TipoSolicitud; objetivoId: ID; motivo: string }
+  /** `demoId`: voto simulado de otro admin mientras no hay cuentas. */
+  | { tipo: 'votar'; id: ID; voto: Voto; demoId?: ID }
   | { tipo: 'mover_lluvia'; id: ID; fecha: Fecha; destino: { id: ID; fecha: Fecha; inicio: Hora } }
   | { tipo: 'aviso_cliente'; clave: string; nombre: string }
   | { tipo: 'crear_promo'; promo: Promocion }
@@ -64,11 +71,23 @@ export type Accion = Cambio & { actor: Actor; ahora: Date }
 const editar = <T extends { id: ID }>(lista: T[], id: ID, cambio: Partial<T>) =>
   lista.map((x) => (x.id === id ? { ...x, ...cambio } : x))
 
+function aplicar(d: Datos, s: Solicitud): Datos {
+  if (s.tipo === 'nombrar_admin' || s.tipo === 'quitar_admin') return { ...d, personal: editar(d.personal, s.objetivoId, { cargo: s.tipo === 'nombrar_admin' ? 'admin' : 'sin_cargo' }) }
+  const activa = s.tipo === 'reactivar_membresia'
+  const mias = d.membresias.filter((m) => m.cancheroId === s.objetivoId)
+  return {
+    ...d,
+    membresias: d.membresias.map((m) => (mias.includes(m) ? { ...m, estado: activa ? 'activa' : 'suspendida' } : m)),
+    // Al suspender se cierra la cancha; al reactivar la abre su canchero cuando esté listo.
+    canchas: activa ? d.canchas : d.canchas.map((c) => (mias.some((m) => m.canchaId === c.id) ? { ...c, activa: false } : c)),
+  }
+}
+
 export function reductor(d: Datos, a: Accion): Datos {
   const auditar = (siguiente: Datos, accion: AccionAuditada, entidad: EntidadAuditada, entidadId: ID, resumen: string): Datos => ({
     ...siguiente,
     auditoria: [
-      { id: `a-${d.auditoria.length + 1}`, ...a.actor, accion, entidad, entidadId, resumen, ocurridoEn: a.ahora.toISOString() },
+      Object.freeze({ id: `a-${d.auditoria.length + 1}`, ...a.actor, accion, entidad, entidadId, resumen, ocurridoEn: a.ahora.toISOString() }),
       ...d.auditoria,
     ],
   })
@@ -185,6 +204,30 @@ export function reductor(d: Datos, a: Accion): Datos {
     }
     case 'crear_fichaje':
       return auditar({ ...d, fichajes: [a.fichaje, ...d.fichajes] }, 'crear', 'fichaje', a.fichaje.id, `${a.fichaje.titulo} publicó un fichaje`)
+    case 'acceso':
+      return auditar(d, a.entro ? 'acceso' : 'acceso_fallido', 'panel', 'creador', a.resumen)
+    case 'proponer': {
+      const persona = d.personal.find((p) => p.id === a.objetivoId)
+      const suspendida = d.membresias.find((m) => m.cancheroId === a.objetivoId)?.estado === 'suspendida'
+      const repetida = d.solicitudes.some((s) => s.estado === 'abierta' && s.objetivoId === a.objetivoId)
+      if (a.actor.actorRol !== 'admin' || !persona || repetida || propuestaPara(persona, suspendida) !== a.que) return d
+      // Proponer cuenta como el primer voto a favor.
+      const base: Solicitud = { id: a.id, tipo: a.que, objetivoId: a.objetivoId, motivo: a.motivo, propuestaPor: a.actor.actorId, votos: {}, estado: 'abierta', creadaEn: a.ahora.toISOString() }
+      const s = votar(base, d.personal, a.actor.actorId, 'si', a.ahora)
+      return s === base ? d : auditar({ ...d, solicitudes: [s, ...d.solicitudes] }, 'proponer', 'solicitud', s.id, `Propuso: ${SOLICITUD[s.tipo]}, ${persona.nombre} (${s.motivo})`)
+    }
+    case 'votar': {
+      const s = d.solicitudes.find((x) => x.id === a.id)
+      if (a.actor.actorRol !== 'admin' || !s) return d
+      const quien = a.demoId ?? a.actor.actorId
+      const nueva = votar(s, d.personal, quien, a.voto, a.ahora)
+      if (nueva === s) return d
+      const nombre = (id: ID) => d.personal.find((p) => p.id === id)?.nombre ?? ''
+      const asunto = `${SOLICITUD[s.tipo]}, ${nombre(s.objetivoId)}`
+      const fin = nueva.estado === 'abierta' ? '' : ` Quedó ${nueva.estado}.`
+      const siguiente = { ...d, solicitudes: d.solicitudes.map((x) => (x.id === s.id ? nueva : x)) }
+      return auditar(nueva.estado === 'aprobada' ? aplicar(siguiente, nueva) : siguiente, 'votar', 'solicitud', s.id, `${nombre(quien)}${a.demoId ? ' (demostración)' : ''} votó ${a.voto === 'si' ? 'a favor' : 'en contra'}: ${asunto}.${fin}`)
+    }
     case 'mover_lluvia': {
       const r = d.reservas.find((x) => x.id === a.id)
       const { destino } = a

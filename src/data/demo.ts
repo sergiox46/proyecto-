@@ -1,6 +1,6 @@
 import { aFecha, sumarDias, yaEmpezo } from '../lib/agenda'
 import type {
-  Cancha, Conversacion, EventoAuditoria, Fecha, Fichaje, Hora, Membresia, Perfil, Promocion, Reserva, Reta, Rol,
+  Cancha, Conversacion, EventoAuditoria, Fecha, Fichaje, Hora, Membresia, Perfil, Personal, Promocion, Reserva, Reta, Rol, Solicitud,
 } from '../types/app'
 
 /** Datos de demostración. Se reemplazan por el backend sin tocar las pantallas. */
@@ -47,6 +47,19 @@ const membresias: Membresia[] = [
   { id: 'k-3', cancheroId: 'u-raul', canchaId: 'c-3', estado: 'activa', venceEn: hace(-24 * 60 * 80) },
 ]
 
+const personal: Personal[] = [
+  { id: 'u-admin', nombre: 'Sergio', cargo: 'creador' },
+  { id: 'u-ana', nombre: 'Ana Ríos', cargo: 'admin' },
+  { id: 'u-luis', nombre: 'Luis Vega', cargo: 'admin' },
+  { id: 'u-canchero', nombre: 'Sergio', cargo: 'canchero' },
+  { id: 'u-marta', nombre: 'Marta León', cargo: 'canchero' },
+  { id: 'u-raul', nombre: 'Raúl Soto', cargo: 'canchero' },
+]
+
+const solicitudes: Solicitud[] = [
+  { id: 's-1', tipo: 'suspender_membresia', objetivoId: 'u-raul', motivo: 'Quejas de jugadores', propuestaPor: 'u-ana', votos: { 'u-ana': 'si' }, estado: 'abierta', creadaEn: hace(150) },
+]
+
 const base = { duracionMin: 90, fijaSemanal: false, anticipo: { monto: 0 }, creadaEn: hace(60) }
 
 const haceUnaSemana = sumarDias(proximo('20:30'), -7)
@@ -62,7 +75,7 @@ const reservas: Reserva[] = [
   { ...base, id: 'r-8', canchaId: 'c-1', fecha: sumarDias(hoy, -3), inicio: '22:00', contacto: { nombre: 'Primos Ortega', telefono: '5555 0129' },
     estado: 'confirmada', origen: 'de_palabra', total: 45, codigo: '7745', dias: { [sumarDias(hoy, -3)]: { noLlego: true } } },
   { ...base, id: 'r-9', canchaId: 'c-1', fecha: sumarDias(hoy, -26), inicio: '19:00', contacto: { nombre: 'Barbería Central', telefono: '5555 0158' },
-    estado: 'confirmada', origen: 'app', total: 45, codigo: '1190', dias: { [sumarDias(hoy, -26)]: { llegoEn: hace(37_440), cobro: { monto: 45, metodo: 'efectivo', en: hace(37_440) } } } },
+    estado: 'confirmada', origen: 'app', total: 45, codigo: '1190', promocionId: 'p-0', dias: { [sumarDias(hoy, -26)]: { llegoEn: hace(37_440), cobro: { monto: 45, metodo: 'efectivo', en: hace(37_440) } } } },
   { ...base, id: 'r-1', canchaId: 'c-1', fecha: proximo('17:30'), inicio: '17:30', contacto: { nombre: 'Marta Ruiz', telefono: '5555 0134' },
     estado: 'pendiente_comprobante', origen: 'app', total: 36, codigo: '4182', anticipo: { monto: 10.8, metodo: 'transferencia' } },
   { ...base, id: 'r-2', canchaId: 'c-1', fecha: haceUnaSemana, inicio: '20:30', contacto: { nombre: 'Los de la Oficina', telefono: '5555 0162' },
@@ -130,4 +143,4 @@ const auditoria: EventoAuditoria[] = [
   { id: 'a-1', actorId: 'u-canchero', actorRol: 'anfitrion', accion: 'registrar_pago', entidad: 'reserva', entidadId: 'r-2', resumen: 'Registró el pago de Los de la Oficina', ocurridoEn: hace(58) },
 ]
 
-export const DEMO = { perfiles, membresias, avisos: {}, canchas, reservas, retas, fichajes, promociones, conversaciones, auditoria }
+export const DEMO = { perfiles, personal, solicitudes, membresias, avisos: {}, canchas, reservas, retas, fichajes, promociones, conversaciones, auditoria }

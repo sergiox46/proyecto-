@@ -1,59 +1,217 @@
-import { Interruptor, Seccion, Tarjeta, Vacio } from '../components/ui'
-import { ocupaHorario } from '../lib/agenda'
-import { diaRelativo, horaDe, ROL } from '../lib/formato'
+import { Check, Clock3, Eye, TriangleAlert, X } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { Boton, Carril, Pastilla, Seccion, Tarjeta, Vacio } from '../components/ui'
+import { aFecha } from '../lib/agenda'
+import { diaRelativo, horaDe, pares, ROL } from '../lib/formato'
+import { MOTIVOS, propuestaPara, recuento, SOLICITUD, votantes } from '../lib/gobierno'
+import { leerSistema, metricas, PERIODO } from '../lib/metricas'
+import { PRUEBAS } from '../lib/pruebas'
 import { useApp } from '../state/app'
+import type { Personal, Rol, Solicitud } from '../types/app'
 
-export function PanelCreador() {
-  const { canchas, reservas, retas, promociones, auditoria, ahora, hoy, hacer } = useApp()
-  const cifras = [
-    ['Canchas abiertas', canchas.filter((c) => c.activa).length],
-    ['Reservas activas', reservas.filter((r) => r.estado !== 'bloqueada' && ocupaHorario(r, ahora)).length],
-    ['Retas sin rival', retas.filter((r) => r.estado === 'busca_rival').length],
-  ] as const
+type Vista = 'tablero' | 'directorio' | 'solicitudes' | 'bitacora'
+
+export function PanelCreador({ salir }: { salir: ReactNode }) {
+  const { solicitudes, perfil, personal } = useApp()
+  const [vista, setVista] = useState<Vista>('tablero')
+  const miVoto = solicitudes.filter((s) => s.estado === 'abierta' && !s.votos[perfil.id] && votantes(s, personal).some((p) => p.id === perfil.id)).length
+  const vistas: [Vista, string][] = [['tablero', 'Tablero'], ['directorio', 'Directorio'], ['solicitudes', miVoto ? `Solicitudes (${miVoto})` : 'Solicitudes'], ['bitacora', 'Bitácora']]
   return (
-    <div className="space-y-7">
-      <header>
+    <div className="space-y-6">
+      <header className="flex items-center justify-between gap-3">
         <h1 className="titular text-xl">Panel del creador</h1>
-        <p className="text-sm text-tenue">Todo lo que pasa en la app</p>
+        {salir}
       </header>
+      <Carril etiqueta="Sección">{vistas.map(([v, t]) => <Pastilla key={v} activa={v === vista} onClick={() => setVista(v)}>{t}</Pastilla>)}</Carril>
+      {vista === 'tablero' && <Tablero />}
+      {vista === 'directorio' && <Directorio alProponer={() => setVista('solicitudes')} />}
+      {vista === 'solicitudes' && <Solicitudes />}
+      {vista === 'bitacora' && <Bitacora />}
+    </div>
+  )
+}
 
-      <Tarjeta destacada>
-        <dl className="grid grid-cols-3 gap-3">
-          {cifras.map(([texto, n]) => (
-            <div key={texto} className="flex flex-col-reverse justify-end">
-              <dt className="text-sm leading-tight text-tenue">{texto}</dt>
-              <dd className="titular text-3xl text-acento2 tabular-nums">{n}</dd>
-            </div>
-          ))}
-        </dl>
+function Tablero() {
+  const datos = useApp()
+  const m = metricas(datos, datos.hoy, datos.ahora)
+  const { resumen, alertas } = leerSistema(datos, datos.hoy, datos.ahora)
+  const total = m.cumplidas + m.noShows
+  return (
+    <>
+      <Tarjeta destacada className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-semibold text-acento2">Flash IA</h2>
+          <span className="flex items-center gap-1.5 text-xs text-tenue"><Eye size={14} aria-hidden /> Solo lectura</span>
+        </div>
+        <p>{resumen}</p>
+        {alertas.length > 0 && (
+          <ul aria-label="Alertas" className="space-y-2 border-t border-linea pt-3 text-sm">
+            {alertas.map((a) => (
+              <li key={a.texto} className="flex gap-2.5">
+                <TriangleAlert size={16} aria-hidden className={`mt-0.5 shrink-0 ${a.urgente ? 'text-alerta' : 'text-tenue'}`} />
+                <span>{a.urgente && <span className="sr-only">Urgente: </span>}{a.texto}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </Tarjeta>
 
-      <Seccion titulo="Promociones">
-        {promociones.map((p) => (
-          <Tarjeta key={p.id} className="flex items-center gap-3">
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold">{p.titulo} −{p.descuentoPct}%</p>
-              <p className="text-sm text-tenue tabular-nums">{canchas.find((c) => c.id === p.canchaId)?.nombre} · {diaRelativo(p.fecha, hoy)}, {p.inicio}</p>
-            </div>
-            <Interruptor activo={p.activa} etiqueta={`Promoción de ${p.descuentoPct}%`} alCambiar={(activa) => hacer({ tipo: 'promo_activa', id: p.id, activa })} />
-          </Tarjeta>
-        ))}
-      </Seccion>
+      <dl className="grid grid-cols-2 gap-2.5">
+        <Cifra nombre="Clientes activos" valor={m.clientesActivos} pie="Jugaron o tienen turno" />
+        <Cifra nombre="Membresías activas" valor={m.membresiasActivas} pie={`de ${m.membresias}`} />
+        <Cifra nombre="Canchas abiertas" valor={m.canchasActivas} pie={`de ${m.canchas}`} />
+        <Cifra nombre="Reservas con oferta" valor={m.promosUsadas} pie={`${m.promosActivas} ${m.promosActivas === 1 ? 'oferta activa' : 'ofertas activas'}`} />
+      </dl>
 
-      <Seccion titulo="Auditoría">
-        {auditoria.length === 0 && <Vacio>Las acciones de jugadores y cancheros quedan registradas aquí.</Vacio>}
-        <ol className="divide-y divide-linea rounded-2xl border border-linea bg-tarjeta">
-          {auditoria.map((e) => (
-            <li key={e.id} className="flex gap-4 px-4 py-3">
-              <time dateTime={e.ocurridoEn} className="w-11 shrink-0 text-sm text-acento2 tabular-nums">{horaDe(e.ocurridoEn)}</time>
-              <div className="min-w-0">
-                <p className="text-sm">{e.resumen}</p>
-                <p className="text-sm text-tenue">{ROL[e.actorRol]}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </Seccion>
+      <Tarjeta className="space-y-3">
+        <h2 className="font-semibold">Jugados y ausencias <span className="font-normal text-tenue">· {PERIODO} días</span></h2>
+        {total === 0 ? <p className="text-sm text-tenue">Todavía no hay turnos terminados.</p> : (
+          <>
+            <div aria-hidden className="flex h-3 gap-0.5 overflow-hidden rounded-full">
+              {m.cumplidas > 0 && <span className="bg-acento2" style={{ flexGrow: m.cumplidas }} />}
+              {m.noShows > 0 && <span className="bg-peligro" style={{ flexGrow: m.noShows }} />}
+            </div>
+            <div className="flex justify-between gap-3 text-sm tabular-nums">
+              <p className="flex items-center gap-2"><span aria-hidden className="size-2.5 rounded-full bg-acento2" />{m.cumplidas} jugados</p>
+              <p className="flex items-center gap-2"><span aria-hidden className="size-2.5 rounded-full bg-peligro" />{m.noShows} {m.noShows === 1 ? 'ausencia' : 'ausencias'} ({m.pctNoShow}%)</p>
+            </div>
+          </>
+        )}
+      </Tarjeta>
+    </>
+  )
+}
+
+function Cifra({ nombre, valor, pie }: { nombre: string; valor: number; pie: string }) {
+  return (
+    <div className="rounded-2xl border border-linea bg-tarjeta p-4">
+      <dt className="text-sm text-tenue">{nombre}</dt>
+      <dd><span className="titular block text-3xl text-acento2 tabular-nums">{valor}</span><span className="text-xs text-tenue tabular-nums">{pie}</span></dd>
     </div>
+  )
+}
+
+const CARGO: Record<Personal['cargo'], string> = { creador: 'Creador', admin: 'Admin', canchero: 'Canchero', sin_cargo: 'Sin cargo' }
+
+function Directorio({ alProponer }: { alProponer: () => void }) {
+  const { personal } = useApp()
+  const grupos: [string, Personal[]][] = [['Creador y admins', personal.filter((p) => p.cargo !== 'canchero')], ['Cancheros', personal.filter((p) => p.cargo === 'canchero')]]
+  return grupos.map(([titulo, gente]) => (
+    <Seccion key={titulo} titulo={titulo} extra={<span className="text-sm text-tenue tabular-nums">{gente.length}</span>}>
+      {gente.map((p) => <Ficha key={p.id} p={p} alProponer={alProponer} />)}
+    </Seccion>
+  ))
+}
+
+function Ficha({ p, alProponer }: { p: Personal; alProponer: () => void }) {
+  const { canchas, membresias, solicitudes, perfil, hacer, avisar } = useApp()
+  const [abierta, setAbierta] = useState(false)
+  const membresia = membresias.find((m) => m.cancheroId === p.id)
+  const suspendida = membresia?.estado === 'suspendida'
+  const que = propuestaPara(p, suspendida)
+  const enVotacion = solicitudes.some((s) => s.estado === 'abierta' && s.objetivoId === p.id)
+  const proponer = (motivo: string) => {
+    if (!que) return
+    hacer({ tipo: 'proponer', id: crypto.randomUUID(), que, objetivoId: p.id, motivo })
+    avisar('Solicitud creada. Faltan los votos de otros admins.')
+    alProponer()
+  }
+  return (
+    <Tarjeta className="space-y-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-semibold">{p.nombre}{p.id === perfil.id && <span className="font-normal text-tenue"> (tú)</span>}</p>
+          <p className="text-sm text-tenue">{membresia ? `${canchas.find((c) => c.id === membresia.canchaId)?.nombre} · vence ${new Date(membresia.venceEn).toLocaleDateString('es', { day: 'numeric', month: 'short' })}` : CARGO[p.cargo]}</p>
+        </div>
+        {membresia && <span className={`shrink-0 text-sm ${suspendida ? 'text-peligro' : 'text-acento2'}`}>{suspendida ? 'Suspendida' : 'Activa'}</span>}
+      </div>
+      {enVotacion ? <p className="text-sm text-acento">Hay una solicitud en votación</p> : que && (abierta ? (
+        <div className="space-y-2">
+          <p className="text-sm text-tenue">{SOLICITUD[que]}: ¿por qué?</p>
+          <div className="flex flex-wrap gap-2">{MOTIVOS[que].map((x) => <Pastilla key={x} onClick={() => proponer(x)}>{x}</Pastilla>)}<Pastilla icono={X} onClick={() => setAbierta(false)}>Dejarlo</Pastilla></div>
+        </div>
+      ) : <Boton estilo="suave" className="w-full" onClick={() => setAbierta(true)}>PROPONER: {SOLICITUD[que].toUpperCase()}</Boton>)}
+    </Tarjeta>
+  )
+}
+
+function Solicitudes() {
+  const { solicitudes } = useApp()
+  const abiertas = solicitudes.filter((s) => s.estado === 'abierta')
+  const cerradas = solicitudes.filter((s) => s.estado !== 'abierta')
+  return (
+    <>
+      <p className="text-sm text-tenue">Los cambios delicados se aplican solos cuando los aprueba la mayoría. La persona afectada no vota.</p>
+      {abiertas.length === 0 && <Vacio>No hay nada por votar. Las solicitudes se crean desde el Directorio.</Vacio>}
+      {abiertas.map((s) => <TarjetaSolicitud key={s.id} s={s} />)}
+      {cerradas.length > 0 && <Seccion titulo="Resueltas">{cerradas.map((s) => <TarjetaSolicitud key={s.id} s={s} />)}</Seccion>}
+    </>
+  )
+}
+
+function TarjetaSolicitud({ s }: { s: Solicitud }) {
+  const { personal, perfil, hacer, avisar } = useApp()
+  const { si, faltan } = recuento(s, personal)
+  const lista = votantes(s, personal)
+  const abierta = s.estado === 'abierta'
+  const puedo = abierta && !s.votos[perfil.id] && lista.some((p) => p.id === perfil.id)
+  const otro = abierta && PRUEBAS ? lista.find((p) => p.id !== perfil.id && !s.votos[p.id]) : undefined
+  const votar = (voto: 'si' | 'no', demoId?: string) => {
+    hacer({ tipo: 'votar', id: s.id, voto, demoId })
+    avisar('Voto registrado')
+  }
+  return (
+    <Tarjeta className="space-y-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-semibold">{SOLICITUD[s.tipo]}</p>
+          <p className="text-sm text-tenue">{personal.find((p) => p.id === s.objetivoId)?.nombre} · {s.motivo}</p>
+        </div>
+        <span className={`shrink-0 text-sm font-medium tabular-nums ${s.estado === 'rechazada' ? 'text-peligro' : 'text-acento2'}`}>{abierta ? `${si} de ${faltan} votos` : s.estado === 'aprobada' ? 'Aprobada' : 'Rechazada'}</span>
+      </div>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
+        {lista.map((p) => {
+          const v = s.votos[p.id]
+          const Icono = v === 'si' ? Check : v === 'no' ? X : Clock3
+          return <li key={p.id} className={`flex items-center gap-1.5 ${v === 'si' ? 'text-acento2' : v === 'no' ? 'text-peligro' : 'text-tenue'}`}><Icono size={14} aria-hidden /> {p.id === perfil.id ? 'Tú' : p.nombre}<span className="sr-only">: {v === 'si' ? 'a favor' : v === 'no' ? 'en contra' : 'sin votar'}</span></li>
+        })}
+      </ul>
+      {puedo && (
+        <div className="flex gap-2">
+          <Boton icono={Check} className="flex-1" onClick={() => votar('si')}>APROBAR</Boton>
+          <Boton icono={X} estilo="suave" className="flex-1" onClick={() => votar('no')}>RECHAZAR</Boton>
+        </div>
+      )}
+      {otro && <button type="button" className="min-h-11 text-left text-sm text-tenue underline underline-offset-4" onClick={() => votar('si', otro.id)}>Demostración: {otro.nombre} vota a favor</button>}
+    </Tarjeta>
+  )
+}
+
+function Bitacora() {
+  const { auditoria, hoy } = useApp()
+  const [rol, setRol] = useState<Rol>()
+  const lista = auditoria.filter((e) => !rol || e.actorRol === rol)
+  return (
+    <>
+      <p className="text-sm text-tenue">Solo se agregan registros. Nadie puede editarlos ni borrarlos.</p>
+      <Carril etiqueta="Quién">{pares(ROL).map(([r, t]) => <Pastilla key={r} activa={r === rol} onClick={() => setRol(r === rol ? undefined : r)}>{t}</Pastilla>)}</Carril>
+      {lista.length === 0 && <Vacio>Sin registros de este rol.</Vacio>}
+      {lista.length > 0 && (
+        <ol aria-label="Bitácora" className="divide-y divide-linea rounded-2xl border border-linea bg-tarjeta">
+          {lista.map((e) => {
+            const dia = aFecha(new Date(e.ocurridoEn))
+            return (
+              <li key={e.id} className="flex gap-4 px-4 py-3">
+                <time dateTime={e.ocurridoEn} className="w-11 shrink-0 text-sm text-acento2 tabular-nums">{horaDe(e.ocurridoEn)}</time>
+                <div className="min-w-0">
+                  <p className={`text-sm ${e.accion === 'acceso_fallido' ? 'text-alerta' : ''}`}>{e.resumen}</p>
+                  <p className="text-sm text-tenue">{ROL[e.actorRol]}{dia !== hoy && ` · ${diaRelativo(dia, hoy)}`}</p>
+                </div>
+              </li>
+            )
+          })}
+        </ol>
+      )}
+    </>
   )
 }

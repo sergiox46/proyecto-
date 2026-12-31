@@ -14,6 +14,8 @@ npm run preview  # prueba la versión final, incluida la apertura sin conexión
 
 Es un esqueleto navegable con datos de demostración (`src/data/demo.ts`): no hay servidor ni cuentas y los cambios se pierden al recargar.
 Todos entran como jugador y la app no permite cambiar de rol. Con `npm run dev`, o al compilar con `VITE_DEMO=1`, `#/demo/canchero`, `#/demo/creador` y `#/demo/jugador` abren las cuentas de prueba. No publiques una versión compilada así.
+
+El panel del creador pide el PIN de prueba y después la biometría del equipo. Necesita https o `localhost`. En la versión publicada queda cerrado hasta conectar el servidor.
 El diseño y lo pendiente están en `docs/superpowers/specs/`.
 
 ## Estructura

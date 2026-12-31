@@ -35,6 +35,13 @@
 - Quien no llegó no debe el resto; su anticipo cuenta como cobrado.
 - Una oferta por horario: la nueva reemplaza a la anterior.
 - "Por recuperar" reúne a quien faltó a su último turno o lleva 14 días sin jugar, y no tiene otro turno. El aviso sale por el menú de compartir del teléfono.
+- El panel del creador tiene dos barreras: PIN (solo su hash PBKDF2, 600 000 vueltas) y WebAuthn con verificación de la persona. Tras 5 fallos espera 1 minuto y el doble por cada fallo más, hasta una hora.
+- La sesión del creador vive en memoria y se cierra al cambiar de pestaña, salir, minimizar o recargar.
+- Todo eso se comprueba en el teléfono y solo sirve de prueba: la versión publicada no lleva el PIN ni el atajo. Antes de abrir el panel de verdad, el servidor debe verificar el PIN y la firma de WebAuthn y emitir la sesión.
+- Suspender o reactivar una membresía y nombrar o quitar admins se decide por votación: mayoría, mínimo 2 votos a favor, un voto por persona, sin la persona afectada. Al creador nadie lo quita. La base todavía permite `cambiar_rol` solo al creador: hay que pasarla a votación al conectar.
+- Suspender cierra la cancha a reservas nuevas; las ya hechas siguen.
+- Flash IA son reglas fijas que leen los datos y devuelven texto, sin acceso a cambios.
+- La bitácora solo crece. En la app se guarda en memoria; en la base, `audit_logs` rechaza editar y borrar.
 - El rol viene de la cuenta y nadie lo cambia desde la app; en la base lo asigna el creador (`cambiar_rol`). El color y el panel dependen de ese rol.
 - Perfil: solo se editan nombre, foto, zona y edad. Nivel, marcas, cupón, equipos y títulos son de solo lectura.
 - Una reta suma a "Ganados" y a la racha cuando los dos equipos validan el acta. Empate o derrota cortan la racha.

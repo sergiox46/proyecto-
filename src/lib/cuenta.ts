@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react'
 import type { Rol } from '../types/app'
 import { guardar, leer } from './almacen'
+import { PRUEBAS } from './pruebas'
 import { reemplazar } from './ruta'
 
 const ROLES: readonly Rol[] = ['jugador', 'anfitrion', 'admin']
 const CUENTAS: Record<string, Rol> = { jugador: 'jugador', canchero: 'anfitrion', creador: 'admin' }
-
-/** Solo en desarrollo o al compilar con VITE_DEMO=1. En la versión publicada todos entran como jugador. */
-const PRUEBAS = import.meta.env.DEV || import.meta.env.VITE_DEMO === '1'
 
 const pedida = (): Rol | undefined => CUENTAS[/^#\/demo\/(\w+)$/.exec(location.hash)?.[1] ?? '']
 

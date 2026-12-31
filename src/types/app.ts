@@ -333,6 +333,30 @@ export type Conversacion =
   | (ConversacionBase & { tipo: 'reta'; retaId: ID; retoDeclinado: boolean; partido: PartidoChat })
   | (ConversacionBase & { tipo: 'canchero'; jugadorNombre: string })
 
+// ── Administración ───────────────────────────────────────────────────────────
+
+export interface Personal {
+  id: ID
+  nombre: string
+  cargo: 'creador' | 'admin' | 'canchero' | 'sin_cargo'
+}
+
+export type TipoSolicitud = 'suspender_membresia' | 'reactivar_membresia' | 'nombrar_admin' | 'quitar_admin'
+export type Voto = 'si' | 'no'
+
+/** Un cambio delicado que necesita el voto de varios admins. Al aprobarse se aplica solo. */
+export interface Solicitud {
+  id: ID
+  tipo: TipoSolicitud
+  objetivoId: ID
+  motivo: string
+  propuestaPor: ID
+  votos: Record<ID, Voto>
+  estado: 'abierta' | 'aprobada' | 'rechazada'
+  creadaEn: Instante
+  resueltaEn?: Instante
+}
+
 // ── Auditoría ───────────────────────────────────────────────────────────────
 
 export type EntidadAuditada = 'perfil' | 'cancha' | 'reserva' | 'reta' | 'fichaje' | 'promocion' | 'cliente' | 'membresia' | 'panel' | 'solicitud'
@@ -346,6 +370,10 @@ export type AccionAuditada =
   | 'aceptar'
   | 'activar'
   | 'pausar'
+  | 'acceso'
+  | 'acceso_fallido'
+  | 'proponer'
+  | 'votar'
 
 /** Registro de solo agregado: nunca se edita ni se borra. */
 export interface EventoAuditoria {
