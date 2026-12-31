@@ -17,7 +17,7 @@ import type { Fecha, Hora, Reserva } from '../types/app'
 
 /** La clave es "reserva_fecha": un turno fijo tiene un detalle por semana. */
 export function DetalleTurno({ clave = '' }: { clave?: string }) {
-  const { hoy, ahora, hacer, avisar } = useApp()
+  const { config, hoy, ahora, hacer, avisar } = useApp()
   const { reservas } = useMiCancha()
   const [id, dia] = clave.split('_')
   const r = reservas.find((x) => x.id === id)
@@ -67,7 +67,7 @@ export function DetalleTurno({ clave = '' }: { clave?: string }) {
           {d.noLlego
             ? <Boton estilo="suave" className="w-full" onClick={() => hacer({ tipo: 'no_llego', id: r.id, fecha, valor: false })}>Quitar "No llegó"</Boton>
             : puedeFaltar && <Boton estilo="suave" icono={UserRoundX} className="w-full" onClick={() => { hacer({ tipo: 'no_llego', id: r.id, fecha, valor: true }); avisar('Marcado como no llegó') }}>NO LLEGÓ</Boton>}
-          {movibles([r], fecha, 0).length > 0 && fecha >= hoy && <Boton estilo="suave" icono={CloudRain} className="w-full" onClick={() => reemplazar(`reservas/lluvia/${r.id}_${fecha}`)}>MOVER POR LLUVIA</Boton>}
+          {config['reglas.lluvia_activa'] && movibles([r], fecha, 0).length > 0 && fecha >= hoy && <Boton estilo="suave" icono={CloudRain} className="w-full" onClick={() => reemplazar(`reservas/lluvia/${r.id}_${fecha}`)}>MOVER POR LLUVIA</Boton>}
         </>
       )}
 
@@ -202,7 +202,7 @@ export function ValidarCodigo() {
 
 
 export function MoverPorLluvia({ clave }: { clave?: string }) {
-  const { ahora, hoy, hacer, avisar } = useApp()
+  const { config, ahora, hoy, hacer, avisar } = useApp()
   const { cancha, reservas } = useMiCancha()
   const [elegido, setElegido] = useState(clave)
   const [fecha, setFecha] = useState<Fecha>(hoy)
@@ -210,6 +210,7 @@ export function MoverPorLluvia({ clave }: { clave?: string }) {
   const lista = movibles(reservas, hoy, 6)
   const llave = (t: Turno) => `${t.r.id}_${t.fecha}`
   const turno = lista.find((t) => llave(t) === elegido)
+  if (!config['reglas.lluvia_activa']) return <Hoja titulo="Mover por lluvia"><Vacio>Los cambios por lluvia están pausados.</Vacio></Hoja>
   if (!cancha || !lista.length) return <Hoja titulo="Mover por lluvia"><Vacio>No hay turnos confirmados esta semana.</Vacio></Hoja>
 
   const mover = () => {
@@ -229,7 +230,7 @@ export function MoverPorLluvia({ clave }: { clave?: string }) {
       </div>
       {turno && (
         <>
-          <div className="space-y-3"><p className="text-sm text-tenue">¿Para cuándo?</p><ElegirTurno cancha={cancha} dias={14} fecha={fecha} hora={inicio} alCambiar={(f, h) => { setFecha(f); setInicio(h) }} /></div>
+          <div className="space-y-3"><p className="text-sm text-tenue">¿Para cuándo?</p><ElegirTurno cancha={cancha} dias={config['reglas.lluvia_dias'] + 1} fecha={fecha} hora={inicio} alCambiar={(f, h) => { setFecha(f); setInicio(h) }} /></div>
           <Boton icono={CloudRain} disabled={!inicio || yaEmpezo(fecha, inicio, ahora)} className="min-h-14 w-full text-base" onClick={mover}>{inicio ? `MOVER A ${diaRelativo(fecha, hoy).toUpperCase()}, ${inicio}` : 'Elige una hora'}</Boton>
           <p className="text-center text-sm text-tenue">Conserva el precio y lo ya pagado. {turno.r.fijaSemanal ? 'Las demás semanas siguen igual.' : 'Cambia el código de check-in.'}</p>
         </>

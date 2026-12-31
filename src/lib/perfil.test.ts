@@ -32,9 +32,9 @@ describe('editar perfil', () => {
     for (const edad of ['4', '101', '20.5', 'abc']) expect(leerFormulario({ nombre: 'Ana', zona: '', edad })).toMatch('edad')
   })
   it('nadie puede subirse de rol ni cambiar sus marcas', () => {
-    const datos = { nombre: 'Ana', rol: 'admin', nivel: 99 } as DatosEditables
+    const datos = { nombre: 'Ana', rol: 'admin', xp: 9900 } as DatosEditables
     const d = reductor(DEMO, { tipo: 'editar_perfil', datos, actor: { actorId: 'u-sergio', actorRol: 'jugador' }, ahora: new Date() })
-    expect(d.perfiles.jugador).toMatchObject({ nombre: 'Ana', rol: 'jugador', nivel: 14 })
+    expect(d.perfiles.jugador).toMatchObject({ nombre: 'Ana', rol: 'jugador', xp: 1340 })
     expect(d.perfiles.admin).toBe(DEMO.perfiles.admin)
   })
 })

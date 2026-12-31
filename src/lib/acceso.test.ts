@@ -13,7 +13,7 @@ describe('acceso del creador', () => {
   })
   it('bloquea al quinto fallo y cada vez más tiempo, hasta una hora', () => {
     let i: Intentos = { fallos: 0, hasta: 0 }
-    const minutos = Array.from({ length: 13 }, () => { i = trasFallo(i, 0); return i.hasta / 60_000 })
+    const minutos = Array.from({ length: 13 }, () => { i = trasFallo(i, 0, 5, 1); return i.hasta / 60_000 })
     expect(minutos).toEqual([0, 0, 0, 0, 1, 2, 4, 8, 16, 32, 60, 60, 60])
   })
   it('rechaza respuestas de otro pedido u otra página', () => {

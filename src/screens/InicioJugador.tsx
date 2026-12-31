@@ -2,6 +2,7 @@ import { Avatar } from '../components/Avatar'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronRight, MapPin, Repeat, Sparkles, Swords, Timer, Users, X, Zap, type LucideIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { Banner } from '../components/Banner'
 import { ArteCancha } from '../components/ArteCancha'
 import { Reloj } from '../components/Contador'
 import { AceptarReto, TarjetaReta } from '../components/TarjetaReta'
@@ -17,7 +18,7 @@ import { useApp } from '../state/app'
 import type { Promocion, Reserva } from '../types/app'
 
 export function InicioJugador() {
-  const { perfil, canchas, reservas, retas, fichajes, promociones, ahora, hoy, avisar } = useApp()
+  const { perfil, canchas, reservas, retas, fichajes, promociones, config, ahora, hoy, avisar } = useApp()
   const { apartar, vigente } = useApartar()
   const ofertasRef = useRef<HTMLElement>(null)
 
@@ -56,7 +57,7 @@ export function InicioJugador() {
       <header className="flex items-center gap-3">
         <Avatar nombre={perfil.nombre} url={perfil.avatarUrl} className="size-12 border text-lg" />
         <div className="min-w-0">
-          <h1 className="titular text-xl">¡{saludo(ahora)}, {perfil.nombre}!</h1>
+          <h1 className="titular text-xl">¡{saludo(ahora, config)}, {perfil.nombre}!</h1>
           <p className="flex items-center gap-1 text-sm text-tenue">
             <MapPin size={14} aria-hidden className="shrink-0 text-acento" />
             {perfil.zona && `${perfil.zona} · `}{conLugar === 0 ? 'sin canchas libres hoy' : conLugar === 1 ? '1 cancha disponible hoy' : `${conLugar} canchas disponibles hoy`}
@@ -75,7 +76,9 @@ export function InicioJugador() {
         </motion.button>
       )}
 
-      <FlashIA alVerOfertas={() => ofertasRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
+      <Banner texto={config['marca.banner_jugador']} />
+
+      {config['flash.activa'] && <FlashIA alVerOfertas={() => ofertasRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />}
 
       <section ref={ofertasRef} aria-label="Ofertas relámpago" className="scroll-mt-4 space-y-3">
         <h2 className="titular text-lg">Ofertas relámpago</h2>
@@ -90,14 +93,14 @@ export function InicioJugador() {
       </section>
 
       <div className="grid grid-cols-2 gap-2.5">
-        <Accion principal icono={Zap} texto="RESERVAR CANCHA" pie="Elige día y hora" onClick={() => ir('reservas/reservar')} />
+        <Accion principal icono={Zap} texto={config['marca.boton_reservar']} pie="Elige día y hora" onClick={() => ir('reservas/reservar')} />
         <Accion
-          icono={Repeat} texto="REPETIR MI TURNO" disabled={!ultimo}
+          icono={Repeat} texto={config['marca.boton_repetir']} disabled={!ultimo}
           pie={ultimo && fechaRepetir && canchaUltimo ? `${diaRelativo(fechaRepetir, hoy)}, ${ultimo.inicio} · ${nombreCorto(canchaUltimo.nombre)}` : 'Después de tu primer partido'}
           onClick={repetir}
         />
-        <Accion icono={Swords} texto="RETAS" aviso={actas > 0} pie={actas ? `${actas} ${actas === 1 ? 'marcador' : 'marcadores'} por validar` : buscanRival.length ? `${buscanRival.length} ${buscanRival.length === 1 ? 'busca' : 'buscan'} rival` : 'Publica la primera'} onClick={() => ir(actas ? 'reservas/retas/mias' : 'reservas/retas')} />
-        <Accion icono={Users} texto="FICHAJES" aviso={porResponder > 0} pie={porResponder ? `${porResponder} ${porResponder === 1 ? 'jugador quiere' : 'jugadores quieren'} entrar` : vacantes ? `${vacantes} ${vacantes === 1 ? 'vacante' : 'vacantes'}` : 'Equipos y jugadores'} onClick={() => ir(porResponder ? 'reservas/fichajes/mios' : 'reservas/fichajes')} />
+        <Accion icono={Swords} texto={config['marca.boton_retas']} aviso={actas > 0} pie={actas ? `${actas} ${actas === 1 ? 'marcador' : 'marcadores'} por validar` : buscanRival.length ? `${buscanRival.length} ${buscanRival.length === 1 ? 'busca' : 'buscan'} rival` : 'Publica la primera'} onClick={() => ir(actas ? 'reservas/retas/mias' : 'reservas/retas')} />
+        <Accion icono={Users} texto={config['marca.boton_fichajes']} aviso={porResponder > 0} pie={porResponder ? `${porResponder} ${porResponder === 1 ? 'jugador quiere' : 'jugadores quieren'} entrar` : vacantes ? `${vacantes} ${vacantes === 1 ? 'vacante' : 'vacantes'}` : 'Equipos y jugadores'} onClick={() => ir(porResponder ? 'reservas/fichajes/mios' : 'reservas/fichajes')} />
       </div>
 
       {mias.length > 0 && <Seccion titulo="Tus reservas">{mias.map((r) => <MiReserva key={r.id} reserva={r} />)}</Seccion>}
@@ -128,7 +131,7 @@ export function InicioJugador() {
 
 /** Atajos opcionales. Si se cierra, no vuelve hasta el día siguiente. */
 function FlashIA({ alVerOfertas }: { alVerOfertas: () => void }) {
-  const { hoy } = useApp()
+  const { config, hoy } = useApp()
   const [visible, setVisible] = useState(() => leer('flash-cerrada', ['', hoy], '') !== hoy)
   return (
     <AnimatePresence initial={false}>
@@ -139,14 +142,14 @@ function FlashIA({ alVerOfertas }: { alVerOfertas: () => void }) {
               <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-acento/12 text-acento"><Sparkles size={20} aria-hidden /></span>
               <div className="flex-1">
                 <p className="text-sm text-acento">Flash IA</p>
-                <h2 className="titular text-lg leading-tight">¿Qué armamos hoy?</h2>
+                <h2 className="titular text-lg leading-tight">{config['flash.titulo']}</h2>
               </div>
               <button type="button" onClick={() => { setVisible(false); guardar('flash-cerrada', hoy) }} aria-label="Ocultar Flash IA" className="-mt-3 -mr-3 grid size-11 place-items-center self-start text-tenue"><X size={18} aria-hidden /></button>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Pastilla onClick={() => ir('reservas/reservar')}>Reservar ya</Pastilla>
-              <Pastilla onClick={() => ir('reservas/retas')}>Buscar reta</Pastilla>
-              <Pastilla onClick={alVerOfertas}>Ver ofertas</Pastilla>
+              <Pastilla onClick={() => ir('reservas/reservar')}>{config['flash.boton_reservar']}</Pastilla>
+              <Pastilla onClick={() => ir('reservas/retas')}>{config['flash.boton_reta']}</Pastilla>
+              <Pastilla onClick={alVerOfertas}>{config['flash.boton_ofertas']}</Pastilla>
             </div>
           </Tarjeta>
         </motion.div>
@@ -171,7 +174,7 @@ function Accion({ icono: Icono, texto, pie, principal, aviso, disabled, onClick 
 }
 
 function Oferta({ promo, alTomar }: { promo: Promocion; alTomar: () => void }) {
-  const { canchas, hoy, lite } = useApp()
+  const { canchas, config, hoy, lite } = useApp()
   const c = canchas.find((x) => x.id === promo.canchaId)
   if (!c) return null
   const antes = precioHora(c, promo.fecha, promo.inicio)
@@ -188,7 +191,7 @@ function Oferta({ promo, alTomar }: { promo: Promocion; alTomar: () => void }) {
           <b className="text-lg text-acento tabular-nums">{dinero(antes * (1 - promo.descuentoPct / 100))}/h</b>{' '}
           <s className="text-sm text-tenue"><span className="sr-only">antes </span>{dinero(antes)}</s>
         </p>
-        <Boton icono={Zap} className="mt-auto w-full px-2! whitespace-nowrap" onClick={alTomar}>TOMAR PROMO</Boton>
+        <Boton icono={Zap} className="mt-auto w-full px-2! whitespace-nowrap" onClick={alTomar}>{config['marca.boton_promo']}</Boton>
       </div>
     </div>
   )

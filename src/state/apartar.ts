@@ -1,13 +1,12 @@
 import { anticipoDe, codigoLibre, estadoActual, hayChoque, promoEn, totalTurno } from '../lib/agenda'
+import { anticipoPct } from '../lib/config'
 import { ir, reemplazar } from '../lib/ruta'
 import type { Fecha, Hora, Reserva } from '../types/app'
 import { useApp } from './app'
 
-export const MINUTOS_APARTADO = 5
-
 /** Aparta un turno con un toque y abre su hoja. Lo usan reservar, promos y repetir turno. */
 export function useApartar() {
-  const { canchas, reservas, promociones, perfil, ahora, hacer, avisar } = useApp()
+  const { canchas, reservas, promociones, perfil, config, ahora, hacer, avisar } = useApp()
   const vigente = reservas.find((r) => r.jugadorId === perfil.id && estadoActual(r, ahora) === 'hold_5m')
 
   const apartar = (canchaId: string, fecha: Fecha, inicio: Hora, desdeHoja = false): boolean => {
@@ -28,9 +27,9 @@ export function useApartar() {
     const reserva: Reserva = {
       id: crypto.randomUUID(), canchaId, fecha, inicio, duracionMin: cancha.duracionTurnoMin, jugadorId: perfil.id,
       contacto: { nombre: perfil.nombre, telefono: perfil.telefono }, estado: 'hold_5m', origen: 'app',
-      total, anticipo: { monto: anticipoDe(total, cancha.anticipoPct) }, codigo: codigoLibre(reservas, canchaId, fecha, momento),
+      total, anticipo: { monto: anticipoDe(total, anticipoPct(config, cancha.anticipoPct)) }, codigo: codigoLibre(reservas, canchaId, fecha, momento),
       promocionId: promo?.id, fijaSemanal: false,
-      venceEn: new Date(+momento + MINUTOS_APARTADO * 60_000).toISOString(), creadaEn: momento.toISOString(),
+      venceEn: new Date(+momento + config['reglas.apartado_min'] * 60_000).toISOString(), creadaEn: momento.toISOString(),
     }
     if (hayChoque(reservas, reserva, momento)) {
       avisar('Ese horario se acaba de ocupar. Elige otro.')

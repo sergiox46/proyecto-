@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { MINUTOS_APARTADO } from '../state/apartar'
 import { useApp } from '../state/app'
 
 function useRestante(venceEn: string): number {
@@ -27,11 +26,12 @@ export function Reloj({ venceEn, className = '' }: { venceEn: string; className?
   )
 }
 
-export function BarraTiempo({ venceEn }: { venceEn: string }) {
+export function BarraTiempo({ desde, venceEn }: { desde: string; venceEn: string }) {
   const s = useRestante(venceEn)
+  const total = (+new Date(venceEn) - +new Date(desde)) / 1000
   return (
     <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-linea">
-      <div className={`h-full origin-left rounded-full ${s <= 60 ? 'bg-peligro' : 'bg-acento'}`} style={{ transform: `scaleX(${s / (MINUTOS_APARTADO * 60)})` }} />
+      <div className={`h-full origin-left rounded-full ${s <= 60 ? 'bg-peligro' : 'bg-acento'}`} style={{ transform: `scaleX(${s / total})` }} />
     </div>
   )
 }

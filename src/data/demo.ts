@@ -1,4 +1,6 @@
 import { aFecha, sumarDias, yaEmpezo } from '../lib/agenda'
+import { CONFIG_INICIAL } from '../lib/config'
+import type { Datos } from '../state/reductor'
 import type {
   Cancha, Conversacion, EventoAuditoria, Fecha, Fichaje, Hora, Membresia, Perfil, Personal, Promocion, Reserva, Reta, Rol, Solicitud,
 } from '../types/app'
@@ -16,17 +18,17 @@ export const MI_EQUIPO = 'Atlético La Esquina'
 const perfiles: Record<Rol, Perfil> = {
   jugador: {
     id: 'u-sergio', rol: 'jugador', nombre: 'Sergio', telefono: '5555 0101', zona: 'San Marcos', posicion: 'medio',
-    categoria: 'libre', nivel: 14, partidosJugados: 38, partidosGanados: 23, racha: 3, cupon: 7, creadoEn: hace(90_000),
+    categoria: 'libre', xp: 1340, partidosJugados: 38, partidosGanados: 23, racha: 3, cupon: 7, creadoEn: hace(90_000),
     equipos: [{ id: 'e-1', nombre: MI_EQUIPO, capitan: true }, { id: 'e-2', nombre: 'Los del Jueves', capitan: false }],
     titulos: [{ id: 'g-1', nombre: 'Campeón Copa San Marcos', anio: 2025 }, { id: 'g-2', nombre: 'Goleador del torneo nocturno', anio: 2024 }],
   },
   anfitrion: {
     id: 'u-canchero', rol: 'anfitrion', nombre: 'Sergio', telefono: '5555 0101', zona: 'San Marcos',
     complejo: 'Complejo San Marcos', creadoEn: hace(120_000),
-    nivel: 6, partidosJugados: 12, partidosGanados: 5, racha: 0, cupon: 2, equipos: [{ id: 'e-3', nombre: 'Veteranos del Complejo', capitan: false }], titulos: [],
+    xp: 520, partidosJugados: 12, partidosGanados: 5, racha: 0, cupon: 2, equipos: [{ id: 'e-3', nombre: 'Veteranos del Complejo', capitan: false }], titulos: [],
   },
   admin: { id: 'u-admin', rol: 'admin', nombre: 'Sergio', telefono: '5555 0101', zona: 'San Marcos', creadoEn: hace(200_000),
-    nivel: 3, partidosJugados: 5, partidosGanados: 2, racha: 1, cupon: 0, equipos: [], titulos: [] },
+    xp: 250, partidosJugados: 5, partidosGanados: 2, racha: 1, cupon: 0, equipos: [], titulos: [] },
 }
 
 const turnos: Hora[] = ['16:00', '17:30', '19:00', '20:30', '22:00']
@@ -42,9 +44,9 @@ const canchas: Cancha[] = [
 ]
 
 const membresias: Membresia[] = [
-  { id: 'k-1', cancheroId: 'u-canchero', canchaId: 'c-1', estado: 'activa', venceEn: hace(-24 * 60 * 45) },
-  { id: 'k-2', cancheroId: 'u-marta', canchaId: 'c-2', estado: 'activa', venceEn: hace(-24 * 60 * 5) },
-  { id: 'k-3', cancheroId: 'u-raul', canchaId: 'c-3', estado: 'activa', venceEn: hace(-24 * 60 * 80) },
+  { id: 'k-1', cancheroId: 'u-canchero', canchaIds: ['c-1'], estado: 'activa', venceEn: hace(-24 * 60 * 45) },
+  { id: 'k-2', cancheroId: 'u-marta', canchaIds: ['c-2'], estado: 'activa', venceEn: hace(-24 * 60 * 5) },
+  { id: 'k-3', cancheroId: 'u-raul', canchaIds: ['c-3'], estado: 'activa', venceEn: hace(-24 * 60 * 80) },
 ]
 
 const personal: Personal[] = [
@@ -54,6 +56,7 @@ const personal: Personal[] = [
   { id: 'u-canchero', nombre: 'Sergio', cargo: 'canchero' },
   { id: 'u-marta', nombre: 'Marta León', cargo: 'canchero' },
   { id: 'u-raul', nombre: 'Raúl Soto', cargo: 'canchero' },
+  { id: 'u-nora', nombre: 'Nora Paz', cargo: 'sin_cargo' },
 ]
 
 const solicitudes: Solicitud[] = [
@@ -143,4 +146,6 @@ const auditoria: EventoAuditoria[] = [
   { id: 'a-1', actorId: 'u-canchero', actorRol: 'anfitrion', accion: 'registrar_pago', entidad: 'reserva', entidadId: 'r-2', resumen: 'Registró el pago de Los de la Oficina', ocurridoEn: hace(58) },
 ]
 
-export const DEMO = { perfiles, personal, solicitudes, membresias, avisos: {}, canchas, reservas, retas, fichajes, promociones, conversaciones, auditoria }
+export const DEMO: Datos = {
+  config: CONFIG_INICIAL, historialConfig: [], perfiles, personal, solicitudes, membresias, avisos: {}, canchas, reservas, retas, fichajes, promociones, conversaciones, auditoria,
+}

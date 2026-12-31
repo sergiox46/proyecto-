@@ -2,7 +2,7 @@ import { Fingerprint, LockKeyhole, LogOut, ShieldCheck } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Boton } from '../components/ui'
-import { accesoDisponible, biometriaRegistrada, guardarIntentos, hayBiometria, INTENTOS_LIBRES, leerIntentos, pedirBiometria, pinCorrecto, trasFallo } from '../lib/acceso'
+import { accesoDisponible, biometriaRegistrada, guardarIntentos, hayBiometria, leerIntentos, pedirBiometria, pinCorrecto, trasFallo } from '../lib/acceso'
 import { PRUEBAS } from '../lib/pruebas'
 import { ir, useRuta } from '../lib/ruta'
 import { useApp } from '../state/app'
@@ -15,7 +15,8 @@ type Fase = 'pin' | 'biometria' | 'abierto'
  * se cierra al cambiar de pestaña, salir, minimizar o recargar.
  */
 export default function AccesoCreador() {
-  const { hacer } = useApp()
+  const { config, hacer } = useApp()
+  const minutos = config['seguridad.sesion_min']
   const enPanel = useRuta().pestana === 'reservas'
   const [fase, setFase] = useState<Fase>('pin')
   // Cada cierre cambia el turno: una comprobación que termine después ya no abre nada.
@@ -58,6 +59,22 @@ export default function AccesoCreador() {
     }
   }, [cerrar])
 
+  // Sin uso, la sesión caduca. Se mira la hora y no solo el temporizador, que se retrasa con el equipo dormido.
+  useEffect(() => {
+    if (fase === 'pin') return
+    let ultimo = Date.now()
+    const usar = () => {
+      ultimo = Date.now()
+    }
+    const eventos = ['pointerdown', 'keydown', 'wheel', 'touchmove'] as const
+    eventos.forEach((e) => window.addEventListener(e, usar, { passive: true }))
+    const t = setInterval(() => Date.now() - ultimo >= minutos * 60_000 && cerrar('pasó el tiempo sin uso'), 1000)
+    return () => {
+      clearInterval(t)
+      eventos.forEach((e) => window.removeEventListener(e, usar))
+    }
+  }, [fase, minutos, cerrar])
+
   if (!enPanel) return null
   if (fase === 'abierto') {
     return (
@@ -83,7 +100,7 @@ export default function AccesoCreador() {
       ) : (
         <PasoBiometria key={sesion} turno={turno} pidiendo={pidiendo} alPasar={(como) => { hacer({ tipo: 'acceso', entro: true, resumen: `Entró al panel con PIN ${como}` }); pasar('abierto') }} />
       )}
-      <p className="text-sm text-tenue">La sesión se cierra al cambiar de pestaña, salir o minimizar.</p>
+      <p className="text-sm text-tenue">La sesión se cierra al cambiar de pestaña, salir, minimizar o tras {minutos} min sin uso.</p>
     </div>
   )
 }
@@ -99,7 +116,7 @@ function Bloqueado() {
 }
 
 function PasoPin({ turno, alPasar }: { turno: React.RefObject<number>; alPasar: () => void }) {
-  const { hacer } = useApp()
+  const { config, hacer } = useApp()
   const [pin, setPin] = useState('')
   const [error, setError] = useState('')
   const [revisando, setRevisando] = useState(false)
@@ -127,13 +144,13 @@ function PasoPin({ turno, alPasar }: { turno: React.RefObject<number>; alPasar: 
     if (mio !== turno.current) return
     setRevisando(false)
     setPin('')
-    const siguiente = bien ? { fallos: 0, hasta: 0 } : trasFallo(previos, Date.now())
+    const siguiente = bien ? { fallos: 0, hasta: 0 } : trasFallo(previos, Date.now(), config['seguridad.intentos_pin'], config['seguridad.espera_pin'])
     guardarIntentos(siguiente)
     setIntentos(siguiente)
     setReloj(Date.now())
     if (bien) return alPasar()
     hacer({ tipo: 'acceso', entro: false, resumen: 'PIN incorrecto en el panel del creador' })
-    const quedan = INTENTOS_LIBRES - siguiente.fallos
+    const quedan = config['seguridad.intentos_pin'] - siguiente.fallos
     setError(quedan > 0 ? `PIN incorrecto. ${quedan === 1 ? 'Queda 1 intento' : `Quedan ${quedan} intentos`}.` : 'PIN incorrecto.')
   }
 

@@ -535,7 +535,7 @@ begin
       when 'confirmada' then new.estado = 'cancelada' and old.start_time > now() and old.check_in_en is null
       else false end;
     if v_vencido then
-      raise exception 'El apartado de 5 minutos venció. Vuelve a elegir horario' using errcode = 'P0001';
+      raise exception 'El apartado venció. Vuelve a elegir horario' using errcode = 'P0001';
     end if;
     if new.estado = 'pendiente_comprobante' and new.anticipo_monto > 0 and new.comprobante_path is null then
       raise exception 'Falta el comprobante del anticipo' using errcode = 'P0001';
@@ -613,7 +613,7 @@ create trigger validar_cambio_reta before update on public.match_challenges
 create function private.auditar() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_ocultas text[] := array['telefono', 'contacto_telefono', 'edad', 'updated_at'];
+  v_ocultas text[] := array['telefono', 'contacto_telefono', 'edad', 'nivel', 'updated_at'];
   v_antes jsonb := case when tg_op <> 'INSERT' then to_jsonb(old) - v_ocultas end;
   v_despues jsonb := case when tg_op <> 'DELETE' then to_jsonb(new) - v_ocultas end;
   v_id uuid := coalesce(v_despues, v_antes) ->> 'id';

@@ -121,6 +121,8 @@ export function codigoLibre(reservas: Reserva[], canchaId: string, fecha: Fecha,
   return codigo
 }
 
+export const vigente = (m: Membresia, ahora: Date) => m.estado === 'activa' && new Date(m.venceEn) > ahora
+
 export function membresiaVigente(membresias: Membresia[], canchaId: string, ahora: Date): boolean {
-  return membresias.some((m) => m.canchaId === canchaId && m.estado === 'activa' && new Date(m.venceEn) > ahora)
+  return membresias.some((m) => m.canchaIds.includes(canchaId) && vigente(m, ahora))
 }

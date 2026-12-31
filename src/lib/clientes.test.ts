@@ -17,7 +17,7 @@ describe('clientes por recuperar', () => {
       reserva('falto', '2026-03-28', { dias: { '2026-03-28': { noLlego: true } } }),
       reserva('vuelve', '2026-03-01'), reserva('vuelve', '2026-04-02'),
       reserva('fijo', '2026-03-03', { fijaSemanal: true }),
-    ], hoy, ahora)
+    ], hoy, ahora, 14)
     expect(lista.map((c) => [c.nombre, c.motivo, c.dias])).toEqual([['falto', 'falto', 3], ['viejo', 'inactivo', 30]])
   })
 })

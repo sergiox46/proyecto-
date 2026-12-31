@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { Avatar } from '../components/Avatar'
 import { Opciones, Seccion, Tarjeta } from '../components/ui'
 import { ROL } from '../lib/formato'
-import { marcas, META_CUPON } from '../lib/perfil'
+import { marcas, nivelDe } from '../lib/perfil'
 import { ir } from '../lib/ruta'
 import { useApp, type PreferenciaLite } from '../state/app'
 import type { Rol } from '../types/app'
@@ -11,11 +11,11 @@ import type { Rol } from '../types/app'
 const LITE: [PreferenciaLite, string][] = [['auto', 'Automático'], ['siempre', 'Siempre'], ['nunca', 'Nunca']]
 const PANEL: Partial<Record<Rol, { texto: string; pie: string; icono: LucideIcon }>> = {
   anfitrion: { texto: 'IR A MI AGENDA', pie: 'Reservas, pagos y precios', icono: CalendarCheck },
-  admin: { texto: 'ABRIR PANEL DEL CREADOR', pie: 'Métricas, equipo y bitácora', icono: LayoutDashboard },
+  admin: { texto: 'ABRIR PANEL DEL CREADOR', pie: 'Métricas, configuración y equipo', icono: LayoutDashboard },
 }
 
 export function Perfil() {
-  const { perfil: p, retas, preferenciaLite, cambiarLite, lite } = useApp()
+  const { perfil: p, retas, config, preferenciaLite, cambiarLite, lite } = useApp()
   const { ganados, racha } = marcas(p, retas)
   const panel = PANEL[p.rol]
   const opcionales = [p.zona, p.edad && `${p.edad} años`].filter(Boolean).join(' · ')
@@ -43,12 +43,12 @@ export function Perfil() {
       )}
 
       <dl className="grid grid-cols-3 divide-x divide-linea rounded-2xl border border-linea bg-tarjeta py-4 text-center">
-        <Marca nombre="Nivel">{p.nivel}</Marca>
+        <Marca nombre="Nivel">{nivelDe(p.xp, config['reglas.xp_nivel'])}</Marca>
         <Marca nombre="Ganados">{ganados}</Marca>
-        <Marca nombre="Racha activa"><Flame size={22} aria-hidden className={racha ? 'text-acento' : 'text-tenue'} />{racha}</Marca>
+        <Marca nombre="Racha activa"><Flame size={22} aria-hidden className={racha >= config['reglas.racha_meta'] ? 'text-acento' : 'text-tenue'} />{racha}</Marca>
       </dl>
 
-      <Cupon hechos={p.cupon} />
+      <Cupon hechos={p.cupon} meta={config['reglas.cupon_meta']} />
 
       <Seccion titulo="Mis equipos">
         <Lista icono={Shield} vacio="Todavía no estás en ningún equipo." filas={p.equipos.map((e) => ({ id: e.id, texto: e.nombre, dato: e.capitan ? 'Capitán' : 'Jugador' }))} />
@@ -75,16 +75,17 @@ function Marca({ nombre, children }: { nombre: string; children: ReactNode }) {
   )
 }
 
-function Cupon({ hechos }: { hechos: number }) {
-  const faltan = META_CUPON - hechos
+export function Cupon({ hechos: total, meta }: { hechos: number; meta: number }) {
+  const hechos = Math.min(total, meta)
+  const faltan = meta - hechos
   return (
     <Tarjeta destacada className="space-y-3">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="titular text-lg">Cupón 10+1</h2>
-        <p className="titular text-acento tabular-nums">{hechos}/{META_CUPON}</p>
+        <h2 className="titular text-lg">Cupón {meta}+1</h2>
+        <p className="titular text-acento tabular-nums">{hechos}/{meta}</p>
       </div>
-      <div aria-hidden className="grid grid-cols-10 gap-1.5">
-        {Array.from({ length: META_CUPON }, (_, i) => <span key={i} className={`h-2.5 rounded-full ${i < hechos ? 'bg-acento' : 'bg-linea'}`} />)}
+      <div aria-hidden className="grid auto-cols-fr grid-flow-col gap-1.5">
+        {Array.from({ length: meta }, (_, i) => <span key={i} className={`h-2.5 rounded-full ${i < hechos ? 'bg-acento' : 'bg-linea'}`} />)}
       </div>
       <p className="text-sm text-tenue">
         {faltan === 0 ? '¡Cupón completo! El próximo partido va gratis.' : `Te ${faltan === 1 ? 'falta 1 partido' : `faltan ${faltan} partidos`} para jugar uno gratis.`}

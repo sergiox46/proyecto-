@@ -8,6 +8,7 @@ import { MI_EQUIPO } from '../data/demo'
 import { sumarDias, yaEmpezo } from '../lib/agenda'
 import { cuposLibres, puedeUnirse } from '../lib/equipos'
 import { CATEGORIA, CONDICION, diaRelativo, nombreCorto, pares, POSICION } from '../lib/formato'
+import { nivelDe } from '../lib/perfil'
 import { reemplazar } from '../lib/ruta'
 import { useApp } from '../state/app'
 import type { CategoriaReta, Condicion, Disponible, PerfilJugador, Posicion, Refuerzo } from '../types/app'
@@ -92,11 +93,11 @@ function Vacantes({ perfil, lista }: { perfil: PerfilJugador; lista: Refuerzo[] 
 }
 
 function Jugadores({ perfil, lista }: { perfil: PerfilJugador; lista: Disponible[] }) {
-  const { hacer, avisar } = useApp()
+  const { config, hacer, avisar } = useApp()
   const mio = lista.find((f) => f.autorId === perfil.id)
   const otros = lista.filter((f) => f.autorId !== perfil.id)
   const publicarme = (condicion: Condicion) => {
-    hacer({ tipo: 'crear_fichaje', fichaje: { id: crypto.randomUUID(), tipo: 'disponible', autorId: perfil.id, titulo: perfil.nombre, categoria: perfil.categoria, posicion: perfil.posicion, condicion, nivel: perfil.nivel, invitado: false, zona: perfil.zona, estado: 'abierto', creadoEn: new Date().toISOString() } })
+    hacer({ tipo: 'crear_fichaje', fichaje: { id: crypto.randomUUID(), tipo: 'disponible', autorId: perfil.id, titulo: perfil.nombre, categoria: perfil.categoria, posicion: perfil.posicion, condicion, nivel: nivelDe(perfil.xp, config['reglas.xp_nivel']), invitado: false, zona: perfil.zona, estado: 'abierto', creadoEn: new Date().toISOString() } })
     avisar('Los equipos ya te pueden encontrar')
   }
   return (

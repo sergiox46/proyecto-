@@ -15,7 +15,7 @@
 **Decisiones propias, por revisar**
 - La pestaña Reservas cambia según el rol: inicio, agenda o panel.
 - Turnos de 90 minutos.
-- Reservar es un toque: aparta el horario 5 minutos y el jugador elige cómo pagar el anticipo. Un solo apartado por jugador a la vez.
+- Reservar es un toque: aparta el horario unos minutos (5 de inicio, editable) y el jugador elige cómo pagar el anticipo. Un solo apartado por jugador a la vez.
 - Tarjeta confirma al instante (simulado); transferencia espera a que el canchero revise el comprobante. Sin anticipo, el canchero acepta el turno.
 - El resto se paga en la cancha y el canchero lo registra.
 - "Repetir mi turno" toma el último partido jugado y busca la próxima fecha con el mismo día y hora.
@@ -38,12 +38,17 @@
 - El panel del creador tiene dos barreras: PIN (solo su hash PBKDF2, 600 000 vueltas) y WebAuthn con verificación de la persona. Tras 5 fallos espera 1 minuto y el doble por cada fallo más, hasta una hora.
 - La sesión del creador vive en memoria y se cierra al cambiar de pestaña, salir, minimizar o recargar.
 - Todo eso se comprueba en el teléfono y solo sirve de prueba: la versión publicada no lleva el PIN ni el atajo. Antes de abrir el panel de verdad, el servidor debe verificar el PIN y la firma de WebAuthn y emitir la sesión.
-- Suspender o reactivar una membresía y nombrar o quitar admins se decide por votación: mayoría, mínimo 2 votos a favor, un voto por persona, sin la persona afectada. Al creador nadie lo quita. La base todavía permite `cambiar_rol` solo al creador: hay que pasarla a votación al conectar.
+- Suspender o reactivar una membresía y nombrar o quitar admins y cancheros se decide por votación: mayoría y al menos el quórum (2 de inicio), un voto por persona, sin la persona afectada. Al creador nadie lo quita. Nombrar canchero le da una membresía nueva; quitarlo la suspende y cierra sus canchas. En la base, `cambiar_rol` ya no se salta el voto.
 - Suspender cierra la cancha a reservas nuevas; las ya hechas siguen.
 - Flash IA son reglas fijas que leen los datos y devuelven texto, sin acceso a cambios.
 - La bitácora solo crece. En la app se guarda en memoria; en la base, `audit_logs` rechaza editar y borrar.
-- La configuración vive en `app_config` (`supabase/config.sql`). Un valor normal lo cambia un admin o el creador al momento; uno crítico pasa por votación con la misma regla de mayoría. Cada cambio queda en `app_config_history`, que no se puede editar ni borrar. Jugadores y cancheros leen marca, precios y reglas; flash, roles y seguridad solo los ven admins y creador.
-- El rol viene de la cuenta y nadie lo cambia desde la app; en la base lo asigna el creador (`cambiar_rol`). El color y el panel dependen de ese rol.
+- Todo lo editable está en el catálogo `src/lib/config.ts` (tipo, límites, valor inicial y si es crítico) y vive en `app_config` (`supabase/config.sql`). Una prueba comprueba que ambos coincidan. Las pantallas y las reglas leen `config`, nunca una constante.
+- Un valor normal se publica al momento y queda en `audit_logs` y `app_config_history`. Uno crítico abre una solicitud en `admin_change_requests`; al aprobarse se aplica y ahí entra al historial. Nunca se aprueba con una sola persona ni con quórum menor que 2. El historial no se edita ni se borra.
+- Son críticos: precio base, canchas por membresía, anticipo mínimo, descuentos, meta del partido gratis, quórum, cierre por inactividad e intentos y espera del PIN.
+- Antes de publicar siempre hay una revisión con el valor de antes, el de después y una muestra. Restaurar carga el valor anterior y sigue el mismo camino, con voto si es crítico.
+- El servidor aplica por su cuenta el tope de canchas, el precio y anticipo mínimos, los descuentos, el tiempo apartado, la lluvia, el XP y el partido gratis. Todos leen marca, precios, reglas y flash; seguridad solo la ven admins y creador.
+- El PIN no es configuración: se comprobará en el servidor.
+- El rol viene de la cuenta y nadie lo cambia desde la app; en la base se asigna por votación (`proponer_rol`). El color y el panel dependen de ese rol.
 - Perfil: solo se editan nombre, foto, zona y edad. Nivel, marcas, cupón, equipos y títulos son de solo lectura.
 - Una reta suma a "Ganados" y a la racha cuando los dos equipos validan el acta. Empate o derrota cortan la racha.
 - La edad es opcional y solo la ve su dueño.

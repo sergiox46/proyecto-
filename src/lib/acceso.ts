@@ -29,13 +29,12 @@ export interface Intentos {
   fallos: number
   hasta: number
 }
-export const INTENTOS_LIBRES = 5
 
-/** Tras cinco fallos espera un minuto, y el doble por cada fallo más, hasta una hora. */
-export function trasFallo(i: Intentos, ahora: number): Intentos {
+/** Al gastar los intentos espera `minutos`, y el doble por cada fallo más, hasta una hora. */
+export function trasFallo(i: Intentos, ahora: number, libres: number, minutos: number): Intentos {
   const fallos = i.fallos + 1
-  const extra = fallos - INTENTOS_LIBRES
-  return { fallos, hasta: extra < 0 ? 0 : ahora + Math.min(60, 2 ** extra) * 60_000 }
+  const extra = fallos - libres
+  return { fallos, hasta: extra < 0 ? 0 : ahora + Math.min(60, minutos * 2 ** extra) * 60_000 }
 }
 
 const CLAVE_INTENTOS = 'cancha:intentos'

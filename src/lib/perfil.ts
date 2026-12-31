@@ -1,7 +1,9 @@
 import type { DatosEditables, Perfil, Reta } from '../types/app'
 import { ladoDe } from './equipos'
 
-export const META_CUPON = 10
+/** Con `porNivel` = 100, los primeros 100 XP son el nivel 1. */
+export const nivelDe = (xp: number, porNivel: number) => 1 + Math.floor(xp / porNivel)
+
 export const EDAD = { min: 5, max: 100 }
 const MAX_NOMBRE = 80
 

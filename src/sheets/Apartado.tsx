@@ -45,7 +45,7 @@ export function Apartado({ id }: { id?: string }) {
             <p className="text-sm text-tenue">Nadie más puede tomarlo<br />mientras corre el tiempo</p>
             <Reloj venceEn={r.venceEn} className="titular text-4xl leading-none" />
           </div>
-          <BarraTiempo venceEn={r.venceEn} />
+          <BarraTiempo desde={r.creadaEn} venceEn={r.venceEn} />
         </div>
       )}
 

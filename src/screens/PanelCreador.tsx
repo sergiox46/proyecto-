@@ -3,19 +3,21 @@ import { useState, type ReactNode } from 'react'
 import { Boton, Carril, Pastilla, Seccion, Tarjeta, Vacio } from '../components/ui'
 import { aFecha } from '../lib/agenda'
 import { diaRelativo, horaDe, pares, ROL } from '../lib/formato'
-import { MOTIVOS, propuestaPara, recuento, SOLICITUD, votantes } from '../lib/gobierno'
-import { leerSistema, metricas, PERIODO } from '../lib/metricas'
+import { asuntoDe, MOTIVOS, propuestasPara, puedeCancelar, recuento, SOLICITUD, votantes } from '../lib/gobierno'
+import { leerSistema, metricas } from '../lib/metricas'
 import { PRUEBAS } from '../lib/pruebas'
 import { useApp } from '../state/app'
-import type { Personal, Rol, Solicitud } from '../types/app'
+import type { Personal, Rol, Solicitud, TipoCambioRol } from '../types/app'
+import { Configuracion, type Borrador } from './Configuracion'
 
-type Vista = 'tablero' | 'directorio' | 'solicitudes' | 'bitacora'
+type Vista = 'tablero' | 'configuracion' | 'directorio' | 'solicitudes' | 'bitacora'
 
 export function PanelCreador({ salir }: { salir: ReactNode }) {
   const { solicitudes, perfil, personal } = useApp()
   const [vista, setVista] = useState<Vista>('tablero')
+  const [borrador, setBorrador] = useState<Borrador>({})
   const miVoto = solicitudes.filter((s) => s.estado === 'abierta' && !s.votos[perfil.id] && votantes(s, personal).some((p) => p.id === perfil.id)).length
-  const vistas: [Vista, string][] = [['tablero', 'Tablero'], ['directorio', 'Directorio'], ['solicitudes', miVoto ? `Solicitudes (${miVoto})` : 'Solicitudes'], ['bitacora', 'Bitácora']]
+  const vistas: [Vista, string][] = [['tablero', 'Tablero'], ['configuracion', 'Configuración'], ['directorio', 'Directorio'], ['solicitudes', miVoto ? `Solicitudes (${miVoto})` : 'Solicitudes'], ['bitacora', 'Bitácora']]
   return (
     <div className="space-y-6">
       <header className="flex items-center justify-between gap-3">
@@ -24,6 +26,7 @@ export function PanelCreador({ salir }: { salir: ReactNode }) {
       </header>
       <Carril etiqueta="Sección">{vistas.map(([v, t]) => <Pastilla key={v} activa={v === vista} onClick={() => setVista(v)}>{t}</Pastilla>)}</Carril>
       {vista === 'tablero' && <Tablero />}
+      {vista === 'configuracion' && <Configuracion borrador={borrador} setBorrador={setBorrador} verDirectorio={() => setVista('directorio')} verSolicitudes={() => setVista('solicitudes')} />}
       {vista === 'directorio' && <Directorio alProponer={() => setVista('solicitudes')} />}
       {vista === 'solicitudes' && <Solicitudes />}
       {vista === 'bitacora' && <Bitacora />}
@@ -64,7 +67,7 @@ function Tablero() {
       </dl>
 
       <Tarjeta className="space-y-3">
-        <h2 className="font-semibold">Jugados y ausencias <span className="font-normal text-tenue">· {PERIODO} días</span></h2>
+        <h2 className="font-semibold">Jugados y ausencias <span className="font-normal text-tenue">· {datos.config['flash.periodo_dias']} días</span></h2>
         {total === 0 ? <p className="text-sm text-tenue">Todavía no hay turnos terminados.</p> : (
           <>
             <div aria-hidden className="flex h-3 gap-0.5 overflow-hidden rounded-full">
@@ -105,15 +108,16 @@ function Directorio({ alProponer }: { alProponer: () => void }) {
 
 function Ficha({ p, alProponer }: { p: Personal; alProponer: () => void }) {
   const { canchas, membresias, solicitudes, perfil, hacer, avisar } = useApp()
-  const [abierta, setAbierta] = useState(false)
-  const membresia = membresias.find((m) => m.cancheroId === p.id)
+  const membresia = p.cargo === 'canchero' ? membresias.find((m) => m.cancheroId === p.id) : undefined
   const suspendida = membresia?.estado === 'suspendida'
-  const que = propuestaPara(p, suspendida)
-  const enVotacion = solicitudes.some((s) => s.estado === 'abierta' && s.objetivoId === p.id)
+  const [que, setQue] = useState<TipoCambioRol>()
+  const posibles = propuestasPara(p, suspendida)
+  const enVotacion = solicitudes.some((s) => s.estado === 'abierta' && s.tipo !== 'config' && s.objetivoId === p.id)
   const proponer = (motivo: string) => {
     if (!que) return
+    setQue(undefined)
     hacer({ tipo: 'proponer', id: crypto.randomUUID(), que, objetivoId: p.id, motivo })
-    avisar('Solicitud creada. Faltan los votos de otros admins.')
+    avisar('Solicitud creada')
     alProponer()
   }
   return (
@@ -121,16 +125,16 @@ function Ficha({ p, alProponer }: { p: Personal; alProponer: () => void }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-semibold">{p.nombre}{p.id === perfil.id && <span className="font-normal text-tenue"> (tú)</span>}</p>
-          <p className="text-sm text-tenue">{membresia ? `${canchas.find((c) => c.id === membresia.canchaId)?.nombre} · vence ${new Date(membresia.venceEn).toLocaleDateString('es', { day: 'numeric', month: 'short' })}` : CARGO[p.cargo]}</p>
+          <p className="text-sm text-tenue">{membresia ? `${canchas.filter((c) => membresia.canchaIds.includes(c.id)).map((c) => c.nombre).join(', ') || 'Sin cancha'} · vence ${new Date(membresia.venceEn).toLocaleDateString('es', { day: 'numeric', month: 'short' })}` : CARGO[p.cargo]}</p>
         </div>
         {membresia && <span className={`shrink-0 text-sm ${suspendida ? 'text-peligro' : 'text-acento2'}`}>{suspendida ? 'Suspendida' : 'Activa'}</span>}
       </div>
-      {enVotacion ? <p className="text-sm text-acento">Hay una solicitud en votación</p> : que && (abierta ? (
+      {enVotacion ? <p className="text-sm text-acento">Hay una solicitud en votación</p> : que ? (
         <div className="space-y-2">
           <p className="text-sm text-tenue">{SOLICITUD[que]}: ¿por qué?</p>
-          <div className="flex flex-wrap gap-2">{MOTIVOS[que].map((x) => <Pastilla key={x} onClick={() => proponer(x)}>{x}</Pastilla>)}<Pastilla icono={X} onClick={() => setAbierta(false)}>Dejarlo</Pastilla></div>
+          <div className="flex flex-wrap gap-2">{MOTIVOS[que].map((x) => <Pastilla key={x} onClick={() => proponer(x)}>{x}</Pastilla>)}<Pastilla icono={X} onClick={() => setQue(undefined)}>Dejarlo</Pastilla></div>
         </div>
-      ) : <Boton estilo="suave" className="w-full" onClick={() => setAbierta(true)}>PROPONER: {SOLICITUD[que].toUpperCase()}</Boton>)}
+      ) : posibles.length > 0 && <div role="group" aria-label={`Proponer para ${p.nombre}`} className="flex flex-wrap gap-2">{posibles.map((x) => <Pastilla key={x} onClick={() => setQue(x)}>{SOLICITUD[x]}</Pastilla>)}</div>}
     </Tarjeta>
   )
 }
@@ -142,16 +146,19 @@ function Solicitudes() {
   return (
     <>
       <p className="text-sm text-tenue">Los cambios delicados se aplican solos cuando los aprueba la mayoría. La persona afectada no vota.</p>
-      {abiertas.length === 0 && <Vacio>No hay nada por votar. Las solicitudes se crean desde el Directorio.</Vacio>}
+      {abiertas.length === 0 && <Vacio>No hay nada por votar. Se crean desde Configuración o el Directorio.</Vacio>}
       {abiertas.map((s) => <TarjetaSolicitud key={s.id} s={s} />)}
       {cerradas.length > 0 && <Seccion titulo="Resueltas">{cerradas.map((s) => <TarjetaSolicitud key={s.id} s={s} />)}</Seccion>}
     </>
   )
 }
 
+const FIN = { aprobada: 'Aprobada', rechazada: 'Rechazada', cancelada: 'Retirada' }
+
 function TarjetaSolicitud({ s }: { s: Solicitud }) {
-  const { personal, perfil, hacer, avisar } = useApp()
-  const { si, faltan } = recuento(s, personal)
+  const { personal, perfil, config, hacer, avisar } = useApp()
+  const { si, faltan } = recuento(s, personal, config['seguridad.quorum'])
+  const [titulo, detalle] = asuntoDe(s, personal)
   const lista = votantes(s, personal)
   const abierta = s.estado === 'abierta'
   const puedo = abierta && !s.votos[perfil.id] && lista.some((p) => p.id === perfil.id)
@@ -164,10 +171,10 @@ function TarjetaSolicitud({ s }: { s: Solicitud }) {
     <Tarjeta className="space-y-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-semibold">{SOLICITUD[s.tipo]}</p>
-          <p className="text-sm text-tenue">{personal.find((p) => p.id === s.objetivoId)?.nombre} · {s.motivo}</p>
+          <p className="font-semibold">{titulo}</p>
+          <p className="text-sm text-tenue">{detalle} · {s.motivo}</p>
         </div>
-        <span className={`shrink-0 text-sm font-medium tabular-nums ${s.estado === 'rechazada' ? 'text-peligro' : 'text-acento2'}`}>{abierta ? `${si} de ${faltan} votos` : s.estado === 'aprobada' ? 'Aprobada' : 'Rechazada'}</span>
+        <span className={`shrink-0 text-sm font-medium tabular-nums ${s.estado === 'rechazada' || s.estado === 'cancelada' ? 'text-peligro' : 'text-acento2'}`}>{s.estado === 'abierta' ? `${si} de ${faltan} votos` : FIN[s.estado]}</span>
       </div>
       <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
         {lista.map((p) => {
@@ -182,6 +189,7 @@ function TarjetaSolicitud({ s }: { s: Solicitud }) {
           <Boton icono={X} estilo="suave" className="flex-1" onClick={() => votar('no')}>RECHAZAR</Boton>
         </div>
       )}
+      {puedeCancelar(s, perfil.id, personal) && <button type="button" className="block min-h-11 text-left text-sm text-tenue underline underline-offset-4" onClick={() => { hacer({ tipo: 'cancelar_solicitud', id: s.id }); avisar('Solicitud retirada') }}>Retirar solicitud</button>}
       {otro && <button type="button" className="min-h-11 text-left text-sm text-tenue underline underline-offset-4" onClick={() => votar('si', otro.id)}>Demostración: {otro.nombre} vota a favor</button>}
     </Tarjeta>
   )

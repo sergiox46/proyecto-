@@ -1,3 +1,5 @@
+import type { ClaveConfig, ValorConfig } from '../lib/config'
+
 /**
  * Modelos de dominio de la app.
  *
@@ -28,12 +30,13 @@ interface PerfilBase {
   zona?: string
   /** Solo la ve su dueño. */
   edad?: number
-  nivel: number
+  /** El nivel sale de aquí y de `reglas.xp_nivel`. */
+  xp: number
   partidosJugados: number
   partidosGanados: number
   /** Victorias seguidas. */
   racha: number
-  /** Partidos hacia el 10+1, de 0 a 10. */
+  /** Partidos hacia el gratis, hasta `reglas.cupon_meta`. */
   cupon: number
   equipos: EquipoPerfil[]
   titulos: Titulo[]
@@ -75,11 +78,11 @@ export type Perfil = PerfilJugador | PerfilAnfitrion | PerfilAdmin
 
 // ── Canchas ─────────────────────────────────────────────────────────────────
 
-/** Cada membresía permite una sola cancha activa. */
+/** Cuántas canchas abiertas permite: `reglas.tope_canchas`. */
 export interface Membresia {
   id: ID
   cancheroId: ID
-  canchaId: ID
+  canchaIds: ID[]
   estado: 'activa' | 'suspendida'
   venceEn: Instante
 }
@@ -269,13 +272,11 @@ export type Fichaje = Refuerzo | Disponible
 
 // ── Promociones ─────────────────────────────────────────────────────────────
 
-export type Descuento = 25 | 50 | 75
-
 export interface Promocion {
   id: ID
   canchaId: ID
   titulo: string
-  descuentoPct: Descuento
+  descuentoPct: number
   fecha: Fecha
   inicio: Hora
   activa: boolean
@@ -341,25 +342,36 @@ export interface Personal {
   cargo: 'creador' | 'admin' | 'canchero' | 'sin_cargo'
 }
 
-export type TipoSolicitud = 'suspender_membresia' | 'reactivar_membresia' | 'nombrar_admin' | 'quitar_admin'
+export type TipoCambioRol = 'suspender_membresia' | 'reactivar_membresia' | 'nombrar_admin' | 'quitar_admin' | 'nombrar_canchero' | 'quitar_canchero'
 export type Voto = 'si' | 'no'
 
 /** Un cambio delicado que necesita el voto de varios admins. Al aprobarse se aplica solo. */
-export interface Solicitud {
+interface SolicitudBase {
   id: ID
-  tipo: TipoSolicitud
-  objetivoId: ID
   motivo: string
   propuestaPor: ID
   votos: Record<ID, Voto>
-  estado: 'abierta' | 'aprobada' | 'rechazada'
+  estado: 'abierta' | 'aprobada' | 'rechazada' | 'cancelada'
   creadaEn: Instante
   resueltaEn?: Instante
+}
+export type Solicitud = SolicitudBase & ({ tipo: TipoCambioRol; objetivoId: ID } | { tipo: 'config'; clave: ClaveConfig; antes: ValorConfig; valor: ValorConfig })
+
+/** Un cambio publicado. Mismo registro que app_config_history: solo se agrega. */
+export interface CambioConfig {
+  id: ID
+  clave: ClaveConfig
+  antes: ValorConfig
+  despues: ValorConfig
+  /** Si pasó por votación. */
+  solicitudId?: ID
+  porId: ID
+  en: Instante
 }
 
 // ── Auditoría ───────────────────────────────────────────────────────────────
 
-export type EntidadAuditada = 'perfil' | 'cancha' | 'reserva' | 'reta' | 'fichaje' | 'promocion' | 'cliente' | 'membresia' | 'panel' | 'solicitud'
+export type EntidadAuditada = 'perfil' | 'cancha' | 'reserva' | 'reta' | 'fichaje' | 'promocion' | 'cliente' | 'membresia' | 'panel' | 'solicitud' | 'config'
 
 export type AccionAuditada =
   | 'crear'

@@ -10,7 +10,7 @@ import { Carril, Pastilla } from './ui'
 
 /** Barra fija de los hilos de equipo y reta: asistencia, código y respuestas de un toque. */
 export function BarraPartido({ c, partido: p, porAceptar }: { c: Conversacion; partido: PartidoChat; porAceptar: boolean }) {
-  const { perfil, canchas, reservas, hoy } = useApp()
+  const { perfil, canchas, reservas, config, hoy } = useApp()
   const enviar = useEnviar(c)
   const [abierta, setAbierta] = useState(false)
   const van = p.asistencia.length
@@ -49,11 +49,11 @@ export function BarraPartido({ c, partido: p, porAceptar }: { c: Conversacion; p
 
       <Carril etiqueta="Respuestas rápidas">
         {yo
-          ? <Pastilla activa icono={Check} onClick={() => enviar('Ya no puedo ir', { asistencia: null })}>Ya no puedo</Pastilla>
-          : <Pastilla className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-acento px-4 text-sm font-bold whitespace-nowrap text-fondo" onClick={() => enviar('Confirmo', { asistencia: 'confirmado' })}>Confirmo</Pastilla>}
-        <Pastilla onClick={() => enviar(textoManana(p, hoy))}>Mañana a esta hora</Pastilla>
-        <Pastilla activa={yo?.estado === 'tarde'} disabled={yo?.estado === 'tarde'} onClick={() => enviar('Llego 10 min tarde', { asistencia: 'tarde' })}>Llego 10 min tarde</Pastilla>
-        <Pastilla onClick={() => enviar('Falta 1. ¿Quién se suma?')}>Falta 1</Pastilla>
+          ? <Pastilla activa icono={Check} onClick={() => enviar(config['marca.rapida_no_puedo'], { asistencia: null })}>{config['marca.rapida_no_puedo']}</Pastilla>
+          : <Pastilla className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-acento px-4 text-sm font-bold whitespace-nowrap text-fondo" onClick={() => enviar(config['marca.rapida_confirmo'], { asistencia: 'confirmado' })}>{config['marca.rapida_confirmo']}</Pastilla>}
+        <Pastilla onClick={() => enviar(textoManana(p, hoy))}>{config['marca.rapida_manana']}</Pastilla>
+        <Pastilla activa={yo?.estado === 'tarde'} disabled={yo?.estado === 'tarde'} onClick={() => enviar(config['marca.rapida_tarde'], { asistencia: 'tarde' })}>{config['marca.rapida_tarde']}</Pastilla>
+        <Pastilla onClick={() => enviar(`${config['marca.rapida_falta']}. ¿Quién se suma?`)}>{config['marca.rapida_falta']}</Pastilla>
         <SubirComprobante c={c} />
       </Carril>
     </section>

@@ -1,5 +1,6 @@
 import type { Condicion, Fecha, Formato, CategoriaReta, Posicion, Rol } from '../types/app'
 import { sumarDias } from './agenda'
+import type { Config } from './config'
 
 export const FORMATO: Record<Formato, string> = { futbol5: 'Fútbol 5', futbol7: 'Fútbol 7', futbol11: 'Fútbol 11' }
 export const CATEGORIA: Record<CategoriaReta, string> = { infantil: 'Infantil', juvenil: 'Juvenil', libre: 'Libre' }
@@ -30,7 +31,7 @@ export function diaRelativo(f: Fecha, hoy: Fecha): string {
 
 export const horaDe = (iso: string) => new Date(iso).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', hour12: false })
 
-export function saludo(ahora: Date): string {
+export function saludo(ahora: Date, c: Config): string {
   const h = ahora.getHours()
-  return h >= 5 && h < 12 ? 'Buenos días' : h >= 12 && h < 19 ? 'Buenas tardes' : 'Buenas noches'
+  return h >= 5 && h < 12 ? c['marca.saludo_manana'] : h >= 12 && h < 19 ? c['marca.saludo_tarde'] : c['marca.saludo_noche']
 }

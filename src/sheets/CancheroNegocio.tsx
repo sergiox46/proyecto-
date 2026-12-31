@@ -5,13 +5,16 @@ import { ElegirTurno } from '../components/ElegirTurno'
 import { Hoja } from '../components/Hoja'
 import { Boton, Campo, ENTRADA, Interruptor, Opciones, Pastilla, Seccion, Tarjeta, Vacio } from '../components/ui'
 import { precioHora, promoEn, reservaEn, sumarDias, totalTurno, yaEmpezo } from '../lib/agenda'
-import { PLANTILLAS, porRecuperar, type Cliente } from '../lib/clientes'
+import { porRecuperar, type Cliente } from '../lib/clientes'
 import { caja, diaDe, porCobrar, turnosEntre } from '../lib/cobros'
+import { anticipoPct as anticipoMinimo, anticiposPosibles, rellenar } from '../lib/config'
 import { compartir } from '../lib/compartir'
-import { diaRelativo, dinero } from '../lib/formato'
+import { cerrar } from '../lib/ruta'
+import { diaRelativo, dinero, FORMATO, pares } from '../lib/formato'
 import { useApp } from '../state/app'
+import { abiertasDe } from '../state/reductor'
 import { useMiCancha } from '../state/miCancha'
-import type { Cancha, Descuento, Fecha, Hora, MetodoCobro, Tarifa } from '../types/app'
+import type { Cancha, Fecha, Formato, Hora, MetodoCobro, Tarifa } from '../types/app'
 
 export function Pagos() {
   const { hoy } = useApp()
@@ -70,12 +73,12 @@ export function Pagos() {
   )
 }
 
-const DESCUENTOS: Descuento[] = [25, 50, 75]
-
 export function Ofertas() {
-  const { promociones, ahora, hoy, hacer, avisar } = useApp()
+  const { promociones, config, ahora, hoy, hacer, avisar } = useApp()
+  const descuentos = config['precios.descuentos']
   const { cancha, vigente, reservas } = useMiCancha()
-  const [descuento, setDescuento] = useState<Descuento>(25)
+  const [elegido, setDescuento] = useState(descuentos[0])
+  const descuento = descuentos.includes(elegido) ? elegido : descuentos[0]
   const [fecha, setFecha] = useState<Fecha>(hoy)
   const [inicio, setInicio] = useState<Hora>()
   if (!cancha) return <Hoja titulo="Ofertas relámpago"><Vacio>Todavía no tienes una cancha.</Vacio></Hoja>
@@ -92,7 +95,7 @@ export function Ofertas() {
     <Hoja titulo="Ofertas relámpago">
       {!visible && <p className="text-sm text-peligro">Tu cancha está cerrada: los jugadores no ven las ofertas.</p>}
       <div role="group" aria-label="Descuento" className="grid grid-cols-3 gap-2.5">
-        {DESCUENTOS.map((d) => <button key={d} type="button" aria-pressed={d === descuento} onClick={() => setDescuento(d)} className={`titular min-h-16 rounded-2xl border text-2xl ${d === descuento ? 'border-acento bg-acento/15 text-acento' : 'border-linea bg-fondo'}`}>−{d}%</button>)}
+        {descuentos.map((d) => <button key={d} type="button" aria-pressed={d === descuento} onClick={() => setDescuento(d)} className={`titular min-h-16 rounded-2xl border text-2xl ${d === descuento ? 'border-acento bg-acento/15 text-acento' : 'border-linea bg-fondo'}`}>−{d}%</button>)}
       </div>
       <ElegirTurno cancha={cancha} dias={3} fecha={fecha} hora={inicio} alCambiar={(f, h) => { setFecha(f); setInicio(h) }} />
       <div className="space-y-2">
@@ -117,9 +120,9 @@ export function Ofertas() {
 }
 
 export function Clientes() {
-  const { ahora, hoy } = useApp()
+  const { config, ahora, hoy } = useApp()
   const { cancha, reservas } = useMiCancha()
-  const lista = porRecuperar(reservas, hoy, ahora)
+  const lista = porRecuperar(reservas, hoy, ahora, config['flash.dias_inactividad'])
   return (
     <Hoja titulo="Clientes por recuperar" alta>
       {lista.length === 0 && <Vacio>Todos tus clientes jugaron hace poco o ya tienen turno.</Vacio>}
@@ -129,10 +132,10 @@ export function Clientes() {
 }
 
 function TarjetaCliente({ c, cancha }: { c: Cliente; cancha: string }) {
-  const { avisos, hoy, hacer, avisar } = useApp()
-  const plantillas = PLANTILLAS[c.motivo]
+  const { avisos, config, hoy, hacer, avisar } = useApp()
+  const plantillas = config[`flash.plantillas_${c.motivo}`]
   const [cual, setCual] = useState(0)
-  const texto = plantillas[cual][1](c, cancha)
+  const texto = rellenar((plantillas[cual] ?? plantillas[0]).texto, { nombre: c.nombre, cancha, dias: c.dias })
   const avisado = avisos[c.clave]
   const enviar = async () => {
     if (await compartir(texto, avisar)) hacer({ tipo: 'aviso_cliente', clave: c.clave, nombre: c.nombre })
@@ -143,7 +146,7 @@ function TarjetaCliente({ c, cancha }: { c: Cliente; cancha: string }) {
         <div className="min-w-0"><p className="font-semibold">{c.nombre}</p><p className="text-sm text-tenue">{c.telefono || 'Sin teléfono'}</p></div>
         <span className={`shrink-0 text-right text-sm ${c.motivo === 'falto' ? 'text-peligro' : 'text-acento'}`}>{c.motivo === 'falto' ? <>No llegó<span className="block text-tenue">{diaRelativo(c.fecha, hoy)}</span></> : `${c.dias} días sin jugar`}</span>
       </div>
-      <div className="flex flex-wrap gap-2">{plantillas.map(([titulo], i) => <Pastilla key={titulo} activa={i === cual} onClick={() => setCual(i)}>{titulo}</Pastilla>)}</div>
+      <div className="flex flex-wrap gap-2">{plantillas.map(({ titulo }, i) => <Pastilla key={titulo} activa={i === cual} onClick={() => setCual(i)}>{titulo}</Pastilla>)}</div>
       <p className="rounded-xl bg-relieve px-3.5 py-2.5 text-sm">{texto}</p>
       <Boton icono={Send} estilo={avisado ? 'suave' : 'solido'} className="w-full" onClick={enviar}>{avisado ? 'AVISO ENVIADO · REPETIR' : 'MANDAR AVISO'}</Boton>
     </Tarjeta>
@@ -152,20 +155,24 @@ function TarjetaCliente({ c, cancha }: { c: Cliente; cancha: string }) {
 
 export function Precios() {
   const { cancha } = useMiCancha()
-  return <Hoja titulo="Precios">{cancha ? <FormularioPrecios cancha={cancha} /> : <Vacio>Todavía no tienes una cancha.</Vacio>}</Hoja>
+  return <Hoja titulo="Precios">{cancha ? <FormularioPrecios key={cancha.id} cancha={cancha} /> : <Vacio>Todavía no tienes una cancha.</Vacio>}</Hoja>
 }
 
-const ANTICIPOS = [0, 30, 50, 100]
-
 function FormularioPrecios({ cancha: c }: { cancha: Cancha }) {
-  const { hoy, hacer, avisar } = useApp()
+  const app = useApp()
+  const { config, hoy, hacer, avisar } = app
   const { vigente } = useMiCancha()
+  const minimo = config['precios.hora_minima']
+  const opciones = anticiposPosibles(config)
+  const lleno = abiertasDe(app, c.id) >= config['reglas.tope_canchas']
   const [tarifa, setTarifa] = useState(c.tarifa)
-  const [anticipoPct, setAnticipo] = useState(c.anticipoPct)
+  const [elegido, setAnticipo] = useState(c.anticipoPct)
+  const anticipoPct = anticipoMinimo(config, elegido)
   const [datosTransferencia, setDatos] = useState(c.datosTransferencia)
   const nuevo = { tarifa, anticipoPct, datosTransferencia: datosTransferencia.trim() }
   const igual = JSON.stringify(nuevo) === JSON.stringify({ tarifa: c.tarifa, anticipoPct: c.anticipoPct, datosTransferencia: c.datosTransferencia })
-  const falta = anticipoPct > 0 && !nuevo.datosTransferencia
+  const barata = Math.min(tarifa.base, tarifa.noche) < minimo
+  const falta = barata ? `El mínimo es $${minimo} por hora` : anticipoPct > 0 && !nuevo.datosTransferencia ? 'Faltan los datos de transferencia' : ''
   const filas: [keyof Omit<Tarifa, 'nocheDesde'>, string][] = [['base', 'De día, por hora'], ['noche', 'De noche, por hora'], ['recargoFinDeSemana', 'Extra en fin de semana']]
   const mover = (k: (typeof filas)[number][0], paso: number) => setTarifa({ ...tarifa, [k]: Math.max(0, tarifa[k] + paso) })
   const boton = 'grid size-12 place-items-center rounded-full border border-linea disabled:opacity-40'
@@ -176,13 +183,13 @@ function FormularioPrecios({ cancha: c }: { cancha: Cancha }) {
     <>
       <div className="flex items-center justify-between gap-3">
         <div><p className="font-semibold">{c.activa ? 'Cancha abierta' : 'Cancha cerrada'}</p><p className="text-sm text-tenue">{!vigente ? 'Renueva tu membresía para abrirla' : c.activa ? 'Los jugadores pueden reservar' : 'Los jugadores no la ven'}</p></div>
-        <Interruptor activo={c.activa} etiqueta="Cancha abierta" alCambiar={(activa) => (activa && !vigente ? avisar('Tu membresía no está activa') : hacer({ tipo: 'cancha_activa', canchaId: c.id, activa }))} />
+        <Interruptor activo={c.activa} etiqueta="Cancha abierta" alCambiar={(activa) => (activa && !vigente ? avisar('Tu membresía no está activa') : activa && lleno ? avisar('Tu membresía no permite más canchas abiertas. Cierra otra primero.') : hacer({ tipo: 'cancha_activa', canchaId: c.id, activa }))} />
       </div>
       <div className="space-y-2">
         {filas.map(([k, texto]) => (
           <div key={k} className="flex items-center gap-1">
             <span className="flex-1">{texto}</span>
-            <button type="button" aria-label={`Bajar: ${texto}`} disabled={tarifa[k] === 0} onClick={() => mover(k, -1)} className={boton}><Minus size={18} aria-hidden /></button>
+            <button type="button" aria-label={`Bajar: ${texto}`} disabled={tarifa[k] <= (k === 'recargoFinDeSemana' ? 0 : minimo)} onClick={() => mover(k, -1)} className={boton}><Minus size={18} aria-hidden /></button>
             <output aria-label={texto} className="titular w-14 text-center text-xl tabular-nums">${tarifa[k]}</output>
             <button type="button" aria-label={`Subir: ${texto}`} onClick={() => mover(k, 1)} className={boton}><Plus size={18} aria-hidden /></button>
           </div>
@@ -195,13 +202,36 @@ function FormularioPrecios({ cancha: c }: { cancha: Cancha }) {
       </div>
       <div className="space-y-2">
         <p className="text-sm text-tenue">Anticipo para reservar en la app</p>
-        <Opciones etiqueta="Anticipo" valor={String(anticipoPct)} opciones={ANTICIPOS.map((n) => [String(n), n ? `${n}%` : 'Sin'] as const)} alCambiar={(v) => setAnticipo(Number(v))} />
+        <Opciones etiqueta="Anticipo" valor={String(anticipoPct)} opciones={opciones.map((n) => [String(n), n ? `${n}%` : 'Sin'] as const)} alCambiar={(v) => setAnticipo(Number(v))} />
       </div>
       {anticipoPct > 0 && <Campo etiqueta="Datos para la transferencia"><input value={datosTransferencia} onChange={(e) => setDatos(e.target.value)} maxLength={120} className={ENTRADA} /></Campo>}
       <div className="space-y-2">
-        <Boton disabled={igual || falta} className="min-h-14 w-full text-base" onClick={() => { hacer({ tipo: 'precios', canchaId: c.id, precios: nuevo }); avisar('Precios guardados') }}>{falta ? 'Faltan los datos de transferencia' : igual ? 'Sin cambios' : 'GUARDAR PRECIOS'}</Boton>
+        <Boton disabled={igual || Boolean(falta)} className="min-h-14 w-full text-base" onClick={() => { hacer({ tipo: 'precios', canchaId: c.id, precios: nuevo }); avisar('Precios guardados') }}>{falta || (igual ? 'Sin cambios' : 'GUARDAR PRECIOS')}</Boton>
         <p className="text-center text-sm text-tenue">Las reservas ya hechas conservan su precio.</p>
       </div>
     </>
+  )
+}
+
+export function AgregarCancha() {
+  const { config, hacer, avisar, elegirCancha } = useApp()
+  const { mias, vigente } = useMiCancha()
+  const [nombre, setNombre] = useState('')
+  const [formato, setFormato] = useState<Formato>(mias[0]?.formato ?? 'futbol7')
+  if (!mias.length || !vigente || mias.length >= config['reglas.tope_canchas']) return <Hoja titulo="Agregar cancha"><Vacio>Tu membresía no permite más canchas.</Vacio></Hoja>
+  const agregar = () => {
+    const id = crypto.randomUUID()
+    hacer({ tipo: 'crear_cancha', id, nombre, formato })
+    elegirCancha(id)
+    avisar('Cancha agregada. Ábrela desde Precios.')
+    cerrar()
+  }
+  return (
+    <Hoja titulo="Agregar cancha">
+      <Campo etiqueta="Nombre"><input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={80} className={ENTRADA} /></Campo>
+      <Opciones etiqueta="Formato" valor={formato} opciones={pares(FORMATO)} alCambiar={setFormato} />
+      <Boton disabled={!nombre.trim()} className="min-h-14 w-full text-base" onClick={agregar}>AGREGAR CANCHA</Boton>
+      <p className="text-center text-sm text-tenue">Copia los precios y horarios de {mias[0].nombre}. Empieza cerrada para que la revises.</p>
+    </Hoja>
   )
 }

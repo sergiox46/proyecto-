@@ -3,13 +3,14 @@ import { Dias } from '../components/Dias'
 import { Hoja } from '../components/Hoja'
 import { Boton, Carril, Pastilla, Vacio } from '../components/ui'
 import { horaFin, promoEn, proximosDias, totalTurno, turnosLibres } from '../lib/agenda'
+import { anticipoPct } from '../lib/config'
 import { diaRelativo, dinero, nombreCorto } from '../lib/formato'
-import { MINUTOS_APARTADO, useApartar } from '../state/apartar'
+import { useApartar } from '../state/apartar'
 import { useApp } from '../state/app'
 import type { Hora } from '../types/app'
 
 export function Reservar({ canchaId }: { canchaId?: string }) {
-  const { canchas, reservas, promociones, ahora, hoy } = useApp()
+  const { canchas, reservas, promociones, config, ahora, hoy } = useApp()
   const { apartar } = useApartar()
   const abiertas = canchas.filter((c) => c.activa)
   const dias = proximosDias(hoy, 7)
@@ -22,6 +23,7 @@ export function Reservar({ canchaId }: { canchaId?: string }) {
   if (!cancha) return <Hoja titulo="Reservar cancha"><Vacio>No hay canchas abiertas en este momento.</Vacio></Hoja>
 
   const libres = turnosLibres(cancha, reservas, dia, ahora)
+  const anticipo = anticipoPct(config, cancha.anticipoPct)
   const turno = hora && libres.includes(hora) ? hora : null
 
   return (
@@ -49,11 +51,11 @@ export function Reservar({ canchaId }: { canchaId?: string }) {
       )}
       <div className="space-y-2">
         <Boton disabled={!turno} className="min-h-14 w-full text-base" onClick={() => turno && apartar(cancha.id, dia, turno, true)}>
-          {turno ? `APARTAR POR ${MINUTOS_APARTADO} MINUTOS` : 'Elige un horario'}
+          {turno ? `APARTAR POR ${config['reglas.apartado_min']} MINUTOS` : 'Elige un horario'}
         </Boton>
         <p className="text-center text-sm text-tenue">
           {turno && `${diaRelativo(dia, hoy)}, ${turno} a ${horaFin(turno, cancha.duracionTurnoMin)}. `}
-          {cancha.anticipoPct ? `Anticipo del ${cancha.anticipoPct}% para confirmar.` : 'Sin anticipo.'}
+          {anticipo ? `Anticipo del ${anticipo}% para confirmar.` : 'Sin anticipo.'}
         </p>
       </div>
     </Hoja>

@@ -22,6 +22,7 @@ El diseño y lo pendiente están en `docs/superpowers/specs/`.
 
 - `src/types/app.ts`: modelos de dominio
 - `src/lib/agenda.ts`: disponibilidad, turnos fijos, vencimientos y precios
+- `src/lib/config.ts`: todo lo que el creador edita desde su panel, con límites y valores iniciales. Si agregas una clave, agrégala también en `supabase/config.sql`
 - `src/state/`: estado de la app; cada cambio pasa por `reductor.ts`, que registra la auditoría
 - `src/screens/` y `src/sheets/`: pantallas y paneles
 - `public/manifest.webmanifest`: instalación en el teléfono

@@ -1,41 +1,60 @@
-import type { ID, Personal, Solicitud, TipoSolicitud, Voto } from '../types/app'
+import type { ID, Personal, Solicitud, TipoCambioRol, Voto } from '../types/app'
+import { CATALOGO, mostrar } from './config'
 
-export const SOLICITUD: Record<TipoSolicitud, string> = {
+export const SOLICITUD: Record<TipoCambioRol, string> = {
   suspender_membresia: 'Suspender membresía', reactivar_membresia: 'Reactivar membresía', nombrar_admin: 'Nombrar admin', quitar_admin: 'Quitar admin',
+  nombrar_canchero: 'Nombrar canchero', quitar_canchero: 'Quitar canchero',
 }
-export const MOTIVOS: Record<TipoSolicitud, string[]> = {
+export const MOTIVOS: Record<TipoCambioRol, string[]> = {
   suspender_membresia: ['Falta de pago', 'Quejas de jugadores', 'La cancha cerró'],
   reactivar_membresia: ['Ya pagó', 'Se resolvió'],
   nombrar_admin: ['Ayuda con soporte', 'Cubre a otro admin'],
   quitar_admin: ['Ya no participa', 'Mal uso del acceso'],
+  nombrar_canchero: ['Pagó su membresía', 'Cancha invitada'],
+  quitar_canchero: ['Ya no participa', 'Vendió la cancha'],
 }
-const MINIMO = 2
+
+export const nombreDe = (id: ID, personal: Personal[]) => personal.find((p) => p.id === id)?.nombre ?? ''
+
+/** De qué trata, en una línea. */
+export const asuntoDe = (s: Solicitud, personal: Personal[]): [titulo: string, detalle: string] =>
+  s.tipo === 'config' ? [CATALOGO[s.clave].etiqueta, `${mostrar(s.clave, s.antes)} → ${mostrar(s.clave, s.valor)}`] : [SOLICITUD[s.tipo], nombreDe(s.objetivoId, personal)]
 
 const esAdmin = (p: Personal) => p.cargo === 'creador' || p.cargo === 'admin'
 
 /** Votan el creador y los admins, menos la persona afectada. */
-export const votantes = (s: Pick<Solicitud, 'objetivoId'>, personal: Personal[]) => personal.filter((p) => esAdmin(p) && p.id !== s.objetivoId)
+export const votantes = (s: Solicitud, personal: Personal[]) => personal.filter((p) => esAdmin(p) && (s.tipo === 'config' || p.id !== s.objetivoId))
 
-/** Mayoría de los que votan, y nunca una sola persona. */
-export const necesarios = (cuantos: number) => Math.max(MINIMO, Math.floor(cuantos / 2) + 1)
+/**
+ * Mayoría y al menos el quórum. Si no hay tanta gente, tienen que aprobar todos.
+ * Un ajuste crítico nunca pasa con una sola persona; un cargo sí, porque el creador necesita nombrar al primer admin.
+ */
+export function necesarios(cuantos: number, quorum: number, esConfig: boolean): number {
+  const n = Math.min(cuantos, Math.max(quorum, Math.floor(cuantos / 2) + 1))
+  return Math.max(esConfig ? 2 : 1, n)
+}
 
-export function recuento(s: Solicitud, personal: Personal[]) {
+export function recuento(s: Solicitud, personal: Personal[], quorum: number) {
   const lista = votantes(s, personal)
   const cuenta = (v: Voto) => lista.filter((p) => s.votos[p.id] === v).length
-  return { si: cuenta('si'), no: cuenta('no'), total: lista.length, faltan: necesarios(lista.length) }
+  return { si: cuenta('si'), no: cuenta('no'), total: lista.length, faltan: necesarios(lista.length, quorum, s.tipo === 'config') }
 }
 
 /** Un voto por persona, sin cambios. Se cierra en cuanto hay mayoría o ya no se puede alcanzar. */
-export function votar(s: Solicitud, personal: Personal[], quien: ID, voto: Voto, ahora: Date): Solicitud {
+export function votar(s: Solicitud, personal: Personal[], quien: ID, voto: Voto, ahora: Date, quorum: number): Solicitud {
   if (s.estado !== 'abierta' || s.votos[quien] || !votantes(s, personal).some((p) => p.id === quien)) return s
   const nueva: Solicitud = { ...s, votos: { ...s.votos, [quien]: voto } }
-  const { si, no, total, faltan } = recuento(nueva, personal)
-  const estado = si >= faltan ? 'aprobada' : no > total - faltan ? 'rechazada' : 'abierta'
+  const { si, no, total, faltan } = recuento(nueva, personal, quorum)
+  const estado = si >= faltan ? 'aprobada' : no > 0 && no > total - faltan ? 'rechazada' : 'abierta'
   return estado === 'abierta' ? nueva : { ...nueva, estado, resueltaEn: ahora.toISOString() }
 }
 
+/** La retira quien la propuso o el creador, para que una votación sin salida no bloquee nada. */
+export const puedeCancelar = (s: Solicitud, quien: ID, personal: Personal[]) =>
+  s.estado === 'abierta' && (s.propuestaPor === quien || personal.some((p) => p.id === quien && p.cargo === 'creador'))
+
 /** Lo que se puede proponer para alguien según su cargo y su membresía. Al creador nadie lo quita. */
-export function propuestaPara(p: Personal, suspendida: boolean): TipoSolicitud | undefined {
-  if (p.cargo === 'canchero') return suspendida ? 'reactivar_membresia' : 'suspender_membresia'
-  return p.cargo === 'admin' ? 'quitar_admin' : p.cargo === 'sin_cargo' ? 'nombrar_admin' : undefined
+export function propuestasPara(p: Personal, suspendida: boolean): TipoCambioRol[] {
+  if (p.cargo === 'canchero') return [suspendida ? 'reactivar_membresia' : 'suspender_membresia', 'quitar_canchero']
+  return p.cargo === 'admin' ? ['quitar_admin'] : p.cargo === 'sin_cargo' ? ['nombrar_canchero', 'nombrar_admin'] : []
 }

@@ -1,7 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { DEMO } from '../data/demo'
 import { aFecha } from '../lib/agenda'
 import { leer, guardar } from '../lib/almacen'
+import { coloresDe } from '../lib/config'
 import { useCuenta } from '../lib/cuenta'
 import { useRed } from '../lib/red'
 import type { Fecha, Perfil, Rol } from '../types/app'
@@ -22,6 +23,9 @@ interface App extends Datos {
   /** Pone la hora al día sin esperar al siguiente ciclo. */
   refrescarHora: () => void
   hacer: (c: Cambio) => void
+  /** Cancha que el canchero tiene abierta en su panel, si tiene varias. */
+  canchaElegida?: string
+  elegirCancha: (id: string) => void
   aviso: { id: number; texto: string } | null
   avisar: (texto: string) => void
 }
@@ -36,6 +40,7 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
   const { enLinea, lenta } = useRed()
   const [ahora, setAhora] = useState(() => new Date())
   const refrescarHora = useCallback(() => setAhora(new Date()), [])
+  const [canchaElegida, elegirCancha] = useState<string>()
   const [aviso, setAviso] = useState<App['aviso']>(null)
   const reloj = useRef<number>(undefined)
   const lite = preferenciaLite === 'siempre' || (preferenciaLite === 'auto' && (lenta || !enLinea))
@@ -60,9 +65,14 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
     return () => clearTimeout(t)
   }, [datos.reservas, refrescarHora])
 
-  useEffect(() => {
-    document.documentElement.dataset.rol = rol
-  }, [rol])
+  // Los colores vienen de la configuración; se ponen antes de pintar para que no parpadeen.
+  const [acento, acento2] = coloresDe(datos.config, rol)
+  useLayoutEffect(() => {
+    const raiz = document.documentElement
+    raiz.dataset.rol = rol
+    raiz.style.setProperty('--acento', acento)
+    raiz.style.setProperty('--acento2', acento2)
+  }, [rol, acento, acento2])
   useEffect(() => {
     document.documentElement.toggleAttribute('data-lite', lite)
   }, [lite])
@@ -82,9 +92,9 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
   const valor = useMemo<App>(
     () => ({
       ...datos, rol, perfil, preferenciaLite, cambiarLite: setLite, lite, enLinea,
-      ahora, hoy: aFecha(ahora), refrescarHora, hacer, aviso, avisar,
+      ahora, hoy: aFecha(ahora), refrescarHora, hacer, canchaElegida, elegirCancha, aviso, avisar,
     }),
-    [datos, rol, perfil, preferenciaLite, lite, enLinea, ahora, refrescarHora, hacer, aviso, avisar],
+    [datos, rol, perfil, preferenciaLite, lite, enLinea, ahora, refrescarHora, hacer, canchaElegida, aviso, avisar],
   )
   return <Contexto value={valor}>{children}</Contexto>
 }

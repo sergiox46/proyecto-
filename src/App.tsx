@@ -7,7 +7,7 @@ import { HiloChat, ListaChats } from './screens/Chat'
 import { InicioJugador } from './screens/InicioJugador'
 import { Perfil } from './screens/Perfil'
 import { DetalleTurno, MoverPorLluvia, ReservaDePalabra, ValidarCodigo } from './sheets/Canchero'
-import { Clientes, Ofertas, Pagos, Precios } from './sheets/CancheroNegocio'
+import { AgregarCancha, Clientes, Ofertas, Pagos, Precios } from './sheets/CancheroNegocio'
 import { Apartado } from './sheets/Apartado'
 import { EditarPerfil } from './sheets/EditarPerfil'
 import { Fichajes, PedirRefuerzo } from './sheets/Fichajes'
@@ -43,6 +43,7 @@ function hojaDe({ pestana, vista, id }: Ruta, perfil: TipoPerfil): ReactNode {
     if (vista === 'ofertas') return <Ofertas />
     if (vista === 'clientes') return <Clientes />
     if (vista === 'precios') return <Precios />
+    if (vista === 'cancha') return <AgregarCancha />
   }
   return null
 }
