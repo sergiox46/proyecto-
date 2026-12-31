@@ -20,6 +20,7 @@ El orden importa: si activas `hook_entrada` antes de publicar la función `entra
 ## 2. Supabase Auth
 
 - [ ] *Confirm email* encendido y *Anonymous sign-ins* apagado.
+- [ ] SMTP propio y plantillas con `{{ .Token }}`. En el plan gratis, sin SMTP propio no se pueden cambiar las plantillas y el código no llega.
 - [ ] *Site URL* y *Redirect URLs* con la dirección exacta de la app, sin comodines (`*`). Quita `localhost` en producción.
 - [ ] Google y Facebook: dirección de vuelta `https://<proyecto>.supabase.co/auth/v1/callback` y ninguna más.
 - [ ] **Rate Limits** revisados: SMS por hora, códigos, verificaciones y renovaciones. El tope de SMS de todo el proyecto es lo que protege tu gasto.

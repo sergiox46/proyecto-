@@ -48,7 +48,7 @@ Las reservas y las membresías solo se cambian con funciones RPC. Un admin tiene
 4. En **Authentication > Sign In / Providers** enciende lo que vayas a usar:
    - **Google** y **Facebook**: su Client ID y Secret. En la consola de cada uno registra como dirección de vuelta `https://<proyecto>.supabase.co/auth/v1/callback`.
    - **Phone**: enciéndelo; los mensajes salen por Twilio desde la función `enviar-sms`. Cada mensaje cuesta: revisa los límites de envío antes de abrir al público.
-5. En **Authentication > Email Templates**, pon `{{ .Token }}` en *Magic link or OTP* y en *Confirm sign up* para que el correo traiga el código. Para enviar a cualquiera hace falta un servidor SMTP propio.
+5. En **Authentication > Email Templates**, pon `{{ .Token }}` en *Magic link or OTP* y en *Confirm sign up* para que el correo traiga el código. Antes configura un servidor SMTP propio: en el plan gratis Supabase no deja cambiar las plantillas sin él, y sin la plantilla el correo trae un enlace y no el código.
 6. Publica las Edge Functions y activa los hooks en el orden de `SECURITY_CHECKLIST.md`. Sin la función `entrar`, la app no puede entrar con contraseña ni con código.
 
 Qué botones salen lo dicen `acceso.google`, `acceso.facebook`, `acceso.correo` y `acceso.telefono` en `app_config`. Apagarlos quita el botón; para cerrar un método del todo, apágalo también en Supabase. La base no deja apagar el último.
